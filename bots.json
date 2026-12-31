@@ -19,7 +19,7 @@
       "name": "Seer 2 (GM Lookahead)",
       "shortName": "Seer 2",
       "tier": "Seer FFA Lookahead",
-      "ver": "Seer 1 upgraded via 6,000+ paired-seed A/B ablations: mobile single-stack retaliation hub geometry (3-hop centrality & anti-trap in FFA + 1v1), Kylted passive parking denial, strict inert/turtle opponent detection, wildcard preservation, and 2-victim chain-kill solver."
+      "ver": "Seer 1 upgraded via 10,000+ paired-seed A/B games: quadratic Power Share (G=2) board-balance evaluator, mobile single-stack retaliation hub geometry (3-hop centrality & anti-trap in FFA + 1v1), Kylted passive parking denial, strict inert/turtle detection, wildcard preservation, 2-victim chain-kill solver, min-3 capture sim, and multi-step post-dice follow-ups."
     },
     {
       "key": "seer1",

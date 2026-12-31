@@ -510,115 +510,132 @@ function tap(i){
   const placed=S.t[i]-baseT[i];if(pool===0&&placed===0&&sel===i)return;
   sel=i;S.t[i]+=pool;const max=placed+pool;pool=0;adjust={kind:'deploy',to:i,min:0,max};render();return;
  }
- if(phase==='attack'){
-  if(S.o[i]===HUMAN){adjust=null;tgt=-1;hl=null;sel=(i===sel||S.t[i]<2)?-1:i;render();}
-  else if(sel>=0&&ctx.adj[sel].includes(i)){
-   if(tgt===i||sureWin(S.t[sel]-1,S.t[i],isCap(i)))doAttack(sel,i);
-   else{tgt=i;hl=[sel,i];render();}
-  }return;
- }
- if(phase==='fortify'){
-  if(fortified||S.o[i]!==HUMAN)return;
-  if(sel<0||!FFA.connectedN(S,sel,i,HUMAN,ctx)){sel=S.t[i]>=2?i:-1;}
-  else if(i===sel)sel=-1;
-  else{
-   snap('your fortify to '+NAME(i));const mv=S.t[sel]-1;
-   adjust={from:sel,to:i,min:1,max:mv,baseTo:S.t[i],kind:'fortify'};
-   S.t[i]+=mv;S.t[sel]=1;fortified=true;fortMv={from:sel,to:i};hl=[sel,i];sel=-1;
-  }render();
- }
-}
-
-function handleHumanCapture(f,t,ad){
- capTurn=true;const a=S.t[t];
- const win=checkWinNow();if(win){finish(win.winner,win.how);return;}
- if(hands[HUMAN].length>=5){
-  settleCapture();adjust=null;tgt=-1;sel=-1;hl=null;
-  baseT=Int16Array.from(S.t);pool=0;pickCards=FFA.bestSet(hands[HUMAN],S,HUMAN,CARDS,S.k)||[];
-  cardsOpen=true;phase='middeploy';render();return;
- }
- const mn=Math.min(ad||3,a);
- if(a>mn){adjust={from:f,to:t,min:mn,max:a,baseTo:0,kind:'capture'};pendCap={f,t,a};}
- sel=S.t[t]>=2?t:-1;
-}
-
-function doAttack(f,t){
- snap('your blitz on '+NAME(t));settleCapture();tgt=-1;
- const prevOwner=S.o[t],a0=S.t[f]-1,d0=S.t[t];
- const bp=' ['+Math.round(bbBattle(a0,d0,isCap(t)).p*100)+'%]';
- const via=FFA.isPortalLink(ctx,portals,f,t)?' via portal':'';
- const b0=sideTots(S.o,S.t),won=attack(S,f,t,Math.random);
- tallyLost(b0,sideTots(S.o,S.t));hl=[f,t];adjust=null;
- if(won){
-  say(HUMAN,PNAME(HUMAN)+' attacks '+NAME(t)+' from '+NAME(f)+via+' ('+a0+' vs '+d0+bp+'): takes it with '+S.t[t]+' left.');
-  if(prevOwner>=0&&!FFA.isAlive(S,prevOwner,ctx)){
-   const stolen=onEliminate(HUMAN,prevOwner);
-   say(HUMAN,PNAME(HUMAN)+' eliminates '+PNAME(prevOwner)+(stolen>0?' and takes '+stolen+' cards':'')+'!');
+  if(phase==='attack'){
+   if(S.o[i]===HUMAN){adjust=null;tgt=-1;hl=null;sel=(i===sel||S.t[i]<2)?-1:i;render();}
+   else if(sel>=0&&ctx.adj[sel].includes(i)){
+    const maxA=S.t[sel]-1;
+    if(tgt===i){
+     const lim=adjust&&adjust.kind==='blitz'&&adjust.from===sel&&adjust.to===i?adjust.val:maxA;
+     doAttack(sel,i,lim);
+    }else{
+     tgt=i;hl=[sel,i];
+     adjust=maxA>=2?{kind:'blitz',from:sel,to:i,min:1,max:maxA,val:maxA}:null;
+     render();
+    }
+   }return;
   }
-  handleHumanCapture(f,t,3);
- }else{
-  say(HUMAN,PNAME(HUMAN)+' attacks '+NAME(t)+' from '+NAME(f)+via+' ('+a0+' vs '+d0+bp+'): fails ('+NAME(t)+' holds '+S.t[t]+').');
-  sel=-1;
- }
- render();
-}
-
-function rollOnce(f,t){
- snap('your roll on '+NAME(t));settleCapture();adjust=null;hl=[f,t];
- const prevOwner=S.o[t];
- const ad=Math.min(3,S.t[f]-1),dd=Math.min(isCap(t)?3:2,S.t[t]),die=()=>1+((Math.random()*6)|0);
- const A=Array.from({length:ad},die).sort((x,y)=>y-x),D=Array.from({length:dd},die).sort((x,y)=>y-x);
- let la=0,ld=0;for(let k=0;k<Math.min(ad,dd);k++){if(A[k]>D[k])ld++;else la++;}
- S.t[f]-=la;S.t[t]-=ld;S.lost[HUMAN]+=la;if(prevOwner>=0)S.lost[prevOwner]+=ld;
- const res=(la?'attacker loses '+la:'')+(la&&ld?', ':'')+(ld?'defender loses '+ld:'');
- if(S.t[t]<=0){
-  const a=S.t[f]-1;S.o[t]=HUMAN;S.t[t]=a;S.t[f]=1;tgt=-1;
-  say(HUMAN,PNAME(HUMAN)+' rolls '+A.join('-')+' vs '+D.join('-')+' at '+NAME(t)+': '+res+', taking it with '+a+' left.');
-  if(prevOwner>=0&&!FFA.isAlive(S,prevOwner,ctx)){
-   const stolen=onEliminate(HUMAN,prevOwner);
-   say(HUMAN,PNAME(HUMAN)+' eliminates '+PNAME(prevOwner)+(stolen>0?' and takes '+stolen+' cards':'')+'!');
+  if(phase==='fortify'){
+   if(fortified||S.o[i]!==HUMAN)return;
+   if(sel<0||!FFA.connectedN(S,sel,i,HUMAN,ctx)){sel=S.t[i]>=2?i:-1;}
+   else if(i===sel)sel=-1;
+   else{
+    snap('your fortify to '+NAME(i));const mv=S.t[sel]-1;
+    adjust={from:sel,to:i,min:1,max:mv,baseTo:S.t[i],kind:'fortify'};
+    S.t[i]+=mv;S.t[sel]=1;fortified=true;fortMv={from:sel,to:i};hl=[sel,i];sel=-1;
+   }render();
   }
-  handleHumanCapture(f,t,ad);
- }else{
-  say(HUMAN,PNAME(HUMAN)+' rolls '+A.join('-')+' vs '+D.join('-')+' at '+NAME(t)+': '+res+' ('+S.t[f]+' vs '+S.t[t]+').');
-  if(S.t[f]<2){sel=-1;tgt=-1;hl=null;}
  }
- render();
-}
 
-function applyAdjust(v){
- if(adjust.kind==='deploy'){const i=adjust.to,cur=S.t[i]-baseT[i];S.t[i]=baseT[i]+v;pool+=cur-v;render();return;}
- S.t[adjust.to]=adjust.baseTo+v;S.t[adjust.from]=1+(adjust.max-v);
- if(phase==='attack')sel=S.t[adjust.to]>=2?adjust.to:(S.t[adjust.from]>=2?adjust.from:-1);
- render();
-}
-function resetPool(){sel=-1;adjust=null;let back=0;for(const i of ctx.live)if(S.o[i]===HUMAN){back+=S.t[i]-baseT[i];S.t[i]=baseT[i];}pool+=back;render();}
+ function handleHumanCapture(f,t,ad){
+  capTurn=true;const survIn=S.t[t],totMov=S.t[t]+S.t[f]-1;
+  const win=checkWinNow();if(win){finish(win.winner,win.how);return;}
+  if(hands[HUMAN].length>=5){
+   settleCapture();adjust=null;tgt=-1;sel=-1;hl=null;
+   baseT=Int16Array.from(S.t);pool=0;pickCards=FFA.bestSet(hands[HUMAN],S,HUMAN,CARDS,S.k)||[];
+   cardsOpen=true;phase='middeploy';render();return;
+  }
+  const mn=Math.min(ad||3,survIn);
+  if(totMov>mn){adjust={from:f,to:t,min:mn,max:totMov,baseTo:0,kind:'capture'};pendCap={f,t,a:totMov};}
+  sel=S.t[t]>=2?t:(S.t[f]>=2?f:-1);
+ }
 
-// ----- Rendering -----
-function fitMap(){
- const H=svg.parentNode.clientHeight,W=svg.parentNode.clientWidth,P=$('score');
- let rw=0;
- if(ctx&&phase!=='setup'&&P&&P.offsetWidth>0&&W-P.offsetWidth>=360)rw=P.offsetWidth+8;
- svg.style.top='';svg.style.height='';
- svg.style.width=rw?Math.max(240,W-rw-10)+'px':'';
-}
-window.addEventListener('resize',fitMap);
-const B_DOCK=document.querySelector('.dock');
-function btn(label,fn,cls,dis){const b=document.createElement('button');b.className='btn'+(cls?' '+cls:'');b.textContent=label;b.onclick=fn;if(dis)b.disabled=true;return b;}
-function tgtOK(){return phase==='attack'&&!paused&&ctx&&S&&HUMAN>=0&&isSeatHuman(HUMAN)&&sel>=0&&tgt>=0&&S.o[sel]===HUMAN&&S.t[sel]>=2&&S.o[tgt]>=0&&S.o[tgt]!==HUMAN&&ctx.adj[sel].includes(tgt);}
-function pct(p){return p>=1-1e-9?'100%':p<=0?'0%':p>0.995?'>99%':p<0.005?'<1%':Math.round(p*100)+'%';}
-function odds(){
- const a=S.t[sel]-1,d=S.t[tgt],cap=isCap(tgt),b=bbBattle(a,d,cap);
- let ea=0,ed=0;for(let i=1;i<=a;i++)ea+=i*b.w[i];for(let j=1;j<=d;j++)ed+=j*b.l[j];
- const lose=1-b.p;
- return{a,d,p:b.p,left:b.p>0?Math.max(1,Math.round(ea/b.p)):0,def:lose>0.005&&b.p<0.995?Math.max(1,Math.round(ed/lose)):0,dice:trueP(a,d,cap)};
-}
-function showOdds(){
- const O=$('odds'),ok=tgtOK();O.hidden=!ok&&!showBonus;O.classList.toggle('ghost',!ok);
- if(!ok){O.innerHTML='';O.removeAttribute('aria-label');return;}
- const q=odds();
- O.innerHTML='<b>'+esc(pct(q.p))+'</b><span class="osub">'+(q.left?'<span>~'+q.left+' left</span>':'')+'<span>true '+esc(pct(q.dice))+'</span></span>';
-}
+ function doAttack(f,t,commitLimit){
+  snap('your blitz on '+NAME(t));settleCapture();tgt=-1;
+  const prevOwner=S.o[t],maxA=S.t[f]-1,d0=S.t[t];
+  const commit=commitLimit?Math.max(1,Math.min(maxA,Math.round(commitLimit))):maxA;
+  const reserve=maxA-commit;
+  const bp=' ['+Math.round(bbBattle(commit,d0,isCap(t)).p*100)+'%]';
+  const via=FFA.isPortalLink(ctx,portals,f,t)?' via portal':'';
+  const b0=sideTots(S.o,S.t);
+  if(reserve>0)S.t[f]=commit+1;
+  const won=attack(S,f,t,Math.random);
+  if(reserve>0)S.t[f]+=reserve;
+  tallyLost(b0,sideTots(S.o,S.t));hl=[f,t];adjust=null;
+  const atkTag=reserve>0?(commit+'/'+maxA+' vs '+d0):(commit+' vs '+d0);
+  if(won){
+   say(HUMAN,PNAME(HUMAN)+' attacks '+NAME(t)+' from '+NAME(f)+via+' ('+atkTag+bp+'): takes it with '+S.t[t]+(reserve>0?' (+'+reserve+' held)':'')+' left.');
+   if(prevOwner>=0&&!FFA.isAlive(S,prevOwner,ctx)){
+    const stolen=onEliminate(HUMAN,prevOwner);
+    say(HUMAN,PNAME(HUMAN)+' eliminates '+PNAME(prevOwner)+(stolen>0?' and takes '+stolen+' cards':'')+'!');
+   }
+   handleHumanCapture(f,t,3);
+  }else{
+   say(HUMAN,PNAME(HUMAN)+' attacks '+NAME(t)+' from '+NAME(f)+via+' ('+atkTag+bp+'): fails ('+NAME(t)+' holds '+S.t[t]+(reserve>0?', '+S.t[f]+' left on '+NAME(f):'')+').');
+   sel=S.t[f]>=2?f:-1;
+  }
+  render();
+ }
+
+ function rollOnce(f,t){
+  snap('your roll on '+NAME(t));settleCapture();adjust=null;hl=[f,t];
+  const prevOwner=S.o[t];
+  const ad=Math.min(3,S.t[f]-1),dd=Math.min(isCap(t)?3:2,S.t[t]),die=()=>1+((Math.random()*6)|0);
+  const A=Array.from({length:ad},die).sort((x,y)=>y-x),D=Array.from({length:dd},die).sort((x,y)=>y-x);
+  let la=0,ld=0;for(let k=0;k<Math.min(ad,dd);k++){if(A[k]>D[k])ld++;else la++;}
+  S.t[f]-=la;S.t[t]-=ld;S.lost[HUMAN]+=la;if(prevOwner>=0)S.lost[prevOwner]+=ld;
+  const res=(la?'attacker loses '+la:'')+(la&&ld?', ':'')+(ld?'defender loses '+ld:'');
+  if(S.t[t]<=0){
+   const a=S.t[f]-1;S.o[t]=HUMAN;S.t[t]=a;S.t[f]=1;tgt=-1;
+   say(HUMAN,PNAME(HUMAN)+' rolls '+A.join('-')+' vs '+D.join('-')+' at '+NAME(t)+': '+res+', taking it with '+a+' left.');
+   if(prevOwner>=0&&!FFA.isAlive(S,prevOwner,ctx)){
+    const stolen=onEliminate(HUMAN,prevOwner);
+    say(HUMAN,PNAME(HUMAN)+' eliminates '+PNAME(prevOwner)+(stolen>0?' and takes '+stolen+' cards':'')+'!');
+   }
+   handleHumanCapture(f,t,ad);
+  }else{
+   say(HUMAN,PNAME(HUMAN)+' rolls '+A.join('-')+' vs '+D.join('-')+' at '+NAME(t)+': '+res+' ('+S.t[f]+' vs '+S.t[t]+').');
+   if(S.t[f]<2){sel=-1;tgt=-1;hl=null;}
+  }
+  render();
+ }
+
+ function applyAdjust(v){
+  if(adjust.kind==='deploy'){const i=adjust.to,cur=S.t[i]-baseT[i];S.t[i]=baseT[i]+v;pool+=cur-v;render();return;}
+  if(adjust.kind==='blitz'){adjust.val=v;render();return;}
+  S.t[adjust.to]=adjust.baseTo+v;S.t[adjust.from]=1+(adjust.max-v);
+  if(phase==='attack')sel=S.t[adjust.to]>=2?adjust.to:(S.t[adjust.from]>=2?adjust.from:-1);
+  render();
+ }
+ function resetPool(){sel=-1;adjust=null;let back=0;for(const i of ctx.live)if(S.o[i]===HUMAN){back+=S.t[i]-baseT[i];S.t[i]=baseT[i];}pool+=back;render();}
+
+ // ----- Rendering -----
+ function fitMap(){
+  const H=svg.parentNode.clientHeight,W=svg.parentNode.clientWidth,P=$('score');
+  let rw=0;
+  if(ctx&&phase!=='setup'&&P&&P.offsetWidth>0&&W-P.offsetWidth>=360)rw=P.offsetWidth+8;
+  svg.style.top='';svg.style.height='';
+  svg.style.width=rw?Math.max(240,W-rw-10)+'px':'';
+ }
+ window.addEventListener('resize',fitMap);
+ const B_DOCK=document.querySelector('.dock');
+ function btn(label,fn,cls,dis){const b=document.createElement('button');b.className='btn'+(cls?' '+cls:'');b.textContent=label;b.onclick=fn;if(dis)b.disabled=true;return b;}
+ function tgtOK(){return phase==='attack'&&!paused&&ctx&&S&&HUMAN>=0&&isSeatHuman(HUMAN)&&sel>=0&&tgt>=0&&S.o[sel]===HUMAN&&S.t[sel]>=2&&S.o[tgt]>=0&&S.o[tgt]!==HUMAN&&ctx.adj[sel].includes(tgt);}
+ function pct(p){return p>=1-1e-9?'100%':p<=0?'0%':p>0.995?'>99%':p<0.005?'<1%':Math.round(p*100)+'%';}
+ function odds(){
+  const maxA=S.t[sel]-1;
+  const a=adjust&&adjust.kind==='blitz'&&adjust.from===sel&&adjust.to===tgt?Math.max(1,Math.min(maxA,adjust.val)):maxA;
+  const d=S.t[tgt],cap=isCap(tgt),b=bbBattle(a,d,cap);
+  let ea=0,ed=0;for(let i=1;i<=a;i++)ea+=i*b.w[i];for(let j=1;j<=d;j++)ed+=j*b.l[j];
+  const lose=1-b.p;
+  return{a,maxA,d,p:b.p,left:b.p>0?Math.max(1,Math.round(ea/b.p)):0,def:lose>0.005&&b.p<0.995?Math.max(1,Math.round(ed/lose)):0,dice:trueP(a,d,cap)};
+ }
+ function showOdds(){
+  const O=$('odds'),ok=tgtOK();O.hidden=!ok&&!showBonus;O.classList.toggle('ghost',!ok);
+  if(!ok){O.innerHTML='';O.removeAttribute('aria-label');return;}
+  const q=odds();
+  const sub1=q.a<q.maxA?(q.left?q.a+'/'+q.maxA+' · ~'+q.left+' left':q.a+'/'+q.maxA+' atk'):(q.left?'~'+q.left+' left':'');
+  O.innerHTML='<b>'+esc(pct(q.p))+'</b><span class="osub">'+(sub1?'<span>'+esc(sub1)+'</span>':'')+'<span>true '+esc(pct(q.dice))+'</span></span>';
+ }
 
 function drawPortals(pt){
  if(!portalLinkGroup)return;
@@ -748,11 +765,11 @@ function render(){
   bar.appendChild(btn(phase==='middeploy'?'Resume attacking':'Start attacking',()=>{
    snap('starting your attacks');logDeploy();phase='attack';sel=-1;adjust=null;render();
   },'primary',pool>0||must));
- }else if(phase==='attack'){
-  ph=PNAME(HUMAN)+': attack';
-  m=tgtOK()?'Tap '+NAME(tgt)+' again or press Blitz, or Roll for one roll.':(sel>=0?'Pick an adjacent (or open-portal) enemy territory.':'Pick a stack of 2+ to attack from.');
-  if(tgtOK()){const f=sel,t=tgt;bar.appendChild(btn('Roll',()=>rollOnce(f,t)));bar.appendChild(btn('Blitz',()=>doAttack(f,t)));}
-  bar.appendChild(btn('Done attacking',()=>{snap('ending your attacks');settleCapture();tgt=-1;fortBase=Int16Array.from(S.t);phase='fortify';sel=-1;adjust=null;hl=null;render();},'primary'));
+  }else if(phase==='attack'){
+   ph=PNAME(HUMAN)+': attack';
+   m=tgtOK()?'Tap '+NAME(tgt)+' again or press Blitz (use slider to limit troops risked), or Roll for one roll.':(sel>=0?'Pick an adjacent (or open-portal) enemy territory.':'Pick a stack of 2+ to attack from.');
+   if(tgtOK()){const f=sel,t=tgt,lim=adjust&&adjust.kind==='blitz'&&adjust.from===f&&adjust.to===t?adjust.val:(S.t[f]-1);bar.appendChild(btn('Roll',()=>rollOnce(f,t)));bar.appendChild(btn(lim<S.t[f]-1?'Blitz ('+lim+')':'Blitz',()=>doAttack(f,t,lim)));}
+   bar.appendChild(btn('Done attacking',()=>{snap('ending your attacks');settleCapture();tgt=-1;fortBase=Int16Array.from(S.t);phase='fortify';sel=-1;adjust=null;hl=null;render();},'primary'));
  }else if(phase==='fortify'){
   ph=PNAME(HUMAN)+': fortify';m=fortified?'Adjust troops or end turn.':'Optionally move one stack between connected territories.';
   bar.appendChild(btn('Reset',()=>{if(fortified&&fortBase){S.t=Int16Array.from(fortBase);say(HUMAN,PNAME(HUMAN)+' resets fortify.');}fortified=false;fortMv=null;hl=null;sel=-1;adjust=null;render();}));
@@ -838,11 +855,12 @@ function render(){
  $('inGame').hidden=!liveGame;$('postGame').hidden=phase!=='over'&&!RP;$('pauseBtn').hidden=!liveGame;$('tbar').hidden=!(liveGame&&turnMs);
 
  const A=$('adjust');
+ if(adjust&&adjust.kind==='blitz'&&!tgtOK())adjust=null;
  if(adjust&&['attack','fortify','place','deploy','middeploy'].includes(phase)){
   A.hidden=false;const r=$('adjRange');r.min=adjust.min;r.max=adjust.max;
-  const v=adjust.kind==='deploy'?S.t[adjust.to]-baseT[adjust.to]:S.t[adjust.to]-adjust.baseTo;
+  const v=adjust.kind==='deploy'?S.t[adjust.to]-baseT[adjust.to]:(adjust.kind==='blitz'?adjust.val:S.t[adjust.to]-adjust.baseTo);
   r.value=v;
-  $('adjLabel').textContent=adjust.kind==='deploy'?(phase==='place'?'Troops placed on ':'Troops deployed on ')+NAME(adjust.to)+': '+v+' of '+adjust.max:(adjust.kind==='capture'?'Troops moved into ':'Troops moved to ')+NAME(adjust.to)+': '+v+' of '+adjust.max;
+  $('adjLabel').textContent=adjust.kind==='deploy'?(phase==='place'?'Troops placed on ':'Troops deployed on ')+NAME(adjust.to)+': '+v+' of '+adjust.max:(adjust.kind==='blitz'?'Blitz slider on '+NAME(adjust.to)+': risking '+v+' of '+adjust.max:(adjust.kind==='capture'?'Troops moved into ':'Troops moved to ')+NAME(adjust.to)+': '+v+' of '+adjust.max);
  }else A.hidden=true;
 
  // 2-6 Player compact right-edge pill HUD (shown in turn order)

@@ -290,8 +290,8 @@
       // Optional occupation split
       if (splitFn) {
         const totalMovable = S.t[w] + S.t[f] - 1;
-        // Minimum troops that must enter w is min(3, S.t[w]) (in Risk, dice rolled; here at least 1)
-        const minIn = Math.min(S.t[w], 1);
+        // Minimum troops that must enter w is min(3, S.t[w]) (matches Risk dice-rolled / human rule)
+        const minIn = Math.min(S.t[w], 3);
         const wantLeave = splitFn(S, p, f, w, totalMovable, ctx, opts);
         const maxLeave = Math.max(1, totalMovable - minIn + 1);
         const leave = Math.max(1, Math.min(maxLeave, Math.round(wantLeave)));

@@ -90,3 +90,34 @@ On the **exact same 120 Random-5 non-Seer seeds** (`seed 90000..90119`), `Seer 2
 | **Suite 2: `Seer 2` + `Seer 1` vs Top-4 Finalists** | **69.2%** *(83/120)* | 22.5% *(27/120)* | **89.2%** | **1.7%** | **11.02** *(vs S1 8.63)* | **0.0%** | 19.6 ms/t |
 | **Suite 3: Solo `Seer 2` vs Top-5 Finalists** | **75.0%** *(90/120)* | — | **85.8%** | **1.7%** | **10.98** *(next: AIParam 7.70)* | **0.0%** | 15.2 ms/t |
 | **Suite 4: Solo `Seer 2` vs Random-5 Non-Seer Field** | **66.7%** *(80/120)* | — *(S1 was 62.5%)* | **79.2%** | **1.7%** | **10.64** *(next: Shaft 8.42)* | **1.7%** | 23.3 ms/t |
+
+---
+
+## Round 5 — Claude Audit Parity Fixes, Power Share (`G`), & 1,800-Game Out-of-Sample Confirmation (`?v=ffa12`)
+
+Following an independent fairness & ablation audit of `Seer 1 v2` by Claude (0 cheating/RNG/legality violations across 960 games), we fixed two rule-parity gaps and tested every promising idea on **fresh seeds under the real min-3 capture move-in rule** (`tools/bench_claude.js`):
+
+### Rule-Parity Fixes Applied to Sandbox
+1. **Min-3 capture move-in for all bots (`js/bots.js` `execAttack`):** Fixed `minIn = Math.min(S.t[w], 1)` → `Math.min(S.t[w], 3)` to match human Risk rules.
+2. **Human Blitz Slider (`js/ui.js`):** Selecting an attack target now opens the `#adjust` Blitz Slider (`1..maxA`) with live Balanced Blitz odds updates and reserve-troop preservation on capture/failure, matching bot Blitz Slider mechanics.
+
+### Key Empirical Findings (Fresh Seeds, True Min-3 Rule)
+1. **Power Share (`POWER_G = 1.5, 2.0`):** Smoothly replaces linear troop share with `myEff^G / sum(oe^G)` (at `G=2`: `50/50/50` stays `33.3%`, while runaway `50/0/100` drops to `20.0%`). Unlike our earlier Round 4 `LEADER_SHARE` (which caused kingmaking in Apex), Power Share lifted **all three suites** (`Top-5`, `Random-5`, and `Apex`). Dropping `H3_HUB_RETAL` (`HUB_MOBILITY_W = 1.25 → 0.75`) hurt Apex by `-7.8pp`, confirming mobile single-stack hub geometry remains essential alongside Power Share.
+2. **Follow-Up Ablations on Top of `S2 + Power Share` (`180` Top-5 + `150` Random-5):**
+   - **`MIN3_SIM`** (`simExpAttack` & `trySweep` simulating `min(3, surv)`): **`+7.2pp` Top-5** (`82.2%`, `T2 90.0%`), fixes real physics mismatch — **KEPT**.
+   - **`LOOP_FIX_ALL`** (fixing Phase 4B `extraStep` guard to allow up to 6 follow-up steps at `+0.35` margin): **`+2.2pp` Top-5**, **`+6.0pp` Random-5**, `0.0%` Top-5 stalemates, zero speed cost — **KEPT**.
+   - **`DANGER_W = 0.2`**: positive on Top-5 (`+3.9pp`) & Random-5 (`+3.3pp`), but dropped **Apex by `-5.0` to `-5.9pp`** in the 240g Apex tiebreaker — **DROPPED**.
+   - **`DICE_SAMPLES = 8`**: no net win-rate lift once `G + MIN3_SIM + LOOP_FIX_ALL` were combined, while slowing turns ~50% (`22–32ms/t`) — **DROPPED**.
+
+### Out-of-Sample Held-Out Confirmation (1,200 Unseen Games + 600 Combo Games = 1,800 Total, Min-3 Rule)
+
+| Suite | Games | `Seer 1` (`G=1`) | `Seer 2` old (`G=1`) | `Seer 2` (`G=1.5 + M3 + LF`) | **`Seer 2` (`G=2.0 + M3 + LF`) [LOCKED]** |
+|---|---:|---:|---:|---:|---:|
+| **Held-Out Solo vs Top-5** (`700k+`) | 420 | 70.7% | 74.0% | 80.5% (`+6.4 ± 5.6pp`) | **82.9%** (**`+8.8 ± 5.3pp`**, `T2 90.7%`, `0.0%` stale, `11.2ms/t`) |
+| **Held-Out Solo vs Random-5** (`800k+`) | 360 | 68.3% | 71.1% | 70.0% (`-1.1 ± 6.7pp`) | **71.7%** (`+0.6 ± 6.4pp`, `+3.3pp` vs `Seer 1`) |
+| **Held-Out Apex (`S2+S1 vs Top-4`)** (`900k+`) | 240 | 35.4% | 49.2% | 44.6% (`-4.6 ± 8.4pp`) | 44.2% (`-5.0 ± 8.5pp`; **48.8%** across all 480 Apex games) |
+| **Held-Out 3v3 vs `Seer 1`** (`950k+`) | 180 | 34.4% | 65.6% | **70.6%** (`+5.0 ± 8.5pp`) | 64.4% (`-1.1 ± 9.9pp`, `7.70` vs `7.51` pts) |
+| **Combined Top-5** (`600k+` & `700k+`) | 600 | — | 75.7% | 80.7% (`+5.0pp`) | **83.0%** (**`+7.3pp`**) |
+| **Combined Random-5** (`650k+` & `800k+`) | 540 | — | 69.4% | **72.2%** (`+2.8pp`) | **72.2%** (`+2.8pp`) |
+| **Combined Apex** (`450k+` & `900k+`) | 480 | — | 48.5% | 48.1% (`-0.4pp`) | **48.8%** (`+0.3pp`) |
+| **Grand Total (All 4 Suites)** | **1,800** | — | **65.7%** | **68.4%** (`+2.7pp`) | **68.8%** (**`+3.1pp`**) |
