@@ -64,9 +64,28 @@
     return false;
   }
 
-  // Exact Balanced Blitz battle stats + Carr's D.A.D. Risky=0.3 determinized terminal state
+  // Exact Balanced Blitz battle stats + Carr's D.A.D. Risky=0.3 determinized terminal state (memoized)
+  const BB_STATS_CACHE = new Map();
   function bbStats(a, d, cap, bbBattle) {
     if (a <= 0) return { p: 0, expA: 0, expD: d, riskyWon: false, riskyA: 0, riskyD: d };
+    // Scale oversized stacks (>160) proportionally to avoid O(A*D) DP stalls in extreme stalemates
+    if (a > 160 || d > 160) {
+      const scale = 160 / Math.max(a, d);
+      const sa = Math.max(1, Math.round(a * scale));
+      const sd = Math.max(1, Math.round(d * scale));
+      const s = bbStats(sa, sd, cap, bbBattle);
+      return {
+        p: s.p,
+        expA: s.expA / scale,
+        expD: s.expD / scale,
+        riskyWon: s.riskyWon,
+        riskyA: Math.round(s.riskyA / scale),
+        riskyD: Math.round(s.riskyD / scale)
+      };
+    }
+    const ckey = (a << 9) | d | (cap ? (1 << 18) : 0);
+    const cached = BB_STATS_CACHE.get(ckey);
+    if (cached) return cached;
     const b = bbBattle(a, d, cap);
     let expA = 0, expD = 0;
     for (let i = 1; i <= a; i++) expA += i * (b.w[i] || 0);
@@ -86,7 +105,7 @@
         if (cum >= 0.70) { riskyWon = false; riskyA = 0; riskyD = j; found = true; break; }
       }
     }
-    return {
+    const res = {
       p,
       expA: p > 1e-6 ? expA / p : 0,
       expD: (1 - p) > 1e-6 ? expD / (1 - p) : 0,
@@ -94,6 +113,9 @@
       riskyA,
       riskyD
     };
+    if (BB_STATS_CACHE.size > 30000) BB_STATS_CACHE.clear();
+    BB_STATS_CACHE.set(ckey, res);
+    return res;
   }
 
   // Blitz Slider optimizer: find smallest commit <= maxA that still guarantees ~100% BB win
