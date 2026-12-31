@@ -949,10 +949,10 @@ function setAllSeats(mode){
   for(let i=0;i<6;i++){const selEl=$('optSeat'+i);if(selEl)selEl.value=pool[i%pool.length]||'basic';}
  }else if(mode==='bots'){
   // Turn any human slots into top bots while preserving any bots already chosen in other slots
-  const fallbacks=['ultimate','dad','mars','reaper','mpmix','master'];
+  const fallbacks=['seer2','seer1','reaper','killbot','dad','aiparam'];
   for(let i=0;i<6;i++){
    const selEl=$('optSeat'+i);if(!selEl)continue;
-   if(selEl.value==='you')selEl.value=fallbacks.find(k=>k!==($('optSeat1')&&$('optSeat1').value))||'ultimate';
+   if(selEl.value==='you')selEl.value=fallbacks.find(k=>k!==($('optSeat1')&&$('optSeat1').value))||'seer2';
   }
  }else{
   for(let i=0;i<6;i++){

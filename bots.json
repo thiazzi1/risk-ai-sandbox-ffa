@@ -15,158 +15,158 @@
   },
   "bots": [
     {
-      "key": "neutral",
-      "name": "SMG Neutral Bot",
-      "shortName": "Neutral",
-      "tier": "Tier 0 · Control Baselines",
-      "ver": "SMG v3.24.5+ passive obstacle: deploys 0 troops, never attacks, never fortifies."
+      "key": "seer2",
+      "name": "Seer 2 (GM Lookahead)",
+      "shortName": "Seer 2",
+      "tier": "Seer FFA Lookahead",
+      "ver": "Seer 1 upgraded via 3,000+ paired-seed A/B ablations: mobile single-stack retaliation hub geometry (3-hop centrality & anti-trap in FFA + 1v1), Kylted passive parking denial, wildcard preservation, and 2-victim chain-kill solver."
     },
     {
-      "key": "stinky",
-      "name": "Stinky (Lux)",
-      "shortName": "Stinky",
-      "tier": "Tier 0 · Control Baselines",
-      "ver": "Lux Delux random baseline: random drops, random legal attacks, random connected fortify."
-    },
-    {
-      "key": "basic",
-      "name": "Basic FFA Bot",
-      "shortName": "Basic",
-      "tier": "Tier 0 · Control Baselines",
-      "ver": "Sandbox default heuristic baseline (border scoring, Balanced Blitz odds, card & portal support)."
-    },
-    {
-      "key": "angry",
-      "name": "Angry (Lux)",
-      "shortName": "Angry",
-      "tier": "Tier 1 · Archetypes & SMG",
-      "ver": "Lux Delux hyper-aggro: trades immediately and executes every legal attack until exhausted."
-    },
-    {
-      "key": "communist",
-      "name": "Communist (Lux)",
-      "shortName": "Commie",
-      "tier": "Tier 1 · Archetypes & SMG",
-      "ver": "Lux Delux equalizer: deploys 1-by-1 onto weakest territory, takes 1 safe card, equalizes borders."
-    },
-    {
-      "key": "shaft",
-      "name": "Shaft / Turtle (Lux)",
-      "shortName": "Shaft",
-      "tier": "Tier 1 · Archetypes & SMG",
-      "ver": "Lux Delux / daniel3303 turtle: pours all armies into one stronghold until table dominance, then sweeps."
-    },
-    {
-      "key": "smg",
-      "name": "SMG Expert AI (Emulated)",
-      "shortName": "SMG Exp",
-      "tier": "Tier 1 · Archetypes & SMG",
-      "ver": "Emulated Risk: GD V2.0 rotating 5-persona pool with local border mirroring, trickle deploy, and obsessive bonus breaking."
-    },
-    {
-      "key": "bort",
-      "name": "Bort (Lux)",
-      "shortName": "Bort",
-      "tier": "Tier 2 · Classic Heuristics",
-      "ver": "Lux Delux Cluster specialist: defends largest cluster with extreme restraint (at most 1 attack/turn)."
-    },
-    {
-      "key": "quo",
-      "name": "Quo (Lux)",
-      "shortName": "Quo",
-      "tier": "Tier 2 · Classic Heuristics",
-      "ver": "Lux Delux patient Cluster card-hunter with SmartAgentBase 5:1 opportunistic kill trigger."
-    },
-    {
-      "key": "killbot",
-      "name": "Killbot (Lux)",
-      "shortName": "Killbot",
-      "tier": "Tier 2 · Classic Heuristics",
-      "ver": "Lux Delux BetterPixies + Vulture: chases continents, fortifies borders toward 20-army wall, hunts eliminations."
-    },
-    {
-      "key": "yura",
-      "name": "Yura AIHard",
-      "shortName": "AIHard",
-      "tier": "Tier 2 · Classic Heuristics",
-      "ver": "net.yura.domination AIHard: common-threat detection, shortest-path continent/break routing, isGoodIdea() gate."
-    },
-    {
-      "key": "totalrisk",
-      "name": "TotalRisk (Sonesson)",
-      "shortName": "TotalRisk",
-      "tier": "Tier 2 · Classic Heuristics",
-      "ver": "Sonesson's evolutionary threatPoints + importancePoints (+6/+5/+5/+3) heuristic with choke-point defense."
-    },
-    {
-      "key": "aminian",
-      "name": "Aminian (BSR + Search)",
-      "shortName": "Aminian",
-      "tier": "Tier 2 · Classic Heuristics",
-      "ver": "Half-zeroed Border Security Ratio (NBSR) proportional draft + 3-attack GA leaf-evaluated search."
-    },
-    {
-      "key": "aiparam",
-      "name": "Lütolf AIParam (TD 7-Feat)",
-      "shortName": "AIParam",
-      "tier": "Tier 2 · Classic Heuristics",
-      "ver": "Lütolf (2013) 1-step lookahead using sigmoid over 7 [0,1]-normalized board features."
-    },
-    {
-      "key": "mars",
-      "name": "Olsson's MARS (Auctions)",
-      "shortName": "MARS",
-      "tier": "Tier 3 · Legends & Search",
-      "ver": "Olsson (2005) multi-agent system: 42 Country Agents + Card Agent + sealed-bid Mediator auctions (POB=160, WP=0.64)."
-    },
-    {
-      "key": "reaper",
-      "name": "Bertrand Reaper v6.3",
-      "shortName": "Reaper",
-      "tier": "Tier 3 · Legends & Search",
-      "ver": "Reaper alone (no teaming/blacklisting): pre-deployment strategic planner, simulated multi-kill solver, dead-end awareness."
-    },
-    {
-      "key": "mpmix",
-      "name": "Zuckerman MP-Mix",
-      "shortName": "MP-Mix",
-      "tier": "Tier 3 · Legends & Search",
-      "ver": "Zuckerman et al. (IJCAI 2009) Algorithm 1: dynamically switches between MaxN, Paranoid, and Directed Offensive search."
-    },
-    {
-      "key": "master",
-      "name": "daniel3303 Master Planner",
-      "shortName": "Master",
-      "tier": "Tier 3 · Legends & Search",
-      "ver": "Exact Balanced Blitz analytic odds + deep connected capture-chain beam search + card-bounty & continent denial."
+      "key": "seer1",
+      "name": "Seer 1 (FFA Lookahead)",
+      "shortName": "Seer 1",
+      "tier": "Seer FFA Lookahead",
+      "ver": "1-turn-ahead FFA lookahead maximizing projected troop share (win=100%, fair cards, pre-optimized macro-moves, frontier-only deploys/fortifies, 100%-win elimination sweep optimizer)."
     },
     {
       "key": "dad",
       "name": "Carr's D.A.D. (GCN)",
       "shortName": "D.A.D.",
-      "tier": "Tier 4 · Neural Hybrids",
+      "tier": "Neural Hybrids",
       "ver": "Carr (2020) 2-layer GCN + global FC value net (with Defence feature) + Risky=0.3 determinized phase-pruned search."
     },
     {
       "key": "ultimate",
       "name": "daniel3303 Ultimate (SMG)",
       "shortName": "Ultimate",
-      "tier": "Tier 4 · Neural Hybrids",
+      "tier": "Neural Hybrids",
       "ver": "Symmetrically de-biased deep planner + structural multi-player value net + Balanced Blitz Slider optimizer."
     },
     {
-      "key": "seer1",
-      "name": "Seer 1 (FFA Lookahead)",
-      "shortName": "Seer 1",
-      "tier": "Tier 5 · Seer FFA Lookahead",
-      "ver": "1-turn-ahead FFA lookahead maximizing projected troop share (win=100%, fair cards, pre-optimized macro-moves, frontier-only deploys/fortifies, 100%-win elimination sweep optimizer)."
+      "key": "reaper",
+      "name": "Bertrand Reaper v6.3",
+      "shortName": "Reaper",
+      "tier": "Legends & Search",
+      "ver": "Reaper alone (no teaming/blacklisting): pre-deployment strategic planner, simulated multi-kill solver, dead-end awareness."
     },
     {
-      "key": "seer2",
-      "name": "Seer 2 (GM Lookahead)",
-      "shortName": "Seer 2",
-      "tier": "Tier 5 · Seer FFA Lookahead",
-      "ver": "Seer 1 upgraded via 3,000+ paired-seed A/B ablations: mobile single-stack retaliation hub geometry (3-hop centrality & anti-trap in FFA + 1v1), Kylted passive parking denial, wildcard preservation, and 2-victim chain-kill solver."
+      "key": "master",
+      "name": "daniel3303 Master Planner",
+      "shortName": "Master",
+      "tier": "Legends & Search",
+      "ver": "Exact Balanced Blitz analytic odds + deep connected capture-chain beam search + card-bounty & continent denial."
+    },
+    {
+      "key": "mpmix",
+      "name": "Zuckerman MP-Mix",
+      "shortName": "MP-Mix",
+      "tier": "Legends & Search",
+      "ver": "Zuckerman et al. (IJCAI 2009) Algorithm 1: dynamically switches between MaxN, Paranoid, and Directed Offensive search."
+    },
+    {
+      "key": "mars",
+      "name": "Olsson's MARS (Auctions)",
+      "shortName": "MARS",
+      "tier": "Legends & Search",
+      "ver": "Olsson (2005) multi-agent system: 42 Country Agents + Card Agent + sealed-bid Mediator auctions (POB=160, WP=0.64)."
+    },
+    {
+      "key": "killbot",
+      "name": "Killbot (Lux)",
+      "shortName": "Killbot",
+      "tier": "Classic Heuristics",
+      "ver": "Lux Delux BetterPixies + Vulture: chases continents, fortifies borders toward 20-army wall, hunts eliminations."
+    },
+    {
+      "key": "aiparam",
+      "name": "Lütolf AIParam (TD 7-Feat)",
+      "shortName": "AIParam",
+      "tier": "Classic Heuristics",
+      "ver": "Lütolf (2013) 1-step lookahead using sigmoid over 7 [0,1]-normalized board features."
+    },
+    {
+      "key": "yura",
+      "name": "Yura AIHard",
+      "shortName": "AIHard",
+      "tier": "Classic Heuristics",
+      "ver": "net.yura.domination AIHard: common-threat detection, shortest-path continent/break routing, isGoodIdea() gate."
+    },
+    {
+      "key": "bort",
+      "name": "Bort (Lux)",
+      "shortName": "Bort",
+      "tier": "Classic Heuristics",
+      "ver": "Lux Delux Cluster specialist: defends largest cluster with extreme restraint (at most 1 attack/turn)."
+    },
+    {
+      "key": "quo",
+      "name": "Quo (Lux)",
+      "shortName": "Quo",
+      "tier": "Classic Heuristics",
+      "ver": "Lux Delux patient Cluster card-hunter with SmartAgentBase 5:1 opportunistic kill trigger."
+    },
+    {
+      "key": "aminian",
+      "name": "Aminian (BSR + Search)",
+      "shortName": "Aminian",
+      "tier": "Classic Heuristics",
+      "ver": "Half-zeroed Border Security Ratio (NBSR) proportional draft + 3-attack GA leaf-evaluated search."
+    },
+    {
+      "key": "totalrisk",
+      "name": "TotalRisk (Sonesson)",
+      "shortName": "TotalRisk",
+      "tier": "Classic Heuristics",
+      "ver": "Sonesson's evolutionary threatPoints + importancePoints (+6/+5/+5/+3) heuristic with choke-point defense."
+    },
+    {
+      "key": "communist",
+      "name": "Communist (Lux)",
+      "shortName": "Commie",
+      "tier": "Archetypes & SMG",
+      "ver": "Lux Delux equalizer: deploys 1-by-1 onto weakest territory, takes 1 safe card, equalizes borders."
+    },
+    {
+      "key": "shaft",
+      "name": "Shaft / Turtle (Lux)",
+      "shortName": "Shaft",
+      "tier": "Archetypes & SMG",
+      "ver": "Lux Delux / daniel3303 turtle: pours all armies into one stronghold until table dominance, then sweeps."
+    },
+    {
+      "key": "smg",
+      "name": "SMG Expert AI (Emulated)",
+      "shortName": "SMG Exp",
+      "tier": "Archetypes & SMG",
+      "ver": "Emulated Risk: GD V2.0 rotating 5-persona pool with local border mirroring, trickle deploy, and obsessive bonus breaking."
+    },
+    {
+      "key": "angry",
+      "name": "Angry (Lux)",
+      "shortName": "Angry",
+      "tier": "Archetypes & SMG",
+      "ver": "Lux Delux hyper-aggro: trades immediately and executes every legal attack until exhausted."
+    },
+    {
+      "key": "basic",
+      "name": "Basic FFA Bot",
+      "shortName": "Basic",
+      "tier": "Control Baselines",
+      "ver": "Sandbox default heuristic baseline (border scoring, Balanced Blitz odds, card & portal support)."
+    },
+    {
+      "key": "stinky",
+      "name": "Stinky (Lux)",
+      "shortName": "Stinky",
+      "tier": "Control Baselines",
+      "ver": "Lux Delux random baseline: random drops, random legal attacks, random connected fortify."
+    },
+    {
+      "key": "neutral",
+      "name": "SMG Neutral Bot",
+      "shortName": "Neutral",
+      "tier": "Control Baselines",
+      "ver": "SMG v3.24.5+ passive obstacle: deploys 0 troops, never attacks, never fortifies."
     }
   ]
 }
