@@ -280,10 +280,19 @@
     const reserve = maxA - commit;
     const defBefore = S.t[w];
     const portalUsed = FFA.isPortalLink(ctx, opts.portals, f, w);
+    const ledger = opts && opts.ledger ? opts.ledger : null;
+    const boardTot0 = ledger ? FFA.boardTotalTroops(S, ctx) : 0;
+    const defInc0 = (ledger && ow >= 0) ? FFA.incomeN(S, ow, ctx, opts.capSet) : 0;
 
     if (reserve > 0) S.t[f] = commit + 1;
     const won = deps.attack(S, f, w, rng);
     if (reserve > 0) S.t[f] += reserve;
+
+    if (ledger && ow >= 0) {
+      const bKilled = won ? defBefore : Math.max(0, defBefore - S.t[w]);
+      const defInc1 = FFA.isAlive(S, ow, ctx) ? FFA.incomeN(S, ow, ctx, opts.capSet) : 0;
+      FFA.recordAttackKarma(ledger, p, ow, bKilled, Math.max(0, defInc0 - defInc1), boardTot0, false);
+    }
 
     if (won) {
       S.cap = 1;
@@ -332,6 +341,75 @@
 
     const winNow = deps.checkWin ? deps.checkWin() : FFA.checkWinner(S, opts.nPlayers, ctx, opts);
     return { won, elim, wonGame: !!winNow };
+  }
+
+  // Execute a single slow-roll dice throw with the exact rules of rollOnce in ui.js
+  function execRollOnce(S, p, f, w, ctx, opts, deps, splitFn, deployMidFn) {
+    if (S.o[f] !== p || S.t[f] < 2 || S.o[w] < 0 || S.o[w] === p) {
+      return { won: false, elim: false, wonGame: false, la: 0, ld: 0 };
+    }
+    const rng = opts.rng || Math.random;
+    const isCap = deps.isCap || (() => false);
+    const rec = deps.rec || null;
+    const ow = S.o[w];
+    const portalUsed = FFA.isPortalLink(ctx, opts.portals, f, w);
+    const ledger = opts && opts.ledger ? opts.ledger : null;
+    const boardTot0 = ledger ? FFA.boardTotalTroops(S, ctx) : 0;
+    const defInc0 = (ledger && ow >= 0) ? FFA.incomeN(S, ow, ctx, opts.capSet) : 0;
+
+    const rollFn = deps.rollOnce || FFA.rollDiceOnce;
+    const rr = rollFn(S, f, w, isCap(w), rng);
+    const won = rr.won;
+
+    if (ledger && ow >= 0) {
+      const defInc1 = FFA.isAlive(S, ow, ctx) ? FFA.incomeN(S, ow, ctx, opts.capSet) : 0;
+      FFA.recordAttackKarma(ledger, p, ow, rr.ld, Math.max(0, defInc0 - defInc1), boardTot0, true);
+    }
+
+    if (won) {
+      S.cap = 1;
+      if (splitFn) {
+        const totalMovable = S.t[w] + S.t[f] - 1;
+        const minIn = Math.min(S.t[w], rr.ad || 3);
+        const wantLeave = splitFn(S, p, f, w, totalMovable, ctx, opts);
+        const maxLeave = Math.max(1, totalMovable - minIn + 1);
+        const leave = Math.max(1, Math.min(maxLeave, Math.round(wantLeave)));
+        const moveIn = totalMovable + 1 - leave;
+        if (moveIn >= 1 && leave >= 1) {
+          S.t[f] = leave;
+          S.t[w] = moveIn;
+        }
+      }
+    }
+
+    rec && rec('roll', f, w, rr.la, rr.ld, won, { portal: portalUsed, A: rr.A, D: rr.D });
+
+    let elim = false;
+    if (won && ow >= 0 && !FFA.isAlive(S, ow, ctx)) {
+      elim = true;
+      const stolen = deps.onEliminate ? deps.onEliminate(p, ow) : 0;
+      rec && rec('elim', f, w, ow, stolen, true);
+      const winNow = deps.checkWin ? deps.checkWin() : FFA.checkWinner(S, opts.nPlayers, ctx, opts);
+      if (winNow) return { won: true, elim: true, wonGame: true, la: rr.la, ld: rr.ld };
+
+      if (opts.hands && opts.hands[p].length >= 5) {
+        let midGuard = 0;
+        while (opts.hands[p].length >= 5 && midGuard++ < 4) {
+          const bs = FFA.bestSet(opts.hands[p], S, p, opts.cards, S.k);
+          if (!bs) break;
+          const r = deps.doTrade(p, bs);
+          rec && rec('trade', r.spot, -1, r.v, 0, true, r);
+          if (deployMidFn) deployMidFn(r.v);
+          else {
+            S.t[w] += r.v;
+            rec && rec('deploy', w, -1, r.v);
+          }
+        }
+      }
+    }
+
+    const winNow = deps.checkWin ? deps.checkWin() : FFA.checkWinner(S, opts.nPlayers, ctx, opts);
+    return { won, elim, wonGame: !!winNow, la: rr.la, ld: rr.ld };
   }
 
   // Standard safe split helper: leave troops on f if f still borders enemies, otherwise move all forward
@@ -2455,6 +2533,7 @@
     optimalBlitzCommit,
     dadEvalWinProbs,
     execAttack,
+    execRollOnce,
     execFortify,
     smartSplit,
     standardFortify,

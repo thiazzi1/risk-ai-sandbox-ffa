@@ -15,6 +15,7 @@
     bbStats,
     optimalBlitzCommit,
     execAttack,
+    execRollOnce,
     execFortify,
     isEnemyBorder,
     adjEnemyTroops,
@@ -118,10 +119,17 @@
 
   const HMM_CACHE = new WeakMap();
 
+  function getHMM(ctx, seat) {
+    const bySeat = HMM_CACHE.get(ctx);
+    return bySeat ? bySeat[seat] || null : null;
+  }
+
   function updateHMM(S, p, ctx, opts) {
     const nP = opts.nPlayers;
     const round = opts.roundIdx || 0;
-    let h = HMM_CACHE.get(ctx);
+    let bySeat = HMM_CACHE.get(ctx);
+    if (!bySeat) { bySeat = new Array(6); HMM_CACHE.set(ctx, bySeat); }
+    let h = bySeat[p];
     if (!h || round < h.lastRound) {
       h = {
         lastRound: -1,
@@ -129,7 +137,7 @@
         damped: new Float64Array(6 * 4),   // Empirical-Bayes damped posterior
         sesAlpha: new Float64Array(6),     // SES entropy-scaled exploitation weight [0, 0.65]
         obsCount: new Int16Array(6),
-        enmity: new Float64Array(6),       // exponentially decayed hits/breaks exchanged
+        enmity: new Float64Array(6),       // exponentially decayed hits/breaks exchanged (personal to seat p)
         prevOwnedMask: new Int8Array(42).fill(-1),
         prevContOwner: new Int8Array(12).fill(-1),
         prevTroops: new Int32Array(6),
@@ -143,7 +151,7 @@
           h.damped[q * 4 + a] = HMM_PRIOR[a];
         }
       }
-      HMM_CACHE.set(ctx, h);
+      bySeat[p] = h;
     }
 
     const curTr = new Int32Array(nP);
@@ -361,7 +369,7 @@
   function extractFeatures(S, actorP, simCards, myKnownHand, ctx, opts, outSeat, outGlob) {
     const nP = Math.min(6, opts.nPlayers || 6);
     const topo = getTopology(ctx);
-    const hmm = HMM_CACHE.get(ctx);
+    const hmm = getHMM(ctx, actorP);
     const live = ctx.live;
     const nLive = live.length;
 
@@ -1457,11 +1465,17 @@
     return topo;
   }
 
-  // Lightweight per-game behavioral memory (keyed by ctx object, auto-GC'd when game ends)
+  // Lightweight per-game behavioral memory (keyed per (ctx, seat), auto-GC'd when game ends)
   const MEM_CACHE = new WeakMap();
+  function getMem(ctx, seat) {
+    const bySeat = MEM_CACHE.get(ctx);
+    return bySeat ? bySeat[seat] || null : null;
+  }
   function updateMemory(S, p, ctx, opts) {
     const nP = opts.nPlayers;
-    let mem = MEM_CACHE.get(ctx);
+    let bySeat = MEM_CACHE.get(ctx);
+    if (!bySeat) { bySeat = new Array(6); MEM_CACHE.set(ctx, bySeat); }
+    let mem = bySeat[p];
     const round = opts.roundIdx || 0;
     if (!mem || round < mem.lastRound) {
       mem = {
@@ -1476,7 +1490,7 @@
         warDrop: new Float64Array(nP).fill(0.0),     // recent heavy troop bleed (war victim/brawler)
         turnsSeen: new Int16Array(nP)
       };
-      MEM_CACHE.set(ctx, mem);
+      bySeat[p] = mem;
     }
 
     const curTroops = new Int32Array(nP);
@@ -1559,55 +1573,74 @@
     return out;
   }
 
-  function getContMeta(S, p, ctx) {
-    const out = [];
+  const CONT_STATIC_CACHE = new WeakMap();
+  function getContStatic(ctx) {
+    let sc = CONT_STATIC_CACHE.get(ctx);
+    if (sc) return sc;
+    sc = new Array(ctx.conts.length);
     for (let ci = 0; ci < ctx.conts.length; ci++) {
       const ct = ctx.conts[ci];
-      if (!ct.m.length || !ct.bonus) continue;
-      let owner = -2, mine = 0, enemyCnt = 0, enemyTr = 0, myTr = 0;
       const inSet = new Set(ct.m);
       const gates = [];
-      const oppCounts = {};
       for (const i of ct.m) {
-        const o = S.o[i];
-        if (o === p) { mine++; myTr += S.t[i]; }
-        else if (o >= 0) {
-          enemyCnt++; enemyTr += S.t[i];
-          oppCounts[o] = (oppCounts[o] || 0) + 1;
-        }
-        if (owner === -2) owner = o;
-        else if (owner !== o) owner = -1;
         for (const w of ctx.adj[i]) {
           if (!inSet.has(w)) { gates.push(i); break; }
         }
       }
-      // Dominant opponent inside this continent (for Passive Parking & courteous evacuation)
+      sc[ci] = { inSet, gates, gateSet: new Set(gates), eff: ct.bonus / Math.max(1, gates.length) };
+    }
+    CONT_STATIC_CACHE.set(ctx, sc);
+    return sc;
+  }
+
+  function getContMeta(S, p, ctx) {
+    const scArr = getContStatic(ctx);
+    const out = [];
+    const oppCnt = new Int16Array(6);
+    for (let ci = 0; ci < ctx.conts.length; ci++) {
+      const ct = ctx.conts[ci];
+      if (!ct.m.length || !ct.bonus) continue;
+      const st = scArr[ci];
+      let owner = -2, mine = 0, enemyCnt = 0, enemyTr = 0, myTr = 0;
+      oppCnt.fill(0);
+      for (let j = 0; j < ct.m.length; j++) {
+        const i = ct.m[j];
+        const o = S.o[i];
+        if (o === p) { mine++; myTr += S.t[i]; }
+        else if (o >= 0) {
+          enemyCnt++; enemyTr += S.t[i];
+          if (o < 6) oppCnt[o]++;
+        }
+        if (owner === -2) owner = o;
+        else if (owner !== o) owner = -1;
+      }
       let domOpp = -1, domOppCnt = 0;
-      for (const k in oppCounts) {
-        if (oppCounts[k] > domOppCnt) { domOppCnt = oppCounts[k]; domOpp = Number(k); }
+      for (let o = 0; o < 6; o++) {
+        if (oppCnt[o] > domOppCnt) { domOppCnt = oppCnt[o]; domOpp = o; }
       }
       out.push({
-        idx: ci, ct, inSet, gates, gateSet: new Set(gates),
+        idx: ci, ct, inSet: st.inSet, gates: st.gates, gateSet: st.gateSet,
         owner, mine, enemyCnt, enemyTr, myTr,
         domOpp, domOppCnt,
-        eff: ct.bonus / Math.max(1, gates.length)
+        eff: st.eff
       });
     }
     return out;
   }
 
   function ownedThreatGates(S, p, ctx) {
+    const scArr = getContStatic(ctx);
     const gates = new Set();
-    for (const ct of ctx.conts) {
+    for (let ci = 0; ci < ctx.conts.length; ci++) {
+      const ct = ctx.conts[ci];
       if (!ct.m.length || !ct.bonus) continue;
       let all = true;
-      for (const i of ct.m) if (S.o[i] !== p) { all = false; break; }
+      for (let j = 0; j < ct.m.length; j++) if (S.o[ct.m[j]] !== p) { all = false; break; }
       if (!all) continue;
-      const inSet = new Set(ct.m);
-      for (const i of ct.m) {
-        if (ctx.adj[i].some(w => !inSet.has(w)) && isEnemyBorder(S, i, p, ctx)) {
-          gates.add(i);
-        }
+      const st = scArr[ci];
+      for (let j = 0; j < st.gates.length; j++) {
+        const g = st.gates[j];
+        if (isEnemyBorder(S, g, p, ctx)) gates.add(g);
       }
     }
     return gates;
@@ -1783,7 +1816,7 @@
     // V21_PASSIVE_LEADER: activate head-to-head leader check ONLY when >=1 strictly inert (Neutral)
     // or single-stack turtle (Shaft) seat is alive at the table (zero false positives in Apex/Top-5!).
     if (FLAGS.V21_PASSIVE_LEADER && aliveCnt >= 3 && maxOppEff > 0) {
-      const memCur = MEM_CACHE.get(ctx);
+      const memCur = getMem(ctx, p);
       let passiveSeats = 0;
       if (memCur) {
         for (let q = 0; q < nP; q++) {
@@ -1919,7 +1952,7 @@
         // Round-90+ stalemate split-placement blending (Section 3.4)
         const round = opts.roundIdx || 0;
         if (round >= 90 && aliveCnt >= 2) {
-          const hmm = HMM_CACHE.get(ctx);
+          const hmm = getHMM(ctx, p);
           const staleFrac = hmm ? Math.min(1.0, hmm.staleTurns / 10.0) : 0.0;
           const pStale = Math.max(0.0, Math.min(0.85, ((round - 90.0) / 35.0) * staleFrac));
           if (pStale > 0.01) {
@@ -2064,7 +2097,7 @@
 
   // ==================== 1-TURN-AHEAD PROJECTED OPPONENT SIMULATOR ====================
 
-  function simOpponentTurn(T, q, me, simCards, mem, ctx, opts, isCap, bbBattle) {
+  function simOpponentTurn(T, q, me, simCards, mem, ctx, opts, isCap, bbBattle, dip, planMeta) {
     // V21_PASSIVE_OBS: If opponent q has been totally inert (0 deploy, 0 attacks for >=2 rounds, e.g. Neutral),
     // skip simulating them deploying/breaking bonuses!
     if (FLAGS.V21_PASSIVE_OBS && mem && mem.turnsSeen[q] >= 2 && mem.inertScore[q] >= 0.65) {
@@ -2106,13 +2139,16 @@
 
     // H7 / V21_PASSIVE_OBS: model ONLY truly inert (Neutral) or strict single-stack turtles (Shaft)
     // as non-breakers — never falsely flagging active card-takers like Seer 1 or AIParam!
-    const hmm = FLAGS.S3_HMM_OPP ? HMM_CACHE.get(ctx) : null;
+    const hmm = FLAGS.S3_HMM_OPP ? getHMM(ctx, me) : null;
     const hmmTurtleConf = (hmm && hmm.obsCount[q] >= 3) ? (hmm.sesAlpha[q] * hmm.damped[q * 4 + 0]) : 0.0;
     const hmmBrawlerConf = (hmm && hmm.obsCount[q] >= 2) ? (hmm.sesAlpha[q] * hmm.damped[q * 4 + 1]) : 0.0;
     const meIsRunaway = FLAGS.H7_OPP_MODEL_V2 && (leader === me) && (leadScore > secondScore * 1.22);
     const qIsPassive = (FLAGS.H7_OPP_MODEL_V2 && mem && mem.turnsSeen[q] >= 3 && mem.turtleScore[q] > 0.65)
       || (FLAGS.V21_PASSIVE_OBS && mem && mem.turnsSeen[q] >= 3 && mem.turtleScore[q] >= 0.72)
       || (FLAGS.S3_HMM_OPP && hmmTurtleConf >= 0.38);
+
+    // Optional diplomacy opponent model (Step 3 expected revenge / vendetta & Step 5 coalition)
+    const oppDip = (dip && dip.oppBias) ? dip.oppBias(T, q, me, planMeta, ctx, opts, mem, hmm) : null;
 
     // Priority A: Opportunistic elimination of a weak player with cards (or last opponent)
     let elimDone = false;
@@ -2131,7 +2167,8 @@
         const avail = T.t[entry] - 1 + pool;
         const need = troops[v] * 1.18 + terrs[v] + 1;
         if (avail >= need) {
-          const sc = simCards[v] * 12 + (aliveCnt === 2 ? 100 : 0) + (v === me && meIsRunaway ? 15 : 0) - troops[v];
+          const revBoost = (oppDip && v === me) ? oppDip.revOnMe * 12 : 0;
+          const sc = simCards[v] * 12 + (aliveCnt === 2 ? 100 : 0) + (v === me && meIsRunaway ? 15 : 0) + revBoost - troops[v];
           if (sc > bestVScore) { bestVScore = sc; bestVictim = v; bestEntry = entry; }
         }
       }
@@ -2176,15 +2213,19 @@
       }
     }
 
-    // Priority B: Break an exposed rival-held continent (with SES-capped HMM Brawler / MP-MIX leader focus!)
+    // Priority B: Break an exposed rival-held continent (with SES-capped HMM Brawler / Step 3 Revenge / Step 5 Coalition!)
     if (!deployed && !qIsPassive) {
       const cmeta = getContMeta(T, q, ctx);
-      const breakOddsReq = hmmBrawlerConf >= 0.30 ? 0.68 : 0.78;
+      const baseBreakOdds = hmmBrawlerConf >= 0.30 ? 0.68 : 0.78;
       let bestBreak = null, bestBSc = 0;
       for (const cm of cmeta) {
         if (cm.owner < 0 || cm.owner === q) continue;
+        if (oppDip && cm.owner === me && oppDip.truceMe && aliveCnt >= 3) continue;
+        const revAdd = (oppDip && cm.owner === me) ? (oppDip.revOnMe * 2.4 + (oppDip.vendettaMe ? 2.5 : 0)) : 0;
+        const coalAdd = (oppDip && cm.owner === oppDip.coalTarget) ? 2.8 : 0;
+        const breakOddsReq = (oppDip && cm.owner === me && oppDip.vendettaMe) ? 0.60 : baseBreakOdds;
         const focusMult = (cm.owner === leader ? (meIsRunaway && cm.owner === me ? 4.4 : 3.5) : 2.6)
-          + (hmmBrawlerConf >= 0.30 ? 0.8 : 0.0);
+          + (hmmBrawlerConf >= 0.30 ? 0.8 : 0.0) + revAdd + coalAdd;
         for (const f of fronts) {
           for (const w of ctx.adj[f]) {
             if (cm.inSet.has(w)) {
@@ -2242,6 +2283,35 @@
       }
     }
 
+    // Priority B2 (Step 3 Revenge Model): If ego badly wronged q, model q throwing stack/chips at ego!
+    if (!deployed && !qIsPassive && oppDip && oppDip.vendettaMe && aliveCnt >= 3) {
+      let bestF = -1, bestW = -1, bestSc = -1e9;
+      for (const f of fronts) {
+        for (const w of ctx.adj[f]) {
+          if (T.o[w] !== me) continue;
+          const sc = (T.t[f] + pool) - T.t[w] * 0.65;
+          if (sc > bestSc) { bestSc = sc; bestF = f; bestW = w; }
+        }
+      }
+      if (bestF >= 0) {
+        T.t[bestF] += pool;
+        pool = 0;
+        deployed = true;
+        const a = T.t[bestF] - 1, d = T.t[bestW];
+        const st = bbStats(a, d, isCap(bestW), bbBattle);
+        if (st.p >= (oppDip.allOutP || 0.55)) {
+          const r = simExpAttack(T, q, bestF, bestW, ctx, isCap, bbBattle, false);
+          if (r.won) gotCard = true;
+        } else if (a >= 5 && d >= 5) {
+          const rolls = Math.min(4, Math.floor((a - 2) / 1.5));
+          const aLoss = Math.min(a - 2, Math.round(rolls * 0.92));
+          const dLoss = Math.min(d - 1, Math.round(rolls * 1.08));
+          T.t[bestF] -= aLoss;
+          T.t[bestW] -= dLoss;
+        }
+      }
+    }
+
     // Priority C: Complete an easy unowned continent
     if (!deployed && !qIsPassive) {
       const cmeta = getContMeta(T, q, ctx);
@@ -2290,9 +2360,14 @@
         let sc = T.t[f] * 0.5;
         if (gates.has(f)) sc += 20 + Math.max(0, maxAdjEnemy(T, f, q, ctx) - T.t[f]) * 2.5;
         for (const w of ctx.adj[f]) {
-          if (T.o[w] >= 0 && T.o[w] !== q) {
+          const ow = T.o[w];
+          if (ow >= 0 && ow !== q) {
             if (T.t[w] <= 2) sc += 4;
-            if (T.o[w] === leader) sc += (meIsRunaway && T.o[w] === me) ? 4 : 2;
+            if (ow === leader) sc += (meIsRunaway && ow === me) ? 4 : 2;
+            if (oppDip) {
+              if (ow === me) sc += oppDip.revOnMe * 6.0 - (oppDip.truceMe ? 5.0 : 0);
+              if (ow === oppDip.coalTarget) sc += 6.0;
+            }
           }
         }
         if (sc > bestSc) { bestSc = sc; bestSpot = f; }
@@ -2301,7 +2376,7 @@
       pool = 0;
     }
 
-    // Safe card / endgame push
+    // Safe card / endgame push / Step 5 coalition chip
     const maxExtra = qIsPassive ? 1 : (aliveCnt === 2 ? 10 : (aliveCnt === 3 ? 4 : (elimDone ? 1 : 2)));
     for (let step = 0; step < maxExtra; step++) {
       let bf = -1, bw = -1, bestSc = -1e9;
@@ -2309,15 +2384,22 @@
         if (T.o[f] !== q || T.t[f] < 3) continue;
         const a = T.t[f] - 1;
         for (const w of ctx.adj[f]) {
-          if (T.o[w] < 0 || T.o[w] === q) continue;
+          const ow = T.o[w];
+          if (ow < 0 || ow === q) continue;
+          if (oppDip && ow === me && oppDip.truceMe && gotCard && aliveCnt >= 3) continue;
           const d = T.t[w];
           const st = bbStats(a, d, isCap(w), bbBattle);
-          const minP = aliveCnt === 2 ? 0.68 : (gotCard ? 0.85 : 0.72);
+          const isRevTgt = oppDip && ow === me && oppDip.revOnMe > 0.4;
+          const minP = aliveCnt === 2 ? 0.68 : (isRevTgt ? 0.65 : (gotCard ? 0.85 : 0.72));
           if (st.p < minP) continue;
           const expLoss = a - st.expA;
-          if (gotCard && aliveCnt > 2 && expLoss > d * 0.85 + 0.5) continue;
+          if (gotCard && aliveCnt > 2 && !isRevTgt && expLoss > d * 0.85 + 0.5) continue;
           if (aliveCnt === 2 && expLoss > d * 1.15 + 1.0) continue;
-          const sc = (d - expLoss) * 2.5 + st.p * 10 - d * 0.4 + (T.o[w] === leader ? 2 : 0) + (aliveCnt === 2 && d >= 3 ? d * 0.8 : 0);
+          let sc = (d - expLoss) * 2.5 + st.p * 10 - d * 0.4 + (ow === leader ? 2 : 0) + (aliveCnt === 2 && d >= 3 ? d * 0.8 : 0);
+          if (oppDip) {
+            if (ow === me) sc += oppDip.revOnMe * 6.5 - (oppDip.truceMe ? 6.0 : 0);
+            if (ow === oppDip.coalTarget) sc += 7.0;
+          }
           if (sc > bestSc) { bestSc = sc; bf = f; bw = w; }
         }
       }
@@ -2327,11 +2409,31 @@
       else break;
     }
 
+    // Step 5 Coalition partner slow-roll simulation against runaway leader
+    if (!qIsPassive && oppDip && oppDip.coalTarget >= 0 && oppDip.coalTarget !== q && oppDip.coalPartner) {
+      let sf = -1, sw = -1, sBest = 0;
+      for (const f of ctx.live) {
+        if (T.o[f] !== q || T.t[f] < 9) continue;
+        for (const w of ctx.adj[f]) {
+          if (T.o[w] === oppDip.coalTarget && T.t[w] >= 8 && T.t[f] > sBest) {
+            sBest = T.t[f]; sf = f; sw = w;
+          }
+        }
+      }
+      if (sf >= 0) {
+        const rolls = Math.min(3, Math.floor((T.t[sf] - 4) / 2));
+        if (rolls > 0) {
+          T.t[sf] -= Math.round(rolls * 0.92);
+          T.t[sw] = Math.max(1, T.t[sw] - Math.round(rolls * 1.08));
+        }
+      }
+    }
+
     if (gotCard) simCards[q] = Math.min(9, simCards[q] + 1);
     fastFrontierFortify(T, q, ctx);
   }
 
-  function evaluateOneTurnAhead(S_afterMyTurn, p, myKnownHandAfter, simCardsOverride, mem, ctx, opts, deps) {
+  function evaluateOneTurnAhead(S_afterMyTurn, p, myKnownHandAfter, simCardsOverride, mem, ctx, opts, deps, dip, planMeta) {
     const isCap = deps.isCap || (() => false);
     const bbBattle = deps.bbBattle;
     const nP = opts.nPlayers;
@@ -2356,7 +2458,7 @@
     for (let step = 1; step < nP; step++) {
       const q = (p + step) % nP;
       if (!FFA.isAlive(T, q, ctx)) continue;
-      simOpponentTurn(T, q, p, simCards, mem, ctx, opts, isCap, bbBattle);
+      simOpponentTurn(T, q, p, simCards, mem, ctx, opts, isCap, bbBattle, dip, planMeta);
       if (!FFA.isAlive(T, p, ctx)) return 0.0;
       const wq = FFA.checkWinner(T, nP, ctx, opts);
       if (wq) return wq.winner === p ? 100.0 : 0.0;
@@ -3046,18 +3148,29 @@
 
   // ==================== PLAN SIMULATION & CURATED MACRO-MOVES ====================
 
-  function simulatePlan(S, p, plan, ctx, opts, isCap, bbBattle, myHand) {
+  function simulatePlan(S, p, plan, ctx, opts, isCap, bbBattle, myHand, trackHarm) {
     const T = cloneS(S);
     for (const [spot, amt] of plan.deploys) {
       if (spot >= 0 && amt > 0 && T.o[spot] === p) T.t[spot] += amt;
+    }
+
+    const nP = opts.nPlayers;
+    const harmOn = trackHarm ? new Float64Array(nP) : null;
+    const brokeContOn = trackHarm ? new Uint8Array(nP) : null;
+    const slowRollsOn = trackHarm ? new Int16Array(nP) : null;
+    const eliminated = trackHarm ? new Uint8Array(nP) : null;
+    const normBoard = trackHarm ? Math.max(20, FFA.boardTotalTroops(T, ctx)) : 1;
+    const incBefore = trackHarm ? new Int16Array(nP) : null;
+    if (trackHarm) {
+      for (let q = 0; q < nP; q++) if (q !== p && FFA.isAlive(T, q, ctx)) incBefore[q] = FFA.incomeN(T, q, ctx, opts.capSet);
     }
 
     let prob = 1.0;
     let worstStepIdx = -1, worstStepP = 2.0;
     const stepStates = [];
 
-    const simCards = new Int8Array(opts.nPlayers);
-    for (let q = 0; q < opts.nPlayers; q++) {
+    const simCards = new Int8Array(nP);
+    for (let q = 0; q < nP; q++) {
       simCards[q] = opts.hands && opts.hands[q] ? opts.hands[q].length : (T.c[q] || 0);
     }
     if (myHand) simCards[p] = myHand.length;
@@ -3070,8 +3183,41 @@
     const dpSteps = isSingleStackChain && FLAGS.S3_DP1D_CHAIN ? [] : null;
 
     for (let idx = 0; idx < plan.attacks.length; idx++) {
-      const [f, w, leaveMin, sliderCap] = plan.attacks[idx];
+      const atk = plan.attacks[idx];
+      const f = atk[0], w = atk[1], leaveMin = atk[2], sliderCap = atk[3];
       if (T.o[f] !== p || T.t[f] < 2 || T.o[w] < 0 || T.o[w] === p) break;
+      const targetOwner = T.o[w];
+
+      // Step 4: Controlled slow-roll action [f, w, 'SLOW', nRolls, minKeep]
+      if (leaveMin === 'SLOW') {
+        isSingleStackChain = false;
+        const nRolls = Math.max(1, sliderCap || 3);
+        const minKeep = Math.max(3, atk[4] || Math.floor(T.t[f] * 0.55));
+        const capW = isCap(w);
+        const aPerRoll = capW ? 1.05 : 0.922;
+        const dPerRoll = capW ? 0.95 : 1.078;
+        const maxAffordRolls = Math.max(0, Math.floor((T.t[f] - minKeep) / aPerRoll));
+        const actualRolls = Math.min(nRolls, maxAffordRolls);
+        if (actualRolls <= 0) break;
+        const dBefore = T.t[w];
+        const aLoss = Math.min(T.t[f] - minKeep, Math.round(actualRolls * aPerRoll));
+        const dLoss = Math.min(dBefore, Math.round(actualRolls * dPerRoll));
+        T.t[f] -= aLoss;
+        T.t[w] -= dLoss;
+        if (T.t[w] <= 0) {
+          const surv = Math.max(1, T.t[f] - 1);
+          T.o[w] = p;
+          T.t[w] = surv;
+          T.t[f] = 1;
+          T.cap = 1;
+        }
+        if (trackHarm && targetOwner >= 0 && targetOwner < nP) {
+          harmOn[targetOwner] += dLoss / normBoard;
+          slowRollsOn[targetOwner] += actualRolls;
+        }
+        continue;
+      }
+
       if (dpSteps) {
         if (idx === 0) {
           chainStartNode = f;
@@ -3085,7 +3231,7 @@
         }
       }
       const beforeFail = cloneS(T);
-      const targetOwner = T.o[w];
+      const dBefore = T.t[w];
 
       // Support bounded slider-chip attack (H5) inside simulation
       let r;
@@ -3098,7 +3244,12 @@
         r = simExpAttack(T, p, f, w, ctx, isCap, bbBattle, leaveMin);
       }
 
-      if (r.prob < worstStepP) { worstStepP = r.prob; worstStepIdx = idx; }
+      if (trackHarm && targetOwner >= 0 && targetOwner < nP) {
+        const killed = r.won ? dBefore : Math.max(0, dBefore - T.t[w]);
+        harmOn[targetOwner] += killed / normBoard;
+      }
+
+      if (r.prob < worstStepP) { worstStepP = r.prob; worstStepIdx = stepStates.length; }
       stepStates.push({ before: beforeFail, f, w, prob: r.prob });
       prob *= r.prob;
       if (!r.won) break;
@@ -3107,6 +3258,7 @@
       }
 
       if (targetOwner >= 0 && !FFA.isAlive(T, targetOwner, ctx)) {
+        if (trackHarm && targetOwner < nP) eliminated[targetOwner] = 1;
         const stolen = simCards[targetOwner];
         simCards[p] += stolen;
         myExtraStolenCards += stolen;
@@ -3143,14 +3295,31 @@
             }
             if (bf < 0) break;
             const tOwn2 = T.o[bw];
+            const d2 = T.t[bw];
             const r2 = simExpAttack(T, p, bf, bw, ctx, isCap, bbBattle, false);
+            if (trackHarm && tOwn2 >= 0 && tOwn2 < nP) {
+              harmOn[tOwn2] += (r2.won ? d2 : Math.max(0, d2 - T.t[bw])) / normBoard;
+            }
             if (!r2.won) break;
             if (tOwn2 >= 0 && !FFA.isAlive(T, tOwn2, ctx)) {
+              if (trackHarm && tOwn2 < nP) eliminated[tOwn2] = 1;
               simCards[p] += simCards[tOwn2];
               myExtraStolenCards += simCards[tOwn2];
               simCards[tOwn2] = 0;
             }
           }
+        }
+      }
+    }
+
+    if (trackHarm) {
+      for (let q = 0; q < nP; q++) {
+        if (q === p || incBefore[q] <= 0) continue;
+        const incAfter = FFA.isAlive(T, q, ctx) ? FFA.incomeN(T, q, ctx, opts.capSet) : 0;
+        const denied = Math.max(0, incBefore[q] - incAfter);
+        if (denied > 0) {
+          harmOn[q] += denied / normBoard;
+          if (denied >= 2) brokeContOn[q] = 1;
         }
       }
     }
@@ -3172,10 +3341,10 @@
     }
 
     const handAfter = (myHand && myExtraStolenCards === 0) ? myHand : null;
-    return { simWin: T, simFail: Tfail, prob, handAfter, simCardsAfter: simCards };
+    return { simWin: T, simFail: Tfail, prob, handAfter, simCardsAfter: simCards, harmOn, brokeContOn, slowRollsOn, eliminated };
   }
 
-  function generateCuratedPlans(S, p, pool, mem, ctx, opts, deps) {
+  function generateCuratedPlans(S, p, pool, mem, ctx, opts, deps, dip) {
     const isCap = deps.isCap || (() => false);
     const bbBattle = deps.bbBattle;
     const fronts = frontierTerrs(S, p, ctx);
@@ -3791,11 +3960,19 @@
       }
     }
 
+    // Optional diplomacy candidate generator (per-target card takes, slow rolls, fortress stacks, coalition offers)
+    if (dip && dip.addPlans) {
+      dip.addPlans(S, p, pool, plans, {
+        fronts, cmeta, gates, defSpot, offSpot, aliveCnt, pTroops,
+        bbBattle, isCap, minDeployForOdds, optimalBlitzCommit, bbStats
+      }, ctx, opts);
+    }
+
     // Deduplicate
     const uniq = [];
     const seenSig = new Set();
     for (const pl of plans) {
-      const sig = pl.deploys.map(x => x[0] + ':' + x[1]).join(',') + '|' + pl.attacks.map(x => x[0] + '>' + x[1] + (x[2] ? 'm' : '') + (x[3] ? 'c' + x[3] : '')).join(';');
+      const sig = pl.deploys.map(x => x[0] + ':' + x[1]).join(',') + '|' + pl.attacks.map(x => x[0] + '>' + x[1] + (x[2] === 'SLOW' ? 'S' + (x[3] || 3) : (x[2] ? 'm' : '')) + (x[2] !== 'SLOW' && x[3] ? 'c' + x[3] : '')).join(';');
       if (!seenSig.has(sig)) { seenSig.add(sig); uniq.push(pl); }
     }
     return uniq;
@@ -4064,21 +4241,25 @@
     return out;
   }
 
-  function chooseBestPlan(S, p, pool, myHand, mem, ctx, opts, deps) {
+  function chooseBestPlan(S, p, pool, myHand, mem, ctx, opts, deps, dip) {
     const isCap = deps.isCap || (() => false);
     const bbBattle = deps.bbBattle;
-    const cands = generateCuratedPlans(S, p, pool, mem, ctx, opts, deps);
+    const cands = generateCuratedPlans(S, p, pool, mem, ctx, opts, deps, dip);
     if (!cands.length) return null;
 
+    const trackHarm = !!dip;
     let best = null, bestVal = -1e9;
     const all = (CFG.DICE_SAMPLES > 0 || FLAGS.S3_ENDGAME_GT) ? [] : null;
     for (const pl of cands) {
-      const sim = simulatePlan(S, p, pl, ctx, opts, isCap, bbBattle, myHand);
-      const vWin = evaluateOneTurnAhead(sim.simWin, p, sim.handAfter, sim.simCardsAfter, mem, ctx, opts, deps);
+      const sim = simulatePlan(S, p, pl, ctx, opts, isCap, bbBattle, myHand, trackHarm);
+      const vWin = evaluateOneTurnAhead(sim.simWin, p, sim.handAfter, sim.simCardsAfter, mem, ctx, opts, deps, dip, sim);
       let val = vWin;
       if (sim.simFail && sim.prob < 0.96) {
-        const vFail = evaluateOneTurnAhead(sim.simFail, p, myHand, null, mem, ctx, opts, deps);
+        const vFail = evaluateOneTurnAhead(sim.simFail, p, myHand, null, mem, ctx, opts, deps, dip, null);
         val = sim.prob * vWin + (1.0 - sim.prob) * vFail;
+      }
+      if (dip && dip.scorePlanAdj && val < 98.5) {
+        val += dip.scorePlanAdj(S, p, pl, sim, val, ctx, opts);
       }
       const entry = { plan: pl, val, sim };
       if (all) all.push(entry);
@@ -4096,7 +4277,7 @@
         if (o >= 0 && o < nP) { if (tr[o] === 0) aliveSeats.push(o); tr[o] += S.t[i]; totTr += S.t[i]; }
       }
       const aliveCnt = aliveSeats.length;
-      const hmm = HMM_CACHE.get(ctx);
+      const hmm = getHMM(ctx, p);
 
       // Compute current leader & leading edge for MP-MIX / Volunteer's Dilemma
       let leader = -1, topTr = 0, secTr = 0;
@@ -4265,7 +4446,7 @@
 
   // ==================== OPTIMAL FRONTIER FORTIFICATION ====================
 
-  function chooseBestFortify(S, p, mem, ctx, opts, deps) {
+  function chooseBestFortify(S, p, mem, ctx, opts, deps, dip) {
     const fronts = frontierTerrs(S, p, ctx);
     if (!fronts.length) return null;
     const gates = ownedThreatGates(S, p, ctx);
@@ -4313,12 +4494,13 @@
     const top = cands.slice(0, CFG.FORTIFY_TOP_K);
 
     let bestMove = null;
-    let bestVal = evaluateOneTurnAhead(S, p, myHand, null, mem, ctx, opts, deps);
+    let bestVal = evaluateOneTurnAhead(S, p, myHand, null, mem, ctx, opts, deps, dip, null);
 
     for (const [f, t, amt] of top) {
       S.t[f] -= amt;
       S.t[t] += amt;
-      const v = evaluateOneTurnAhead(S, p, myHand, null, mem, ctx, opts, deps);
+      let v = evaluateOneTurnAhead(S, p, myHand, null, mem, ctx, opts, deps, dip, null);
+      if (dip && dip.scoreFortAdj) v += dip.scoreFortAdj(S, p, f, t, amt, ctx, opts);
       S.t[f] += amt;
       S.t[t] -= amt;
       if (v > bestVal + 0.02) { bestVal = v; bestMove = [f, t, amt]; }
@@ -4328,7 +4510,7 @@
 
   // ==================== MAIN TURN ORCHESTRATOR ====================
 
-  function seer3PlayTurn(S, p, ctx, opts, deps) {
+  function seer3PlayTurn(S, p, ctx, opts, deps, dip) {
     const isCap = deps.isCap || (() => false);
     const bbBattle = deps.bbBattle;
     const rec = deps.rec || null;
@@ -4337,6 +4519,7 @@
     if (FLAGS.S3_HMM_OPP || FLAGS.S3_DEEPSETS || FLAGS.S3_ENDGAME_GT) {
       updateHMM(S, p, ctx, opts);
     }
+    if (dip && dip.onTurnStart) dip.onTurnStart(S, p, ctx, opts);
 
     // --- PHASE 1: CARD TRADE DECISION ---
     let extra = opts.extra || 0;
@@ -4379,8 +4562,8 @@
           if (swWith && swWith.cumProb >= CFG.WIN_SWEEP_P && (!swWithout || swWithout.cumProb < swWith.cumProb - 0.05)) {
             wantTrade = true;
           } else {
-            const resWith = chooseBestPlan(Ttrade, p, poolWith, handAfterTrade, mem, ctx, opts, deps);
-            const resWithout = chooseBestPlan(S, p, poolWithout, hand, mem, ctx, opts, deps);
+            const resWith = chooseBestPlan(Ttrade, p, poolWith, handAfterTrade, mem, ctx, opts, deps, dip);
+            const resWithout = chooseBestPlan(S, p, poolWithout, hand, mem, ctx, opts, deps, dip);
             const vWith = resWith ? resWith.val : 0;
             const vWithout = resWithout ? resWithout.val : 0;
             const wildHold = (FLAGS.H1_CARD_OPT && usesWild && hand.length === 3) ? 0.8 : 0.0;
@@ -4403,20 +4586,23 @@
     // --- PHASE 2: WINNING SWEEP OR BEST CURATED PLAN ---
     const sweep = findWinningSweep(S, p, totalPool, ctx, opts, deps);
     let chosenPlan = null;
+    let chosenEntry = null;
 
     if (sweep && sweep.cumProb >= CFG.WIN_SWEEP_P) {
       chosenPlan = { tag: 'WIN_SWEEP', deploys: sweep.deploys, attacks: sweep.attacks, isSweep: true };
     } else {
-      const normalBest = chooseBestPlan(S, p, totalPool, myHandNow, mem, ctx, opts, deps);
+      const normalBest = chooseBestPlan(S, p, totalPool, myHandNow, mem, ctx, opts, deps, dip);
       if (sweep && sweep.cumProb >= CFG.SWEEP_EV_MIN_P) {
         const sweepEV = sweep.cumProb * 100.0 + (1.0 - sweep.cumProb) * 18.0;
         if (!normalBest || sweepEV > normalBest.val) {
           chosenPlan = { tag: 'EV_SWEEP', deploys: sweep.deploys, attacks: sweep.attacks, isSweep: true };
         } else {
           chosenPlan = normalBest.plan;
+          chosenEntry = normalBest;
         }
       } else if (normalBest) {
         chosenPlan = normalBest.plan;
+        chosenEntry = normalBest;
       }
     }
 
@@ -4424,6 +4610,7 @@
       const f = bestLeftoverFrontier(S, p, ctx, null);
       chosenPlan = { tag: 'FALLBACK', deploys: (f >= 0 && totalPool > 0) ? [[f, totalPool]] : [], attacks: [] };
     }
+    if (dip && dip.onPlanChosen) dip.onPlanChosen(S, p, chosenPlan, chosenEntry ? chosenEntry.sim : null, ctx, opts);
 
     // --- PHASE 3: EXECUTE FRONTIER DEPLOYMENTS ---
     let deployedTotal = 0;
@@ -4476,14 +4663,30 @@
       return 1;
     };
 
-    // --- PHASE 4: EXECUTE PLANNED ATTACKS WITH BLITZ SLIDER & LIVE RE-SYNC ---
+    // --- PHASE 4: EXECUTE PLANNED ATTACKS (BLITZ SLIDER + STEP 4 SLOW ROLLS) & LIVE RE-SYNC ---
     let planBroken = false;
     for (let i = 0; i < chosenPlan.attacks.length; i++) {
-      const [f, w, leaveMin, sliderCap] = chosenPlan.attacks[i];
+      const atk = chosenPlan.attacks[i];
+      const f = atk[0], w = atk[1], leaveMin = atk[2], sliderCap = atk[3];
       if (S.o[f] !== p || S.t[f] < 2 || S.o[w] < 0 || S.o[w] === p) {
         planBroken = true;
         break;
       }
+
+      // Step 4: Execute controlled single slow-rolls via execRollOnce
+      if (leaveMin === 'SLOW') {
+        const maxRolls = Math.max(1, sliderCap || 3);
+        const minKeep = Math.max(3, atk[4] || Math.floor(S.t[f] * 0.55));
+        for (let r = 0; r < maxRolls; r++) {
+          if (S.o[f] !== p || S.o[w] === p || S.o[w] < 0) break;
+          if (S.t[f] <= minKeep || S.t[f] < 4) break;
+          const res = execRollOnce(S, p, f, w, ctx, opts, deps, makeSplitFn(false), deployMidTurn);
+          if (res.wonGame) return;
+          if (res.won) break;
+        }
+        continue;
+      }
+
       const maxA = S.t[f] - 1;
       const d = S.t[w];
       const cap = isCap(w);
@@ -4507,7 +4710,7 @@
           i = -1;
           continue;
         }
-        const rePlan = chooseBestPlan(S, p, 0, opts.hands ? opts.hands[p] : null, mem, ctx, opts, deps);
+        const rePlan = chooseBestPlan(S, p, 0, opts.hands ? opts.hands[p] : null, mem, ctx, opts, deps, dip);
         if (rePlan && rePlan.plan.attacks.length) {
           chosenPlan = rePlan.plan;
           i = -1;
@@ -4538,9 +4741,11 @@
       }
 
       if (planBroken && !S.cap && extraStep === 0) {
-        const recov = chooseBestPlan(S, p, 0, opts.hands ? opts.hands[p] : null, mem, ctx, opts, deps);
+        const recov = chooseBestPlan(S, p, 0, opts.hands ? opts.hands[p] : null, mem, ctx, opts, deps, dip);
         if (recov && recov.plan.attacks.length) {
-          for (const [f, w, lm] of recov.plan.attacks) {
+          for (const atk of recov.plan.attacks) {
+            const f = atk[0], w = atk[1], lm = atk[2];
+            if (lm === 'SLOW') continue;
             if (S.o[f] !== p || S.t[f] < 2 || S.o[w] < 0 || S.o[w] === p) break;
             const maxA = S.t[f] - 1;
             if (bbStats(maxA, S.t[w], isCap(w), bbBattle).p < 0.65) break;
@@ -4554,10 +4759,11 @@
       }
 
       if (FLAGS.LOOP_FIX_ALL || (extraStep < maxFollowSteps && !planBroken)) {
+        if (dip && dip.skipFollowUp && dip.skipFollowUp(S, p, chosenPlan, ctx, opts)) break;
         const curHand = opts.hands && opts.hands[p] ? opts.hands[p] : null;
         const stopT = cloneS(S);
         fastFrontierFortify(stopT, p, ctx);
-        const stopVal = evaluateOneTurnAhead(stopT, p, curHand, null, mem, ctx, opts, deps);
+        const stopVal = evaluateOneTurnAhead(stopT, p, curHand, null, mem, ctx, opts, deps, dip, null);
 
         let bestAtk = null, bestV = stopVal + (FLAGS.H12_TACTICAL_PLUS ? 0.25 : 0.35);
         const quick = [];
@@ -4566,6 +4772,7 @@
           const a = S.t[f] - 1;
           for (const w of ctx.adj[f]) {
             if (S.o[w] < 0 || S.o[w] === p) continue;
+            if (dip && dip.allowFollowUp && !dip.allowFollowUp(S, p, f, w, ctx, opts)) continue;
             if (FLAGS.H12_TACTICAL_PLUS && wouldUnlockEnemyStack(S, p, w, ctx)) continue;
             const d = S.t[w];
             const commit = optimalBlitzCommit(a, d, isCap(w), bbBattle);
@@ -4581,7 +4788,7 @@
           const r = simExpAttack(U, p, f, w, ctx, isCap, bbBattle, false);
           if (!r.won) continue;
           fastFrontierFortify(U, p, ctx);
-          const v = evaluateOneTurnAhead(U, p, curHand, null, mem, ctx, opts, deps);
+          const v = evaluateOneTurnAhead(U, p, curHand, null, mem, ctx, opts, deps, dip, null);
           if (v > bestV) { bestV = v; bestAtk = [f, w]; }
         }
         if (bestAtk) {
@@ -4599,13 +4806,17 @@
     const winBeforeFort = deps.checkWin ? deps.checkWin() : FFA.checkWinner(S, nP, ctx, opts);
     if (winBeforeFort) return;
 
-    const fort = chooseBestFortify(S, p, mem, ctx, opts, deps);
+    const fort = chooseBestFortify(S, p, mem, ctx, opts, deps, dip);
     if (fort) {
       execFortify(S, p, fort[0], fort[1], fort[2], ctx, opts, deps);
     }
   }
 
-  BOTS.makeBot('seer3', 'Seer 3 (Exact+Neural+GT)', 'Seer 3', 5, seer3PlayTurn);
+  function makeVariant(key, name, shortName, dipConfig) {
+    return BOTS.makeBot(key, name, shortName, 5, (S, p, ctx, opts, deps) => seer3PlayTurn(S, p, ctx, opts, deps, dipConfig));
+  }
+
+  BOTS.makeBot('seer3', 'Seer 3 (Exact+Neural+GT)', 'Seer 3', 5, (S, p, ctx, opts, deps) => seer3PlayTurn(S, p, ctx, opts, deps, null));
 
   loadDeepSetsWeights(DEFAULT_DS_WEIGHTS_B64);
   warmupJIT();
@@ -4630,6 +4841,7 @@
     CFG,
     DS_TOTAL_PARAMS,
     seer3PlayTurn,
+    makeVariant,
     evaluateOneTurnAhead,
     fairCardValue,
     findWinningSweep,

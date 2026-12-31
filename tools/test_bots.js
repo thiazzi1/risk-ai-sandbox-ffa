@@ -22,6 +22,7 @@ require(path.join(ROOT, 'js/bots.js'));
 require(path.join(ROOT, 'js/seer1.js'));
 require(path.join(ROOT, 'js/seer2.js'));
 require(path.join(ROOT, 'js/seer3.js'));
+require(path.join(ROOT, 'js/seer3_dip.js'));
 
 const botsJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'bots.json'), 'utf8'));
 const clData = JSON.parse(fs.readFileSync(path.join(ROOT, 'maps/cl.json'), 'utf8'));
@@ -39,7 +40,7 @@ function mulberry32(seed) {
 }
 
 // 1. Verify every bot in bots.json is registered with full interface
-assert.strictEqual(botsJson.bots.length, 23, `Expected 23 bots in bots.json, found ${botsJson.bots.length}`);
+assert.strictEqual(botsJson.bots.length, 28, `Expected 28 bots in bots.json, found ${botsJson.bots.length}`);
 for (const b of botsJson.bots) {
   const impl = FFA.BOTS[b.key];
   assert(impl, `Bot "${b.key}" missing from FFA.BOTS registry`);
@@ -50,13 +51,14 @@ for (const b of botsJson.bots) {
 }
 console.log(`Registry check PASSED: all ${botsJson.bots.length} bots registered.`);
 
-// 2. Run 5 fast 6-player Classic Fixed WD (#8,035) smoke matches covering all 23 bots
+// 2. Run 6 fast 6-player Classic Fixed WD (#8,035) smoke matches covering all 28 bots
 const TABLES = [
   { name: 'Table 1 (Tier 0-1)', seats: ['neutral', 'stinky', 'angry', 'communist', 'shaft', 'smg'], seed: 101 },
   { name: 'Table 2 (Tier 2A)',  seats: ['bort', 'quo', 'killbot', 'yura', 'totalrisk', 'aminian'], seed: 202 },
   { name: 'Table 3 (Tier 2-3)', seats: ['aiparam', 'mars', 'reaper', 'mpmix', 'master', 'basic'], seed: 303 },
   { name: 'Table 4 (Tier 3-4 Showcase)', seats: ['mars', 'reaper', 'mpmix', 'master', 'dad', 'ultimate'], seed: 404 },
-  { name: 'Table 5 (Seer 3 + Seer 2 + Seer 1 vs Top 3)', seats: ['seer3', 'seer2', 'seer1', 'reaper', 'killbot', 'dad'], seed: 505 }
+  { name: 'Table 5 (Seer 3 + Seer 2 + Seer 1 vs Top 3)', seats: ['seer3', 'seer2', 'seer1', 'reaper', 'killbot', 'dad'], seed: 505 },
+  { name: 'Table 6 (Seer 3 Diplomat + Seer 3 vs 4 Dip Peers)', seats: ['seer3dip', 'seer3', 's3_grudge', 's3_bully', 's3_table', 's3_snowballer'], seed: 606 }
 ];
 
 const stats = {};
@@ -68,6 +70,7 @@ for (const tbl of TABLES) {
   ctx.baseAdj = ctx.adj.map(a => a.slice());
   const portals = FFA.initPortals(ctx, 'off', rng, null);
   const alliances = FFA.makeAlliances(6);
+  const ledger = FFA.createLedger(6);
   const S = { o: new Int8Array(42).fill(-1), t: new Int16Array(42), c: new Int8Array(6), k: 0, cap: 0, mv: 0 };
   FFA.autoSetup(S, 6, ctx, clData.start, rng);
 
@@ -99,11 +102,12 @@ for (const tbl of TABLES) {
       if (!FFA.isAlive(S, p, ctx)) continue;
       const key = tbl.seats[p];
       const bot = FFA.getBot(key);
+      FFA.beginTurnKarma(ledger, p);
       S.mv = p; S.cap = 0;
       const st = stats[key];
       let turnAttacks = 0;
       const rec = (type) => {
-        if (type === 'attack') { st.attacks++; turnAttacks++; }
+        if (type === 'attack' || type === 'roll') { st.attacks++; turnAttacks++; }
         else if (type === 'deploy') st.deploys++;
         else if (type === 'fortify') st.fortifies++;
         else if (type === 'trade') st.trades++;
@@ -111,13 +115,14 @@ for (const tbl of TABLES) {
       };
       const opts = {
         nPlayers: 6, mode: 'dom', cards: 'fixed', roundIdx: round,
-        portals, hands, alliances, alliancesOn: true,
+        portals, hands, alliances, alliancesOn: true, ledger,
         extra: round === 0 ? FFA.turnOrderBonus(6, p) : 0, rng, capSet: null, botKey: key
       };
       const checkWin = () => FFA.checkWinner(S, 6, ctx, opts);
       const t0 = performance.now();
       bot.playTurn(S, p, ctx, opts, {
-        bbBattle: ctxObj.bbBattle, attack: ctxObj.attack, doTrade, onEliminate, checkWin, isCap: () => false, rec
+        bbBattle: ctxObj.bbBattle, attack: ctxObj.attack, rollOnce: FFA.rollDiceOnce,
+        doTrade, onEliminate, checkWin, isCap: () => false, rec
       });
       st.ms += (performance.now() - t0);
       st.turns++;

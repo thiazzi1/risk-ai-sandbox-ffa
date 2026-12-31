@@ -11,15 +11,22 @@
     "timer": "60",
     "alliances": "on",
     "order": "random",
-    "seats": ["you", "seer3", "seer2", "seer1", "reaper", "killbot"]
+    "seats": ["you", "seer3dip", "seer3", "seer2", "reaper", "killbot"]
   },
   "bots": [
+    {
+      "key": "seer3dip",
+      "name": "Seer 3 Diplomat (Karma+Rev+Slow)",
+      "shortName": "Seer 3D",
+      "tier": "Seer FFA Lookahead",
+      "ver": "Seer 3 upgraded with fair-play public diplomacy: shared permanent+recent karma ledger (direct & second-hand karma), expected-revenge/vendetta 1-turn opponent lookahead, controlled slow rolls (execRollOnce), and conditional tit-for-tat runaway-leader coalition & truce. 89.4% vs Top-5 (+2.5pp), 57.0% vs 42.8% in 1,000g 3v3 vs Seer 3 L0, 20.7% vs 14.3% in 1,000g Apex vs Diplomacy Peers."
+    },
     {
       "key": "seer3",
       "name": "Seer 3 (DeepSets+Exact)",
       "shortName": "Seer 3",
       "tier": "Seer FFA Lookahead",
-      "ver": "Next-gen 3-stage FFA engine: Exact 1D Banded BB DP + Held-Karp zero-branch continent paths + Node-Weighted Dreyfus-Wagner multi-pocket eliminations + 5,505-param DeepSets-PL value net (384-op exact FoR DP, 0.11ms/leaf) + SES-capped Regime-Switching 4-archetype HMM. 93.9% vs Top-5, 61.1% vs Seer 2 (29.4%) in Apex."
+      "ver": "Next-gen 3-stage FFA engine (Level 0 baseline): Exact 1D Banded BB DP + Held-Karp zero-branch continent paths + Node-Weighted Dreyfus-Wagner multi-pocket eliminations + 5,505-param DeepSets-PL value net (384-op exact FoR DP, 0.11ms/leaf) + SES-capped Regime-Switching 4-archetype HMM."
     },
     {
       "key": "seer2",
@@ -34,6 +41,34 @@
       "shortName": "Seer 1",
       "tier": "Seer FFA Lookahead",
       "ver": "1-turn-ahead FFA lookahead maximizing projected troop share (win=100%, fair cards, pre-optimized macro-moves, frontier-only deploys/fortifies, 100%-win elimination sweep optimizer)."
+    },
+    {
+      "key": "s3_snowballer",
+      "name": "S3 Snowballer (Fortress)",
+      "shortName": "S3-Snow",
+      "tier": "Diplomacy Peers (Seer 3)",
+      "ver": "Seer 3 variant that claims Americas/Australia, stacks heavy balanced border walls patiently while taking 1 low-aggro card/turn, and sweeps once dominant."
+    },
+    {
+      "key": "s3_table",
+      "name": "S3 Table Bot (Level 2)",
+      "shortName": "S3-Table",
+      "tier": "Diplomacy Peers (Seer 3)",
+      "ver": "Seer 3 Level-2 diplomacy variant: rewards rivals who pull their weight or join leader coalitions, punishes free riders, and slow-rolls runaway walls."
+    },
+    {
+      "key": "s3_grudge",
+      "name": "S3 Grudge Bot (Level 1)",
+      "shortName": "S3-Grudge",
+      "tier": "Diplomacy Peers (Seer 3)",
+      "ver": "Seer 3 Level-1 diplomacy variant: polite to peaceful neighbors, retaliates hard against whoever hits it, and escalates to vendetta when badly wronged."
+    },
+    {
+      "key": "s3_bully",
+      "name": "S3 Bully Bot (Predator)",
+      "shortName": "S3-Bully",
+      "tier": "Diplomacy Peers (Seer 3)",
+      "ver": "Seer 3 predatory variant: probes neighbors and farms whoever doesn't hit back, while backing off from players who retaliate."
     },
     {
       "key": "dad",

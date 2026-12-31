@@ -24,7 +24,7 @@ const PSHORT=p=>isSeatHuman(p)?'You ('+PINFO(p).name+')':PINFO(p).name+' ('+botS
 const orderPos=p=>{const k=ORDER.indexOf(p);return k>=0?k:p;};
 
 // Game state
-let ctx=null,S=null,portals=null,alliances=null,liveSet=new Set();
+let ctx=null,S=null,portals=null,alliances=null,ledger=null,liveSet=new Set();
 let deck=[],discard=[],hands=[],pickCards=[],hist=[],fortBase=null,baseT=null;
 let phase='setup',CUR=0,HUMAN=-1,ROUND=0,turnNo=0,free=null,pickerIdx=0,placeIdx=0,pool=0,sel=-1,tgt=-1,adjust=null,fortified=false,capTurn=false;
 let frames=null,fi=0,FRAME_P=0,timer=null,stepT=null,log=[],hl=null,winner=-1,winHow='elimination';
@@ -179,7 +179,8 @@ function snap(label){
   hands:hands.map(h=>h.slice()),deck:deck.slice(),discard:discard.slice(),
   baseT:baseT?Int16Array.from(baseT):null,pickCards:pickCards.slice(),
   fortBase:fortBase?Int16Array.from(fortBase):null,free:free?new Set(free):null,
-  pickerIdx,elimOrder:elimOrder.slice(),bounties:bounties.slice(),dz:{pc:pendCap,fm:fortMv}
+  pickerIdx,elimOrder:elimOrder.slice(),bounties:bounties.slice(),dz:{pc:pendCap,fm:fortMv},
+  ledger:FFA.cloneLedger(ledger)
  });
 }
 function undo(){
@@ -188,11 +189,12 @@ function undo(){
  hands=h.hands;deck=h.deck;discard=h.discard;baseT=h.baseT;pickCards=h.pickCards;
  fortBase=h.fortBase;free=h.free;pickerIdx=h.pickerIdx;elimOrder=h.elimOrder;bounties=h.bounties;
  if(h.dz){pendCap=h.dz.pc;fortMv=h.dz.fm;}
+ if(h.ledger)ledger=h.ledger;
  hl=null;say(HUMAN,PNAME(HUMAN)+' undoes '+h.label+'.');render();
 }
 
 function ffaOpts(){
- return{nPlayers:NPL,mode:MODE,cards:CARDS,target70:TARGET70,capSet:CAPSET,roundIdx:ROUND,portals,hands,alliances,alliancesOn:ALLIES_ON,rng:Math.random};
+ return{nPlayers:NPL,mode:MODE,cards:CARDS,target70:TARGET70,capSet:CAPSET,roundIdx:ROUND,portals,hands,alliances,alliancesOn:ALLIES_ON,ledger,rng:Math.random};
 }
 function checkWinNow(){return FFA.checkWinner(S,NPL,ctx,ffaOpts());}
 
@@ -280,6 +282,7 @@ async function newGame(){
  S={o:new Int8Array(NT).fill(-1),t:new Int16Array(NT),c:new Int8Array(NPL),k:0,cap:0,mv:-1,lost:new Array(NPL).fill(0)};
  free=new Set(ctx.live);buildDeck();
  alliances=FFA.makeAlliances(NPL);
+ ledger=FFA.createLedger(NPL);
  CAPS=MODE==='caps';CAPSET=null;CAPOF=new Array(NPL).fill(-1);
  elimOrder=[];bounties=new Array(NPL).fill(0);
  hist=[];log=[];turnNo=0;ROUND=0;CUR=ORDER[0];HUMAN=-1;sel=-1;tgt=-1;adjust=null;winner=-1;winHow='elimination';hl=null;pendCap=null;fortMv=null;
@@ -398,6 +401,7 @@ function advanceTurn(prevP){
 
 function beginTurn(p){
  CUR=p;sel=-1;tgt=-1;adjust=null;fortified=false;hl=null;pendCap=null;fortMv=null;
+ if(ledger)FFA.beginTurnKarma(ledger,p);
  const extra=ROUND===0?FFA.turnOrderBonus(NPL,orderPos(p)):0;
  log.push({turn:'Round '+(ROUND+1)+' · Turn '+(turnNo+1)+' · '+PNAME(p)});
 
@@ -422,6 +426,12 @@ function beginTurn(p){
     const bp=' ['+Math.round(bbBattle(x,y,isCap(w)).p*100)+'%]';
     const via=meta&&meta.portal?' via portal':'';
     m=pName+' attacks '+NAME(w)+' from '+NAME(f)+via+' ('+x+' vs '+y+bp+'): '+(won?'takes it with '+S.t[w]+' left.':'fails ('+NAME(w)+' holds '+S.t[w]+').');
+   }else if(type==='roll'){
+    const aStr=meta&&meta.A?meta.A.join('-'):'';
+    const dStr=meta&&meta.D?meta.D.join('-'):'';
+    const res=(x?'attacker loses '+x:'')+(x&&y?', ':'')+(y?'defender loses '+y:'');
+    const via=meta&&meta.portal?' via portal':'';
+    m=pName+' rolls '+aStr+' vs '+dStr+' at '+NAME(w)+via+': '+res+(won?', taking it with '+S.t[w]+' left.':' ('+S.t[f]+' vs '+S.t[w]+').');
    }else if(type==='elim')m=pName+' eliminates '+PNAME(x)+(y>0?' and takes '+y+' cards':'')+'!';
    else if(type==='fortify')m=pName+' fortifies '+x+' from '+NAME(f)+' to '+NAME(w)+(meta&&meta.portal?' via portal':'')+'.';
    else if(type==='pass')m=pName+' holds position.';
@@ -431,7 +441,7 @@ function beginTurn(p){
   S.mv=p;S.cap=0;
   const opts=Object.assign(ffaOpts(),{extra,botKey:SEATS[p]});
   botFor(p).playTurn(S,p,ctx,opts,{
-   bbBattle,attack,doTrade,onEliminate,checkWin:checkWinNow,isCap,rec
+   bbBattle,attack,rollOnce:FFA.rollDiceOnce,doTrade,onEliminate,checkWin:checkWinNow,isCap,rec
   });
   stepFrame();
  },25);
@@ -559,9 +569,16 @@ function tap(i){
   const bp=' ['+Math.round(bbBattle(commit,d0,isCap(t)).p*100)+'%]';
   const via=FFA.isPortalLink(ctx,portals,f,t)?' via portal':'';
   const b0=sideTots(S.o,S.t);
+  const boardTot0=ledger?FFA.boardTotalTroops(S,ctx):0;
+  const defInc0=(ledger&&prevOwner>=0)?FFA.incomeN(S,prevOwner,ctx,CAPSET):0;
   if(reserve>0)S.t[f]=commit+1;
   const won=attack(S,f,t,Math.random);
   if(reserve>0)S.t[f]+=reserve;
+  if(ledger&&prevOwner>=0){
+   const bKilled=won?d0:Math.max(0,d0-S.t[t]);
+   const defInc1=FFA.isAlive(S,prevOwner,ctx)?FFA.incomeN(S,prevOwner,ctx,CAPSET):0;
+   FFA.recordAttackKarma(ledger,HUMAN,prevOwner,bKilled,Math.max(0,defInc0-defInc1),boardTot0,false);
+  }
   tallyLost(b0,sideTots(S.o,S.t));hl=[f,t];adjust=null;
   const atkTag=reserve>0?(commit+'/'+maxA+' vs '+d0):(commit+' vs '+d0);
   if(won){
@@ -581,6 +598,8 @@ function tap(i){
  function rollOnce(f,t){
   snap('your roll on '+NAME(t));settleCapture();adjust=null;hl=[f,t];
   const prevOwner=S.o[t];
+  const boardTot0=ledger?FFA.boardTotalTroops(S,ctx):0;
+  const defInc0=(ledger&&prevOwner>=0)?FFA.incomeN(S,prevOwner,ctx,CAPSET):0;
   const ad=Math.min(3,S.t[f]-1),dd=Math.min(isCap(t)?3:2,S.t[t]),die=()=>1+((Math.random()*6)|0);
   const A=Array.from({length:ad},die).sort((x,y)=>y-x),D=Array.from({length:dd},die).sort((x,y)=>y-x);
   let la=0,ld=0;for(let k=0;k<Math.min(ad,dd);k++){if(A[k]>D[k])ld++;else la++;}
@@ -588,6 +607,10 @@ function tap(i){
   const res=(la?'attacker loses '+la:'')+(la&&ld?', ':'')+(ld?'defender loses '+ld:'');
   if(S.t[t]<=0){
    const a=S.t[f]-1;S.o[t]=HUMAN;S.t[t]=a;S.t[f]=1;tgt=-1;
+   if(ledger&&prevOwner>=0){
+    const defInc1=FFA.isAlive(S,prevOwner,ctx)?FFA.incomeN(S,prevOwner,ctx,CAPSET):0;
+    FFA.recordAttackKarma(ledger,HUMAN,prevOwner,ld,Math.max(0,defInc0-defInc1),boardTot0,true);
+   }
    say(HUMAN,PNAME(HUMAN)+' rolls '+A.join('-')+' vs '+D.join('-')+' at '+NAME(t)+': '+res+', taking it with '+a+' left.');
    if(prevOwner>=0&&!FFA.isAlive(S,prevOwner,ctx)){
     const stolen=onEliminate(HUMAN,prevOwner);
@@ -595,6 +618,9 @@ function tap(i){
    }
    handleHumanCapture(f,t,ad);
   }else{
+   if(ledger&&prevOwner>=0){
+    FFA.recordAttackKarma(ledger,HUMAN,prevOwner,ld,0,boardTot0,true);
+   }
    say(HUMAN,PNAME(HUMAN)+' rolls '+A.join('-')+' vs '+D.join('-')+' at '+NAME(t)+': '+res+' ('+S.t[f]+' vs '+S.t[t]+').');
    if(S.t[f]<2){sel=-1;tgt=-1;hl=null;}
   }

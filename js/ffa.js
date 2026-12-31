@@ -642,7 +642,14 @@
       const [f, w, a0, d0] = best;
       const prevOwner = S.o[w];
       const viaPortal = isPortalLink(ctx, opts.portals, f, w);
+      const bTot0 = opts.ledger ? boardTotalTroops(S, ctx) : 0;
+      const bInc0 = (opts.ledger && prevOwner >= 0) ? incomeN(S, prevOwner, ctx, opts.capSet) : 0;
       const won = deps.attack(S, f, w, rng);
+      if (opts.ledger && prevOwner >= 0) {
+        const bKilled = won ? d0 : Math.max(0, d0 - S.t[w]);
+        const bInc1 = isAlive(S, prevOwner, ctx) ? incomeN(S, prevOwner, ctx, opts.capSet) : 0;
+        recordAttackKarma(opts.ledger, p, prevOwner, bKilled, Math.max(0, bInc0 - bInc1), bTot0, false);
+      }
       attacksMade++;
       if (won) {
         S.cap = 1;
@@ -741,6 +748,170 @@
     }
   }
 
+  // ---------- Shared Public Karma Ledger & Single-Roll Combat ----------
+  // Publicly observable record of what actor A did to victim B on A's own turn:
+  //   delta = (B_troops_killed + B_income_denied) / max(20, board_troops_at_time)
+  // Maintains both a permanent (non-fading) balance and a recent (decayed) tally.
+  function boardTotalTroops(S, ctx) {
+    let tot = 0;
+    for (const i of ctx.live) tot += S.t[i];
+    return tot;
+  }
+
+  function createLedger(nPlayers) {
+    const n = Math.max(2, nPlayers || 6);
+    const nn = n * n;
+    return {
+      n,
+      perm: new Float64Array(nn),          // permanent normalized harm A -> B
+      recent: new Float64Array(nn),        // decayed recent-turns harm A -> B
+      lastTurn: new Float64Array(nn),      // harm A -> B on A's most recent turn
+      attacks: new Int32Array(nn),         // total attack/roll actions A -> B
+      slowRolls: new Int32Array(nn),       // total slow-roll actions A -> B
+      recentSlow: new Float64Array(nn),    // decayed recent slow rolls A -> B
+      lastTurnSlow: new Int16Array(nn),    // slow rolls A -> B on A's most recent turn
+      breaks: new Int32Array(nn),          // continent-break / >=2 income-denial events A -> B
+      recentBreaks: new Float64Array(nn),  // decayed recent breaks A -> B
+      rawTroops: new Int32Array(nn),       // cumulative raw troops of B killed by A
+      rawInc: new Int32Array(nn),          // cumulative raw income of B denied by A
+      turnsActed: new Int16Array(n)        // turns started by each player
+    };
+  }
+
+  function cloneLedger(L) {
+    if (!L) return null;
+    return {
+      n: L.n,
+      perm: Float64Array.from(L.perm),
+      recent: Float64Array.from(L.recent),
+      lastTurn: Float64Array.from(L.lastTurn),
+      attacks: Int32Array.from(L.attacks),
+      slowRolls: Int32Array.from(L.slowRolls),
+      recentSlow: Float64Array.from(L.recentSlow),
+      lastTurnSlow: Int16Array.from(L.lastTurnSlow),
+      breaks: Int32Array.from(L.breaks),
+      recentBreaks: Float64Array.from(L.recentBreaks),
+      rawTroops: Int32Array.from(L.rawTroops),
+      rawInc: Int32Array.from(L.rawInc),
+      turnsActed: Int16Array.from(L.turnsActed)
+    };
+  }
+
+  function beginTurnKarma(L, actor) {
+    if (!L || actor < 0 || actor >= L.n) return;
+    const n = L.n;
+    L.turnsActed[actor]++;
+    const base = actor * n;
+    for (let b = 0; b < n; b++) {
+      const idx = base + b;
+      L.recent[idx] *= 0.72;       // half-life ~2.1 turns ("last few turns")
+      L.recentSlow[idx] *= 0.65;
+      L.recentBreaks[idx] *= 0.65;
+      L.lastTurn[idx] = 0;
+      L.lastTurnSlow[idx] = 0;
+    }
+  }
+
+  function recordAttackKarma(L, actor, victim, troopsKilled, incDenied, boardTroops, isSlowRoll) {
+    if (!L || actor < 0 || victim < 0 || actor === victim || actor >= L.n || victim >= L.n) return;
+    const n = L.n;
+    const idx = actor * n + victim;
+    const kT = troopsKilled > 0 ? troopsKilled : 0;
+    const kI = incDenied > 0 ? incDenied : 0;
+    const norm = Math.max(20, boardTroops || 1);
+    const delta = (kT + kI) / norm;
+    L.perm[idx] += delta;
+    L.recent[idx] += delta;
+    L.lastTurn[idx] += delta;
+    L.attacks[idx] += 1;
+    L.rawTroops[idx] += kT;
+    L.rawInc[idx] += kI;
+    if (isSlowRoll) {
+      L.slowRolls[idx] += 1;
+      L.recentSlow[idx] += 1;
+      L.lastTurnSlow[idx] += 1;
+    }
+    if (kI >= 2) {
+      L.breaks[idx] += 1;
+      L.recentBreaks[idx] += 1;
+    }
+  }
+
+  // Direct karma from ego's perspective:
+  //   positive = `other` hurt `me` more than `me` hurt `other` (`other` owes `me`)
+  //   negative = `me` hurt `other` more than `other` hurt `me` (`me` owes `other`)
+  function karmaDirectPerm(L, me, other) {
+    if (!L || me < 0 || other < 0 || me === other || me >= L.n || other >= L.n) return 0;
+    return L.perm[other * L.n + me] - L.perm[me * L.n + other];
+  }
+
+  function karmaDirectRecent(L, me, other) {
+    if (!L || me < 0 || other < 0 || me === other || me >= L.n || other >= L.n) return 0;
+    return L.recent[other * L.n + me] - L.recent[me * L.n + other];
+  }
+
+  // How much `other` has spent attacking `me`'s alive rivals (excluding `me` and `other`)
+  function karmaRivalWork(L, me, other, aliveArr, usePerm) {
+    if (!L || me < 0 || other < 0 || me === other) return 0;
+    const arr = usePerm ? L.perm : L.recent;
+    const base = other * L.n;
+    let sum = 0;
+    for (let i = 0; i < aliveArr.length; i++) {
+      const r = aliveArr[i];
+      if (r !== me && r !== other) sum += arr[base + r];
+    }
+    return sum;
+  }
+
+  // Second-hand karma: how much `other` is pulling weight against `me`'s rivals vs average rival.
+  //   positive = hitting my rivals more than average (favourable / active ally)
+  //   negative = free-riding / turtling while others fight (unfavourable)
+  function karmaSecondHand(L, me, other, aliveArr, usePerm) {
+    if (!L || !aliveArr || aliveArr.length < 3) return 0;
+    let sumAll = 0, cnt = 0, mine = 0;
+    for (let i = 0; i < aliveArr.length; i++) {
+      const q = aliveArr[i];
+      if (q === me) continue;
+      const w = karmaRivalWork(L, me, q, aliveArr, usePerm);
+      if (q === other) mine = w;
+      sumAll += w;
+      cnt++;
+    }
+    return cnt > 0 ? (mine - sumAll / cnt) : 0;
+  }
+
+  // Exact single-roll combat matching rollOnce in ui.js (up to 3 attacker dice vs 2, or 3 on capital).
+  // Mutates S.t[f], S.t[w] (and S.o[w], S.t[w], S.t[f] on capture). Returns roll breakdown.
+  function rollDiceOnce(S, f, w, isCapW, rng) {
+    const rand = rng || Math.random;
+    const ad = Math.min(3, S.t[f] - 1);
+    const dd = Math.min(isCapW ? 3 : 2, S.t[w]);
+    if (ad <= 0 || dd <= 0) return { won: false, ad: 0, dd: 0, A: [], D: [], la: 0, ld: 0 };
+    const A = new Array(ad);
+    const D = new Array(dd);
+    for (let i = 0; i < ad; i++) A[i] = 1 + ((rand() * 6) | 0);
+    for (let i = 0; i < dd; i++) D[i] = 1 + ((rand() * 6) | 0);
+    A.sort((x, y) => y - x);
+    D.sort((x, y) => y - x);
+    let la = 0, ld = 0;
+    const pairs = ad < dd ? ad : dd;
+    for (let k = 0; k < pairs; k++) {
+      if (A[k] > D[k]) ld++;
+      else la++;
+    }
+    S.t[f] -= la;
+    S.t[w] -= ld;
+    let won = false;
+    if (S.t[w] <= 0) {
+      won = true;
+      const surv = S.t[f] - 1;
+      S.o[w] = S.o[f];
+      S.t[w] = surv;
+      S.t[f] = 1;
+    }
+    return { won, ad, dd, A, D, la, ld };
+  }
+
   // Pluggable per-seat bot registry so different FFA bots can play against each other
   const BOTS = {};
   function registerBot(key, impl) { BOTS[key] = impl; }
@@ -789,6 +960,16 @@
     makeAlliances,
     isAllied,
     setAllied,
+    boardTotalTroops,
+    createLedger,
+    cloneLedger,
+    beginTurnKarma,
+    recordAttackKarma,
+    karmaDirectPerm,
+    karmaDirectRecent,
+    karmaRivalWork,
+    karmaSecondHand,
+    rollDiceOnce,
     basicDraftPick,
     basicPlaceTroops,
     basicCapPick,

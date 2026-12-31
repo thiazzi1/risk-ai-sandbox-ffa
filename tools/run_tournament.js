@@ -173,20 +173,23 @@ if (!isMainThread) {
     };
 
     let win = null;
+    const ledger = FFA.createLedger(6);
     for (currentRound = 0; currentRound < MAX_ROUNDS; currentRound++) {
       for (let p = 0; p < 6; p++) {
         if (!FFA.isAlive(S, p, ctx)) continue;
         const bot = FFA.getBot(seats[p]);
+        FFA.beginTurnKarma(ledger, p);
         S.mv = p; S.cap = 0;
         const opts = {
           nPlayers: 6, mode: 'dom', cards: 'fixed', roundIdx: currentRound,
-          portals, hands, alliances, alliancesOn: false,
+          portals, hands, alliances, alliancesOn: false, ledger,
           extra: currentRound === 0 ? FFA.turnOrderBonus(6, p) : 0,
           rng, capSet: null, botKey: seats[p]
         };
         const checkWin = () => FFA.checkWinner(S, 6, ctx, opts);
         bot.playTurn(S, p, ctx, opts, {
-          bbBattle: safeBBBattle, attack: safeAttack, doTrade, onEliminate, checkWin, isCap: () => false
+          bbBattle: safeBBBattle, attack: safeAttack, rollOnce: FFA.rollDiceOnce,
+          doTrade, onEliminate, checkWin, isCap: () => false
         });
         // Ensure any player eliminated without triggering callback is recorded
         for (let q = 0; q < 6; q++) {
