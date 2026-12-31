@@ -7,13 +7,13 @@
 <title>Risk AI Sandbox (FFA)</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500&family=Barlow+Condensed:wght@500;600;700&display=swap">
 <script>/* the saved theme, before anything is drawn */try{var t=(JSON.parse(localStorage.getItem("sandboxPrefsFfa1"))||{}).theme;if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
-<link rel="stylesheet" href="styles.css?v=ffa2">
+<link rel="stylesheet" href="styles.css?v=ffa3">
 <div class="app">
 <div class="tbar" id="tbar" hidden><div class="ribbon" id="ribbon" hidden></div></div>
 <div class="stage">
 <svg id="map" viewBox="0 0 380 288" role="img" aria-label="Game map"></svg>
-<div class="tl"><div class="tlrow"><button class="iconbtn" id="menuBtn" aria-label="Menu" aria-expanded="false"><span class="burger"><i></i><i></i><i></i></span></button><button class="iconbtn" id="pauseBtn" aria-label="Pause" aria-pressed="false" hidden>❚❚</button><div class="evb" id="evalBox" role="img" hidden></div></div><div class="tlrow"><div class="round" id="roundBox" hidden><span>Round</span><b id="roundN">1</b></div><div class="round captag" id="capTag" role="status" hidden></div></div><div class="odds" id="odds" role="status" hidden></div><div class="round capcall" id="capCall" hidden>Choose your capital</div><div class="legend" id="legend" hidden></div></div>
-<div class="players" id="score" aria-live="polite"></div>
+<div class="tl"><div class="tlrow"><button class="iconbtn" id="menuBtn" aria-label="Menu" aria-expanded="false"><span class="burger"><i></i><i></i><i></i></span></button><button class="iconbtn" id="pauseBtn" aria-label="Pause" aria-pressed="false" hidden>❚❚</button><div class="round" id="roundBox" hidden><span>Round</span><b id="roundN">1</b></div></div><div class="tlrow"><div class="round tag" id="domTag" role="status" hidden></div><div class="round tag" id="portalTag" role="status" hidden></div><div class="round captag" id="capTag" role="status" hidden></div></div><div class="odds" id="odds" role="status" hidden></div><div class="round capcall" id="capCall" hidden>Choose your capital</div><div class="legend" id="legend" hidden></div></div>
+<div class="players ffa" id="score" aria-live="polite"></div>
 <div class="menu" id="menu" hidden>
 <div class="row showrow"><span class="muted" id="showLab">Show</span><button class="chip" id="tNames" aria-pressed="false">Names</button><button class="chip" id="tBonus" aria-pressed="false">Bonuses</button></div>
 <div class="row themerow"><span class="muted" id="themeLab">Theme</span><div class="seg" id="tTheme" role="group" aria-labelledby="themeLab"><button data-t="auto" aria-pressed="true">Auto</button><button data-t="light" aria-pressed="false">Light</button><button data-t="dark" aria-pressed="false">Dark</button></div></div>
@@ -21,14 +21,19 @@
 <div class="grid2" id="postGame" hidden><button class="btn" id="restartBtn">Restart</button><button class="btn" id="quitBtn">Quit</button></div>
 <button class="btn" id="diaryBtn">Battle diary</button>
 </div>
-<section id="setup" class="setup"><h2>New game</h2><div class="setgrid">
-<label for="optBlue">Blue player<select id="optBlue"><option value="you" selected>You</option></select></label><label for="optBot">Red player (opponent)<select id="optBot"><option value="seer" selected>Seer 6 Lite</option></select></label>
-<label for="optMap">Map<select id="optMap"><option value="sw">Simple World</option><option value="mi">Jules Verne</option><option value="sm" selected>Supermax Prison</option><option value="br">Brazil</option><option value="ca">Castle</option><option value="fr">France</option><option value="mr">Mini-Risk</option></select></label>
-<label for="optMode">Game mode<select id="optMode"><option value="dom" selected>World Domination</option><option value="caps">Capital Conquest</option></select></label>
-<label for="optFirst">Who moves first<select id="optFirst"><option value="random">Random</option><option value="you">You</option><option value="seer">Opponent</option><option value="alt" selected>Alternating</option></select></label>
-<label for="optDeal">Territory selection<select id="optDeal"><option value="draft" selected>Manual</option><option value="deal">Random</option><option value="meta">Meta</option></select></label>
-<label for="optBlizz">Blizzards<select id="optBlizz"><option value="2">On</option><option value="0">Off</option></select></label>
-<label for="optTimer">Turn timer<select id="optTimer"><option value="60">60 seconds</option><option value="off" selected>Off</option></select></label>
+<section id="setup" class="setup"><h2>New FFA game</h2><div class="setgrid">
+<label for="optPreset" class="span2">Tournament preset<select id="optPreset"><option value="wc26_s1_jv" selected>WC S1 2026 — Jules Verne (6p 70% Fixed Unstable)</option><option value="wc26_classic">WC 2026 — Standard Fixed WD (6p)</option><option value="custom">Custom</option></select></label>
+<label for="optMap">Map<select id="optMap"><option value="mi" selected>Jules Verne</option><option value="sw">Simple World</option><option value="sm">Supermax Prison</option><option value="br">Brazil</option><option value="ca">Castle</option><option value="fr">France</option><option value="mr">Mini-Risk</option></select></label>
+<label for="optPlayers">Players<select id="optPlayers"><option value="6" selected>6 players</option><option value="5">5 players</option><option value="4">4 players</option><option value="3">3 players</option><option value="2">2 players</option></select></label>
+<label for="optMode">Game mode<select id="optMode"><option value="dom70" selected>70% Domination</option><option value="dom">World Domination</option><option value="caps">Capital Conquest</option></select></label>
+<label for="optCards">Card bonus<select id="optCards"><option value="fixed" selected>Fixed</option><option value="prog">Progressive</option><option value="expo">Exponential</option></select></label>
+<label for="optPortals">Portals<select id="optPortals"><option value="unstable" selected>Unstable</option><option value="stable">Stable</option><option value="off">Off</option></select></label>
+<label for="optDeal">Placement<select id="optDeal"><option value="auto" selected>Auto</option><option value="semi">Semi-auto</option><option value="draft">Manual</option></select></label>
+<label for="optBlizz">Blizzards<select id="optBlizz"><option value="0" selected>Off</option><option value="on">On</option></select></label>
+<label for="optAllies">Alliances<select id="optAllies"><option value="on" selected>On</option><option value="off">Off</option></select></label>
+<label for="optTimer">Turn timer<select id="optTimer"><option value="60" selected>60 seconds</option><option value="90">90 seconds</option><option value="off">Off</option></select></label>
+<label for="optSeat">Your seat<select id="optSeat"><option value="random" selected>Random seat</option><option value="0">1st (Blue)</option><option value="1">2nd (Red)</option><option value="2">3rd (Green)</option><option value="3">4th (Yellow)</option><option value="4">5th (Purple)</option><option value="5">6th (Orange)</option><option value="none">Watch (all bots)</option></select></label>
+<label for="optBot">Bot AI<select id="optBot"><option value="basic" selected>Basic FFA Bot</option></select></label>
 </div></section>
 <div class="banner" id="banner" hidden></div>
 <div class="veil" id="veil" hidden>Paused</div>
@@ -44,8 +49,7 @@
 <div class="rpbtns" id="rpBtns"><button class="btn" id="rpPrevT" aria-label="Previous turn">« Turn</button><button class="btn" id="rpPrev" aria-label="Back one move">‹</button><button class="btn primary" id="rpPlay">Play</button><button class="btn" id="rpNext" aria-label="Forward one move">›</button><button class="btn" id="rpNextT" aria-label="Next turn">Turn »</button></div>
 </div><div class="bar" id="bar"></div></div>
 </div>
-<script src="js/claude-shim.js?v=ffa2"></script>
-<script src="js/engine.js?v=ffa2"></script>
-<script src="js/nn.js?v=ffa2"></script>
-<script src="js/rcl.js?v=ffa2"></script>
-<script src="js/ui.js?v=ffa2"></script>
+<script src="js/claude-shim.js?v=ffa3"></script>
+<script src="js/engine.js?v=ffa3"></script>
+<script src="js/ffa.js?v=ffa3"></script>
+<script src="js/ui.js?v=ffa3"></script>

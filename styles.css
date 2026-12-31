@@ -1,8 +1,10 @@
 /* Layout: one column for a phone. Status line, map, action bar, then the battle log. */
 :root{--bg:#E8EEF1;--surface:#F7FAFB;--ink:#13212B;--muted:#52646F;--line:#93A4AE;--rule:#C9D4DA;--land:#C3CED4;--blue:#2563A8;--red:#B8402E;--blizz:#FDFEFE;--tblue:#2F7BEA;--tred:#E23B2C;--cblue:#164A9E;--cred:#9E2418;--on:#FFFFFF;--gold:#B07A00;
+--p0:#2563A8;--t0:#2F7BEA;--c0:#164A9E;--p1:#B8402E;--t1:#E23B2C;--c1:#9E2418;--p2:#1E7E45;--t2:#279955;--c2:#166838;--p3:#9E7200;--t3:#D69E14;--c3:#8C6400;--p4:#7B35B5;--t4:#8E44CC;--c4:#5D238E;--p5:#C2580E;--t5:#E57322;--c5:#9C4508;
+--portal-open:#00A8D6;--portal-closed:#D64545;
 --display:"Barlow Condensed","Arial Narrow",sans-serif;--body:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0D1820;--surface:#15242E;--ink:#E3EBEF;--muted:#94A7B2;--line:#557080;--rule:#2A3D49;--land:#31434E;--blue:#5B9BE0;--red:#E2715E;--blizz:#4A5C67;--tblue:#2C6BD0;--tred:#CC3528;--cblue:#123E86;--cred:#8A1E14;--on:#0D1820;--gold:#F2C46B;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0D1820;--surface:#15242E;--ink:#E3EBEF;--muted:#94A7B2;--line:#557080;--rule:#2A3D49;--land:#31434E;--blue:#5B9BE0;--red:#E2715E;--blizz:#4A5C67;--tblue:#2C6BD0;--tred:#CC3528;--cblue:#123E86;--cred:#8A1E14;--on:#0D1820;--gold:#F2C46B;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0D1820;--surface:#15242E;--ink:#E3EBEF;--muted:#94A7B2;--line:#557080;--rule:#2A3D49;--land:#31434E;--blue:#5B9BE0;--red:#E2715E;--blizz:#4A5C67;--tblue:#2C6BD0;--tred:#CC3528;--cblue:#123E86;--cred:#8A1E14;--on:#0D1820;--gold:#F2C46B;--p0:#5B9BE0;--t0:#2C6BD0;--c0:#123E86;--p1:#E2715E;--t1:#CC3528;--c1:#8A1E14;--p2:#4CC97E;--t2:#23874B;--c2:#125930;--p3:#F0C244;--t3:#C49110;--c3:#7D5A00;--p4:#B87CEB;--t4:#7B38B5;--c4:#511E7D;--p5:#F4954D;--t5:#CC6318;--c5:#873B06;--portal-open:#33D6FF;--portal-closed:#FF6B6B;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0D1820;--surface:#15242E;--ink:#E3EBEF;--muted:#94A7B2;--line:#557080;--rule:#2A3D49;--land:#31434E;--blue:#5B9BE0;--red:#E2715E;--blizz:#4A5C67;--tblue:#2C6BD0;--tred:#CC3528;--cblue:#123E86;--cred:#8A1E14;--on:#0D1820;--gold:#F2C46B;--p0:#5B9BE0;--t0:#2C6BD0;--c0:#123E86;--p1:#E2715E;--t1:#CC3528;--c1:#8A1E14;--p2:#4CC97E;--t2:#23874B;--c2:#125930;--p3:#F0C244;--t3:#C49110;--c3:#7D5A00;--p4:#B87CEB;--t4:#7B38B5;--c4:#511E7D;--p5:#F4954D;--t5:#CC6318;--c5:#873B06;--portal-open:#33D6FF;--portal-closed:#FF6B6B;color-scheme:dark}
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5}
@@ -219,3 +221,28 @@ ol.log li.flag{color:var(--gold);font-weight:500}
 .netset{display:flex;flex-direction:column;gap:2px;margin:10px 0}.netset b{font-weight:600}.netsmall{font-size:13px}
 .netchip{border-color:var(--gold);font-size:14px;line-height:1.15;height:auto;min-height:38px;max-width:calc(100vw - 192px)}
 .dock.net .bar{min-height:40px}/* the bar is empty while the other player moves; the map keeps its size */
+
+/* FFA 6-player colors, compact roster, portal & 70% badges, alliances */
+.pl.p0{color:var(--p0)}.pl.p1{color:var(--p1)}.pl.p2{color:var(--p2)}.pl.p3{color:var(--p3)}.pl.p4{color:var(--p4)}.pl.p5{color:var(--p5)}
+.pl.p0 .inc em{color:var(--p0)}.pl.p1 .inc em{color:var(--p1)}.pl.p2 .inc em{color:var(--p2)}.pl.p3 .inc em{color:var(--p3)}.pl.p4 .inc em{color:var(--p4)}.pl.p5 .inc em{color:var(--p5)}
+.players.ffa{gap:4px;max-height:calc(100% - 76px);overflow:auto;pointer-events:auto}
+.players.ffa .pl{padding:3px 8px;border-radius:8px;max-width:176px;min-width:136px;opacity:.75;transition:opacity .15s}
+.players.ffa .pl.active{opacity:1;border-width:2px;box-shadow:0 1px 6px rgba(0,0,0,.18)}
+.players.ffa .pl.dead{opacity:.38;text-decoration:line-through}
+.players.ffa .pl .who{font-size:15px;display:flex;align-items:center;gap:5px;justify-content:flex-end;width:100%}
+.players.ffa .pl .stat{font-size:12px;line-height:1.25}
+.players.ffa .pl .inc{font-size:12px;line-height:1.25}
+.players.ffa .mc{width:13px;height:17px;margin-right:5px;font-size:11px}
+.allybtn{pointer-events:auto;border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:999px;font:600 10px/1 var(--body);padding:2px 6px;cursor:pointer;margin-right:auto}
+.allybtn.on{background:var(--p2);color:#fff;border-color:var(--p2)}
+.tag{gap:6px;padding:0 10px;font-size:14px;color:var(--muted);white-space:nowrap}
+.tag[data-st="open"]{border-color:var(--portal-open);color:var(--portal-open)}
+.tag[data-st="closed"]{border-color:var(--portal-closed);color:var(--portal-closed)}
+.tag[data-st="hot"]{border-color:var(--gold);background:var(--arrow);color:#13212B}
+.setgrid .span2{grid-column:1/-1}
+.setup{width:min(620px,calc(100% - 24px))}
+.setgrid{grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:8px 10px}
+.setgrid select{padding:8px 10px;min-height:40px;font-size:15px}
+.banner.p0{color:var(--t0)}.banner.p1{color:var(--t1)}.banner.p2{color:var(--t2)}.banner.p3{color:var(--t3)}.banner.p4{color:var(--t4)}.banner.p5{color:var(--t5)}
+@media (max-width:640px){.players.ffa .pl{min-width:118px;max-width:146px;padding:2px 6px}.players.ffa .pl .who{font-size:14px}.players.ffa .pl .stat,.players.ffa .pl .inc{font-size:11px}}
+

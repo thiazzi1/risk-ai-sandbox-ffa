@@ -1,21 +1,30 @@
 # Risk AI Sandbox (FFA)
 
-A copy of [`risk-ai-sandbox`](https://github.com/thiazzi1/risk-ai-sandbox) set up for developing and testing free-for-all (FFA) Risk AI bots across World Domination and Capital Conquest. It keeps its own separate browser preferences, battle logs, and battle diary (`sandboxPrefsFfa1` / `seer-risk-ffa-db` / `seerDiaryFfa1`) so FFA and 1v1 never mix.
-
-**Note:** Game rules, bots, and UI are currently an initial copy of the 1v1 sandbox and have not yet been adapted for 3+ players.
+A standalone browser Risk sandbox for playing, watching, and testing **2–6 player Free-For-All (FFA)** Risk AI bots. Built from [`risk-ai-sandbox`](https://github.com/thiazzi1/risk-ai-sandbox) with separate browser preferences, battle logs, and battle diary (`sandboxPrefsFfa1` / `seer-risk-ffa-db` / `seerDiaryFfa1`) so FFA and 1v1 never mix.
 
 **Play live:** https://thiazzi1.github.io/risk-ai-sandbox-ffa/
 
-## Included Bots & Maps
-- **Simple World (`sw`):** `Kappa SW11g` (Capital Conquest), `Alpha SW5` (World Domination), `Seer C1` (Capital Conquest), `Seer 6 Lite` (World Domination)
-- **Brazil (`br`):** `Kappa B3` (Capital Conquest), `Seer C1` (Capital Conquest), `Seer 6 Lite` (World Domination)
-- **Supermax Prison (`sm`):** `Alpha SM8` (World Domination), `Seer C1` (Capital Conquest), `Seer 6 Lite` (World Domination)
-- **Mini-Risk (`mr`):** `Zero MR1` (World Domination)
-- **Jules Verne (`mi`):** `Alpha JV2`, `Alpha JV1` (World Domination), `Seer C1` (Capital Conquest), `Seer 6 Lite` (World Domination)
-- **Castle (`ca`):** `Kappa CA2` (Capital Conquest), `Seer C1` (Capital Conquest), `Seer 6 Lite` (World Domination)
-- **France (`fr`):** `Kappa FR2` (Capital Conquest), `Seer C1` (Capital Conquest), `Seer 6 Lite` (World Domination)
+## Default Tournament Preset — WC S1 2026 Jules Verne (`#13,049`)
+Matches Friends of Risk **Risk FFA World Championship Season 1 2026, Round 8 Game 3** (see [`docs/FFA_WORLD_CHAMPIONSHIP_SETTINGS.md`](docs/FFA_WORLD_CHAMPIONSHIP_SETTINGS.md)):
+- **Map:** Jules Verne (`mi`, 42 territories)
+- **Players:** 6 players (20 starting troops each; Round 1 turn-order bonus `+0/+0/+0/+1/+2/+3`)
+- **Game mode:** 70% Domination (`30` territories to win; also supports World Domination and Capital Conquest)
+- **Card bonus:** Fixed (`4 / 6 / 8 / 10` + `+2` owned territory bonus + mandatory mid-turn elimination trades at 5+ cards; also supports Progressive and Exponential)
+- **Portals:** Unstable (`5` non-adjacent portals on 42-territory maps; Open on odd rounds, shifted & Closed preview on even rounds; also supports Stable and Off)
+- **Placement:** Auto (also supports Semi-auto and Manual)
+- **Blizzards:** Off (optional On)
+- **Alliances:** On (optional Off)
+- **Turn timer:** 60 seconds (Regular; also 90s / Off)
+- **Dice rolls:** Balanced Blitz
+- **Bot AI:** `Basic FFA Bot` (supports playing as any seat 1–6 or **Watch (all bots)**)
 
-All games against bots, replays, and move logs are stored locally in each player's browser (`IndexedDB` + `localStorage`) and can be exported via **Menu → Battle diary → Export logs**.
+## Running Tests Locally
+Run unit tests and 60 full 6-player simulated games on Jules Verne (`#13,049`):
+```bash
+node tools/test_ffa.js
+```
+
+All FFA games against bots, replays, and move logs are stored locally in each player's browser (`IndexedDB` + `localStorage`) and can be exported via **Menu → Battle diary → Export JSON**.
 
 ## Online 1v1
 Hidden for now: set `SHOW_ONLINE` to `true` in `js/ui.js` to bring the button back.
