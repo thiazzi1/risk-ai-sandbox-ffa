@@ -11,9 +11,16 @@
     "timer": "60",
     "alliances": "on",
     "order": "random",
-    "seats": ["you", "seer2", "seer1", "reaper", "killbot", "aiparam"]
+    "seats": ["you", "seer3", "seer2", "seer1", "reaper", "killbot"]
   },
   "bots": [
+    {
+      "key": "seer3",
+      "name": "Seer 3 (DeepSets+Exact)",
+      "shortName": "Seer 3",
+      "tier": "Seer FFA Lookahead",
+      "ver": "Next-gen 3-stage FFA engine: Exact 1D Banded BB DP + Held-Karp zero-branch continent paths + Node-Weighted Dreyfus-Wagner multi-pocket eliminations + 5,505-param DeepSets-PL value net (384-op exact FoR DP, 0.11ms/leaf) + SES-capped Regime-Switching 4-archetype HMM. 93.9% vs Top-5, 61.1% vs Seer 2 (29.4%) in Apex."
+    },
     {
       "key": "seer2",
       "name": "Seer 2 (GM Lookahead)",
