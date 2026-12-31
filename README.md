@@ -1,6 +1,6 @@
 # Risk AI Sandbox (FFA)
 
-A copy of [`risk-ai-sandbox`](https://github.com/thiazzi1/risk-ai-sandbox) set up for developing and testing free-for-all (FFA) Risk AI bots across World Domination and Capital Conquest. It keeps its own separate browser battle logs and battle diary (`seer-risk-ffa-db` / `seerDiaryFfa1`) so FFA and 1v1 logs never mix.
+A copy of [`risk-ai-sandbox`](https://github.com/thiazzi1/risk-ai-sandbox) set up for developing and testing free-for-all (FFA) Risk AI bots across World Domination and Capital Conquest. It keeps its own separate browser preferences, battle logs, and battle diary (`sandboxPrefsFfa1` / `seer-risk-ffa-db` / `seerDiaryFfa1`) so FFA and 1v1 never mix.
 
 **Note:** Game rules, bots, and UI are currently an initial copy of the 1v1 sandbox and have not yet been adapted for 3+ players.
 

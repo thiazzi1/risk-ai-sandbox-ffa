@@ -442,7 +442,7 @@ const botMode=k=>k==='seerc1'||(NN_MODELS[k]&&NN_MODELS[k].c1)?'caps':'dom';
 const trainedFor=(m,md)=>nnKeys().filter(k=>(NN_MODELS[k].map||'sw')===m&&botMode(k)===md);
 const botsFor=(m,md)=>trainedFor(m,md).concat(mapHeuristics(m)?[md==='caps'?'seerc1':'seer']:[]);
 // settings remembered in this browser: the whole setup, names, bonuses and theme
-const PREF_KEY='sandboxPrefs1',PREF_SEL=['Blue','Bot','Map','Mode','First','Deal','Blizz','Timer'];let theme='auto';
+const PREF_KEY='sandboxPrefsFfa1',PREF_SEL=['Blue','Bot','Map','Mode','First','Deal','Blizz','Timer'];let theme='auto';
 function loadPrefs(){try{const p=JSON.parse(localStorage.getItem(PREF_KEY)||'{}');return p&&typeof p==='object'?p:{};}catch(e){return{};}}
 function savePrefs(){try{const p={names:showNames,bonuses:showBonus,theme,speed:botSpeed};for(const k of PREF_SEL)p[k]=$('opt'+k).value;localStorage.setItem(PREF_KEY,JSON.stringify(p));}catch(e){}}
 function pickOpt(id,v){const e=$(id);if(e&&v!=null&&[...e.options].some(o=>o.value===v&&!o.disabled)){e.value=v;return true;}return false;}
