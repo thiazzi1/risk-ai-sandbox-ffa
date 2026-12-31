@@ -25,7 +25,12 @@
     STEP2_KARMA_PLAN: true,   // Step 2: direct + second-hand karma in plan selection
     STEP3_EXPECT_REV: true,   // Step 3: expect revenge / vendetta in opponent lookahead
     STEP4_SLOW_ROLL:  true,   // Step 4: slow-roll chipping plans on large stacks
-    STEP5_LEADER_COAL: true   // Step 5: conditional tit-for-tat runaway-leader coalition & truce
+    STEP5_LEADER_COAL: true,  // Step 5: conditional tit-for-tat runaway-leader coalition & truce
+    // Selective diplomacy research ablations (R2 & R4 validated on N=1,000 paired games -> enabled)
+    R1_DESERVED_BREAK: false, // Rejected (-1.3pp): discounting leader revenge under-respected counter-punches
+    R2_WOUNDED_3P:     true,  // Validated: 15th Law wounded-enemy vendetta + role-based 3p endgame (#1/#2/#3)
+    R3_SLEEPING_DRAGON:false, // Rejected (-1.7pp): tall-poppy penalty made Seer too timid when holding a lead
+    R4_ROLE_SLOW_ROLL: true   // Validated: gate slow rolls strictly to runaway-leader coalition or 3p standoff
   };
 
   // Tunable diplomacy parameters (calibrated from step-by-step ablations)
@@ -262,6 +267,7 @@
     const allowSlow = flags.STEP4_SLOW_ROLL || role === 'table' || role === 'grudge';
     if (allowSlow) {
       const coal = (flags.STEP5_LEADER_COAL || role === 'table') ? evalCoalitionMode(S, p, snap, ctx, opts, cfg) : null;
+      const strictRoleSlow = !role && !!flags.R4_ROLE_SLOW_ROLL;
       const slowCands = [];
       for (const f of fronts) {
         if (S.t[f] + pool < cfg.SLOW_MIN_ATK) continue;
@@ -270,6 +276,17 @@
           if (ow < 0 || ow === p || S.t[w] < cfg.SLOW_MIN_DEF) continue;
           // Only slow roll when wall is too big to blitz cleanly
           if (bbStats(S.t[f] - 1 + pool, S.t[w], isCap(w), bbBattle).p >= 0.72) continue;
+
+          // R4: strict diplomatic-role gating (Section 5) — only runaway leader or 3p standoff
+          if (strictRoleSlow) {
+            const isLeaderTarget = ow === snap.runawayLeader || (coal && coal.leader === ow && (coal.mode === 'ACTIVE' || coal.mode === 'OFFER'));
+            const is3pStandoff = aliveCnt === 3 && ow === snap.leader;
+            const is3pJoin = aliveCnt === 3 && L && (() => {
+              const ally = snap.alive.find(r => r !== p && r !== ow);
+              return ally !== undefined && (L.recent[ally * nP + ow] > 0.02 || L.recentSlow[ally * nP + ow] >= 0.8);
+            })();
+            if (!isLeaderTarget && !is3pStandoff && !is3pJoin) continue;
+          }
 
           // Score priority of this slow-roll target
           let pri = 0;
@@ -376,12 +393,62 @@
           const elim = (planMeta && planMeta.eliminated) ? planMeta.eliminated[q] : 0;
           if (!elim) {
             const owed = priorOwed + newHarm + (brokeCont ? 0.045 : 0);
+            const resp = observedResponsiveness(L, nP, q) * cfg.REV_SCALE;
             if (owed >= cfg.REV_DEBT_MIN) {
-              const resp = observedResponsiveness(L, nP, q) * cfg.REV_SCALE;
               revOnMe = Math.min(2.5, ((owed - cfg.REV_DEBT_MIN) * 14.0 + 0.35) * resp);
               if (owed >= cfg.REV_VENDETTA && resp >= 0.45) {
                 vendettaMe = true;
               }
+            }
+
+            // R1: Deserved break vs underdog suicide-slam asymmetry (Sections 4 & 8)
+            if (flags.R1_DESERVED_BREAK && turnSnap && turnSnap.runawayLeader >= 0) {
+              const rl = turnSnap.runawayLeader;
+              if (q === rl) {
+                // Hitting a runaway leader is "deserved" & leader must defend vs whole table
+                revOnMe *= 0.55;
+                if (owed < cfg.REV_VENDETTA * 1.65) vendettaMe = false;
+              } else if (q !== me && brokeCont) {
+                // Breaking Africa while Asia farms freely -> high suicide-slam risk!
+                revOnMe = Math.min(2.8, Math.max(revOnMe * 1.65, 1.15 * resp));
+                if (owed >= cfg.REV_VENDETTA * 0.65 && resp >= 0.35) vendettaMe = true;
+              }
+            }
+
+            // R2: 15th Law of Power — heavily wounding an opponent without finishing them invites a suicide slam
+            if (flags.R2_WOUNDED_3P && newHarm > 0.025 && turnSnap && turnSnap.troops[q] >= 10) {
+              let qAfter = 0;
+              for (const i of ctx.live) if (T.o[i] === q) qAfter += T.t[i];
+              if (qAfter >= 7 && qAfter <= turnSnap.troops[q] * 0.62) {
+                revOnMe = Math.min(2.8, revOnMe + 0.95 * resp);
+                if (resp >= 0.40) vendettaMe = true;
+              }
+            }
+          }
+        }
+
+        // R3: Sleeping Dragon / Tall-Poppy lookahead — model rivals piling onto a visibly overextended #1 (4+ alive)
+        if (flags.R3_SLEEPING_DRAGON && turnSnap && turnSnap.alive.length >= 4) {
+          let meTr = 0, totTr = 0, meTer = 0, qTr = 0;
+          for (const i of ctx.live) {
+            const o = T.o[i];
+            if (o >= 0) {
+              totTr += T.t[i];
+              if (o === me) { meTr += T.t[i]; meTer++; }
+              else if (o === q) qTr += T.t[i];
+            }
+          }
+          if (qTr > 0 && totTr > 0) {
+            const meShare = meTr / totTr;
+            let meBon = 0;
+            for (const ct of ctx.conts) {
+              if (!ct.m.length || !ct.bonus) continue;
+              if (T.o[ct.m[0]] === me && ct.m.every(x => T.o[x] === me)) meBon += ct.bonus;
+            }
+            const meInc = Math.max(3, Math.floor(meTer / 3)) + meBon;
+            const tallPoppy = meShare >= 0.36 || (meShare >= 0.28 && meBon >= 5 && meInc >= 10);
+            if (tallPoppy) {
+              revOnMe = Math.min(2.8, revOnMe + 0.65);
             }
           }
         }
@@ -438,7 +505,9 @@
               const settled = Math.min(h, owedToMe + 0.06);
               raw += cfg.DIRECT_W * settled * 12.0;
               // Early small retaliation shows character so Bullies back off
-              if (round <= 10 && hitLast > 0.015 && L.perm[p * nP + q] < 0.015) {
+              // R3 (Tier-1 Absorb & Signal): skip tiny Round 1-3 spawn friction to avoid Turn-1 blood feuds
+              const absorbEarly = flags.R3_SLEEPING_DRAGON && round <= 3 && hitLast < 0.035;
+              if (!absorbEarly && round <= 10 && hitLast > 0.015 && L.perm[p * nP + q] < 0.015) {
                 raw += cfg.DIRECT_EARLY_W * Math.min(1.0, (hitLast + h) * 10.0);
               }
             }
@@ -450,6 +519,15 @@
               }
               if (sim.brokeContOn[q] && owedToMe <= 0.01 && q !== snap.runawayLeader && snap.heldBon[q] <= 3) {
                 raw -= cfg.BREAK_PEACE_PEN * 0.55;
+              }
+            }
+
+            // R1: Deserved break credit on runaway leader & explicit penalty for breaking underdog while leader farms
+            if (flags.R1_DESERVED_BREAK && snap.runawayLeader >= 0 && snap.runawayLeader !== p) {
+              if (q === snap.runawayLeader && sim.brokeContOn[q]) {
+                raw += 0.65;
+              } else if (q !== snap.runawayLeader && !elimQ && sim.brokeContOn[q] && owedToMe <= 0.02) {
+                raw -= 0.95;
               }
             }
 
@@ -470,6 +548,39 @@
                 }
                 if (qOnAlly > 0.022 && dRec <= 0.025 && !elimQ) {
                   raw -= cfg.ENDGAME_3P_MULT * Math.min(2.0, qOnAlly * 16.0) * Math.min(1.0, h * 12.0);
+                }
+              }
+            }
+          }
+
+          // R2: Role-Based 3-Player Fixed Endgame Playbook (#1 chips #2, #2 allies #3 vs #1, #3 stays invisible)
+          if (flags.R2_WOUNDED_3P && snap.alive.length === 3) {
+            const ranked = snap.alive.slice().sort((a, b) => {
+              const ca = opts.hands && opts.hands[a] ? opts.hands[a].length : (S.c[a] || 0);
+              const cb = opts.hands && opts.hands[b] ? opts.hands[b].length : (S.c[b] || 0);
+              return (snap.troops[b] + snap.inc[b] * 2.5 + cb * 2.8) - (snap.troops[a] + snap.inc[a] * 2.5 + ca * 2.8);
+            });
+            const [r1, r2, r3] = ranked;
+            if (p === r1) {
+              // #1: avoid 2-front war with #3; gently pressure #2 so #3 stays neutral or finishes #2
+              if (sim.harmOn[r3] > 0.02 && !(sim.eliminated && sim.eliminated[r3]) && L.lastTurn[r3 * nP + p] < 0.02) {
+                raw -= 0.75 * Math.min(1.0, sim.harmOn[r3] * 10.0);
+              }
+              if (sim.harmOn[r2] > 0.015) raw += 0.55 * Math.min(1.0, sim.harmOn[r2] * 10.0);
+            } else if (p === r2) {
+              // #2: don't poke #3; focus pressure on #1
+              if (sim.harmOn[r3] > 0.02 && !(sim.eliminated && sim.eliminated[r3]) && L.lastTurn[r3 * nP + p] < 0.02) {
+                raw -= 0.85 * Math.min(1.0, sim.harmOn[r3] * 10.0);
+              }
+              if (sim.harmOn[r1] > 0.015) raw += 0.55 * Math.min(1.0, sim.harmOn[r1] * 10.0);
+            } else if (p === r3) {
+              // #3: "third-strongest win condition" — stay quiet while #1 and #2 bleed each other
+              const r1Lead = snap.troops[r1] / Math.max(1, snap.troops[r2]);
+              const r2HitR1 = L.recent[r2 * nP + r1] > 0.025;
+              for (const big of [r1, r2]) {
+                if (sim.harmOn[big] > 0.03 && !(sim.eliminated && sim.eliminated[big])) {
+                  if (big === r1 && r1Lead >= 1.35 && r2HitR1) continue; // joining #2 vs runaway #1 is fine
+                  raw -= 0.70 * Math.min(1.0, sim.harmOn[big] * 10.0);
                 }
               }
             }

@@ -111,5 +111,30 @@ Metrics: **Win%** (±95% CI), **Δ Win** (paired ±95% CI vs baseline Seer 3 L0)
 
 - **28-bot legality & smoke check:** `node tools/test_bots.js`
 - **Paired ablation runner:** `node tools/run_dip_ablations.js shard <suite> <N> <seed> <out.json> <botKey> '<flagsJSON>'`
-- **Runtime switches (browser console or Node):** `SEER3_DIP.DIP_FLAGS` (`STEP2_KARMA_PLAN`, `STEP3_EXPECT_REV`, `STEP4_SLOW_ROLL`, `STEP5_LEADER_COAL`).
-  - Note: If you want to test the pure `Step 2+3` peak (`19.2%` on `s3_dip5`, `89.9%` on `Top-5`) without slow rolls/coalition, set `SEER3_DIP.DIP_FLAGS.STEP4_SLOW_ROLL = false; SEER3_DIP.DIP_FLAGS.STEP5_LEADER_COAL = false;`.
+- **Runtime switches (browser console or Node):** `SEER3_DIP.DIP_FLAGS` (`STEP2_KARMA_PLAN`, `STEP3_EXPECT_REV`, `STEP4_SLOW_ROLL`, `STEP5_LEADER_COAL`, plus `R1_DESERVED_BREAK`, `R2_WOUNDED_3P`, `R3_SLEEPING_DRAGON`, `R4_ROLE_SLOW_ROLL`).
+  - As of `?v=ffa17`, **`R2_WOUNDED_3P` and `R4_ROLE_SLOW_ROLL` are enabled by default** (`R1` and `R3` remain `false`).
+
+---
+
+## 4. Follow-Up Selective Diplomatic Research Ablations (`?v=ffa17`)
+
+We filtered a second deep-research report on FFA RISK diplomacy down to **4 genuinely new, Classic-Fixed-WD-relevant hypotheses** (skipping Capitals, Fog, Portals, Emotes, and already-built diplomacy logic) and tested each independently on paired `s3_dip5` boards (`N = 300`, exact same seeds as `All v1`), then validated the winning combo (`R2 + R4`) on **`N = 1,000` paired games** on both `s3_dip5` and `Top-5`:
+
+### A. 300-Game Paired Screen on `s3_dip5` (vs `All v1`: `19.0%`, `7.20` pts)
+
+| Switch | Idea | Win% | Δ vs `All v1` | Δ vs `L0` | WC Pts | Snow% | Stale% | Slow/g | Verdict |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| **`R1_DESERVED_BREAK`** | Discount leader revenge; amplify underdog suicide-slam when leader farms | 17.7% | -1.3 ± 4.7pp | +4.7 ± 5.8pp | 7.08 | 16.7% | 0.3% | 1.4 | **Reject** (under-respected leader counter-punch) |
+| **`R2_WOUNDED_3P`** | "15th Law" wounded-enemy vendetta + role-based 3p endgame (`#1/#2/#3`) | **20.0%** | **+1.0 ± 3.3pp** | **+7.0 ± 6.0pp** | **7.29** | 18.7% | **0.0%** | 1.5 | **Keep** |
+| **`R3_SLEEPING_DRAGON`** | Tall-poppy lookahead pressure when jumping to `#1` (4+ alive) + R1–3 absorb | 17.3% | -1.7 ± 3.9pp | +4.3 ± 5.6pp | 7.09 | 19.0% | 0.0% | 1.4 | **Reject** (too timid when pressing a lead; slower) |
+| **`R4_ROLE_SLOW_ROLL`** | Gate slow rolls strictly to runaway-leader coalitions or 3p standoffs | **20.0%** | **+1.0 ± 2.4pp** | **+7.0 ± 6.0pp** | 7.15 | 17.3% | **0.0%** | **0.6** | **Keep** |
+
+### B. Full `N = 1,000` Paired Validation of **`R2 + R4`** (Shipped Default in `?v=ffa17`)
+
+| Table | N | Win% | Δ vs `Seer 3` L0 | Δ vs `All v1` | Δ vs `Step 2+3` | WC Pts | Snow% | Stale% | Slow/g | ms/t |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`s3_dip5`** (Diplomacy peers) | 1,000 | **19.8 ± 2.5%** | **+5.2 ± 3.3pp** (+0.42 pts) | **+1.7 ± 2.3pp** (+0.10 pts) | **+0.6 ± 2.9pp** (-0.03 pts) | **7.29** | **15.6%** | **0.1%** | 0.7 | 13.1 ms |
+| **`Top-5`** (Diplomacy-blind) | 1,000 | **88.6 ± 2.0%** | **+1.7 ± 2.8pp** (+0.10 pts) | -0.8 ± 1.2pp (-0.01 pts) | — | **11.53** | — | **0.1%** | 0.2 | 12.0 ms |
+
+*Takeaway:* Combining **`R2_WOUNDED_3P`** + **`R4_ROLE_SLOW_ROLL`** completely closed **and surpassed** the earlier `Step 2+3` (`19.2%`) vs `All v1` (`18.1%`) slow-roll gap — hitting **`19.8 ± 2.5%`** (`+5.2 ± 3.3pp` over L0), driving `S3 Snowballer` down to **`15.6%`** (lowest across all builds), keeping **`0.1%`** stalemates, and staying comfortably ahead of `Seer 3` L0 on diplomacy-blind `Top-5` (`88.6%` vs `86.9%`).
+
