@@ -7,7 +7,7 @@
 <title>Risk AI Sandbox (FFA)</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500&family=Barlow+Condensed:wght@500;600;700&display=swap">
 <script>/* the saved theme, before anything is drawn */try{var t=(JSON.parse(localStorage.getItem("sandboxPrefsFfa1"))||{}).theme;if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
-<link rel="stylesheet" href="styles.css?v=ffa6">
+<link rel="stylesheet" href="styles.css?v=ffa7">
 <div class="app">
 <div class="tbar" id="tbar" hidden><div class="ribbon" id="ribbon" hidden></div></div>
 <div class="stage">
@@ -21,7 +21,9 @@
 <div class="grid2" id="postGame" hidden><button class="btn" id="restartBtn">Restart</button><button class="btn" id="quitBtn">Quit</button></div>
 <button class="btn" id="diaryBtn">Battle diary</button>
 </div>
-<section id="setup" class="setup"><h2>New FFA game</h2><div class="setgrid">
+<section id="setup" class="setup"><h2>New FFA game</h2>
+<div class="codebar"><label for="setupCode">Setup code</label><div class="coderow"><input id="setupCode" type="text" spellcheck="false" autocomplete="off" placeholder="Paste code, e.g. wc8035:reaper,killbot,dad,ultimate,master,yura" aria-label="Setup code"><button type="button" class="chip" id="btnApplyCode">Apply</button><button type="button" class="chip" id="btnCopyCode">Copy</button></div><div class="codemsg" id="codeMsg" aria-live="polite" hidden></div></div>
+<div class="setgrid">
 <label for="optPreset" class="span2">Tournament preset<select id="optPreset"><option value="wc26_classic" selected>WC 2026 — Classic Fixed WD (6p, #8,035)</option><option value="wc26_s1_jv">WC S1 2026 — Jules Verne (6p 70% Fixed Unstable)</option><option value="custom">Custom</option></select></label>
 <label for="optMap">Map<select id="optMap"><option value="cl" selected>Classic</option><option value="mi">Jules Verne</option><option value="sw">Simple World</option><option value="sm">Supermax Prison</option><option value="br">Brazil</option><option value="ca">Castle</option><option value="fr">France</option><option value="mr">Mini-Risk</option></select></label>
 <label for="optPlayers">Players<select id="optPlayers"><option value="6" selected>6 players</option><option value="5">5 players</option><option value="4">4 players</option><option value="3">3 players</option><option value="2">2 players</option></select></label>
@@ -57,8 +59,8 @@
 <div class="rpbtns" id="rpBtns"><button class="btn" id="rpPrevT" aria-label="Previous turn">« Turn</button><button class="btn" id="rpPrev" aria-label="Back one move">‹</button><button class="btn primary" id="rpPlay">Play</button><button class="btn" id="rpNext" aria-label="Forward one move">›</button><button class="btn" id="rpNextT" aria-label="Next turn">Turn »</button></div>
 </div><div class="bar" id="bar"></div></div>
 </div>
-<script src="js/claude-shim.js?v=ffa6"></script>
-<script src="js/engine.js?v=ffa6"></script>
-<script src="js/ffa.js?v=ffa6"></script>
-<script src="js/bots.js?v=ffa6"></script>
-<script src="js/ui.js?v=ffa6"></script>
+<script src="js/claude-shim.js?v=ffa7"></script>
+<script src="js/engine.js?v=ffa7"></script>
+<script src="js/ffa.js?v=ffa7"></script>
+<script src="js/bots.js?v=ffa7"></script>
+<script src="js/ui.js?v=ffa7"></script>

@@ -260,5 +260,13 @@ ol.log li.flag{color:var(--gold);font-weight:500}
 .seatgrid label i{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
 .seatgrid select{padding:7px 9px;min-height:38px;font-size:14px}
 .seatgrid label.p0{color:var(--p0)}.seatgrid label.p1{color:var(--p1)}.seatgrid label.p2{color:var(--p2)}.seatgrid label.p3{color:var(--p3)}.seatgrid label.p4{color:var(--p4)}.seatgrid label.p5{color:var(--p5)}
+.codebar{display:flex;flex-direction:column;gap:4px;margin:8px 0 4px;padding-bottom:10px;border-bottom:1px solid var(--rule)}
+.codebar label{font-size:13px;color:var(--muted)}
+.coderow{display:flex;gap:6px;align-items:center}
+.coderow input{flex:1;min-width:0;font:500 13px/1.3 ui-monospace,Menlo,Consolas,monospace;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:36px}
+.coderow input:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.coderow .chip{flex:none;min-height:36px;padding:0 11px;font-size:13px}
+.codemsg{font-size:12.5px;color:var(--p2);font-weight:500}
+.codemsg.err{color:var(--p1)}
 @media (max-width:640px){.players.ffa{gap:4px}.players.ffa .pl{padding:2px 5px 2px 8px;gap:4px}.players.ffa .pbadge{width:26px;height:26px;font-size:13px}.players.ffa .pstats{min-width:28px}.players.ffa .prow{font-size:12px}.players.ffa .prow.sub{font-size:10.5px}}
 

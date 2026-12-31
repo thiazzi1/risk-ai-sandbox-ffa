@@ -961,7 +961,138 @@ function setAllSeats(mode){
    else if(selEl.value==='you')selEl.value=defSeats[i]||'basic';
   }
  }
- syncSeatVisibility();savePrefs();if(phase==='setup')render();
+ syncSeatVisibility();savePrefs();syncSetupCode();if(phase==='setup')render();
+}
+
+// ----- Compact Setup Codes (encode / parse / paste / URL ?code=) -----
+const CODE_PRESETS={
+ wc8035:{preset:'wc26_classic',map:'cl',mode:'dom',cards:'fixed',portals:'off',deal:'auto',blizz:'0',allies:'on',timer:'60',order:'random'},
+ wc26_classic:{preset:'wc26_classic',map:'cl',mode:'dom',cards:'fixed',portals:'off',deal:'auto',blizz:'0',allies:'on',timer:'60',order:'random'},
+ wc13049:{preset:'wc26_s1_jv',map:'mi',mode:'dom70',cards:'fixed',portals:'unstable',deal:'auto',blizz:'0',allies:'on',timer:'60',order:'random'},
+ wc26_s1_jv:{preset:'wc26_s1_jv',map:'mi',mode:'dom70',cards:'fixed',portals:'unstable',deal:'auto',blizz:'0',allies:'on',timer:'60',order:'random'}
+};
+const SEAT_ALIAS={human:'you',me:'you',commie:'communist',aihard:'yura',smgexp:'smg',turtle:'shaft',master:'master',ultimate:'ultimate'};
+
+function showCodeMsg(text,isErr){
+ const el=$('codeMsg');if(!el)return;
+ if(!text){el.hidden=true;el.textContent='';el.className='codemsg';return;}
+ el.hidden=false;el.textContent=text;el.className='codemsg'+(isErr?' err':'');
+}
+
+function encodeSetupCode(){
+ const m=$('optMap').value,n=+$('optPlayers').value,ord=$('optOrder').value;
+ const md=$('optMode').value,cd=$('optCards').value,pt=$('optPortals').value;
+ const dl=$('optDeal').value,bl=$('optBlizz').value,al=$('optAllies').value,tm=$('optTimer').value;
+ const seats=[];for(let i=0;i<n;i++)seats.push($('optSeat'+i).value);
+ const ordS=ord==='fixed'?'f':'r';
+ let head='';
+ if(m==='cl'&&md==='dom'&&cd==='fixed'&&pt==='off'&&dl==='auto'&&bl==='0'&&al==='on'&&tm==='60'){
+  head=ord==='random'?'wc8035':'wc8035/f';
+ }else if(m==='mi'&&md==='dom70'&&cd==='fixed'&&pt==='unstable'&&dl==='auto'&&bl==='0'&&al==='on'&&tm==='60'){
+  head=ord==='random'?'wc13049':'wc13049/f';
+ }else{
+  const cdS=cd==='fixed'?'fix':cd;
+  const ptS=pt==='unstable'?'uns':pt==='stable'?'stb':pt;
+  head=[m,md,cdS,ptS,dl,bl,al,tm,ordS].join('/');
+ }
+ return head+':'+seats.join(',');
+}
+
+function syncSetupCode(){
+ const inp=$('setupCode');
+ if(inp&&document.activeElement!==inp)inp.value=encodeSetupCode();
+}
+
+async function applySetupCode(raw){
+ let s=String(raw||'').trim();
+ if(!s){showCodeMsg('Paste a setup code first.',true);return false;}
+ // Allow pasting a full URL containing ?code=...
+ const qm=s.match(/[?&]code=([^&#\s]+)/i);
+ if(qm){try{s=decodeURIComponent(qm[1]).trim();}catch(e){s=qm[1].trim();}}
+ s=s.replace(/\s+/g,'').toLowerCase();
+ const ci=s.indexOf(':');
+ const head=ci>=0?s.slice(0,ci):s;
+ const tail=ci>=0?s.slice(ci+1):'';
+
+ // Parse settings part (optional if code starts with ':')
+ const cfg={
+  preset:'custom',
+  map:$('optMap').value,mode:$('optMode').value,cards:$('optCards').value,
+  portals:$('optPortals').value,deal:$('optDeal').value,blizz:$('optBlizz').value,
+  allies:$('optAllies').value,timer:$('optTimer').value,order:$('optOrder').value
+ };
+ if(head){
+  const tok=head.split('/').filter(Boolean);
+  if(CODE_PRESETS[tok[0]]){
+   Object.assign(cfg,CODE_PRESETS[tok[0]]);
+   if(tok[1]){
+    const t1=tok[1];
+    if(t1==='f'||t1==='fixed')cfg.order='fixed';
+    else if(t1==='r'||t1==='random')cfg.order='random';
+    else if(t1==='off'||t1==='noally')cfg.allies='off';
+    else{showCodeMsg('Unknown preset modifier "'+t1+'".',true);return false;}
+   }
+  }else{
+   const mapNorm=tok[0];
+   if(!MAP_META[mapNorm]){showCodeMsg('Unknown map "'+mapNorm+'".',true);return false;}
+   cfg.map=mapNorm;
+   const normCard=v=>({fix:'fixed',fixed:'fixed',prog:'prog',progressive:'prog',expo:'expo',exponential:'expo'}[v]);
+   const normPort=v=>({off:'off',0:'off',uns:'unstable',unstable:'unstable',stb:'stable',stable:'stable'}[v]);
+   const normDeal=v=>({auto:'auto',semi:'semi',draft:'draft',manual:'draft'}[v]);
+   const normBliz=v=>({'0':'0',off:'0','1':'on',on:'on'}[v]);
+   const normAlly=v=>({'1':'on',on:'on','0':'off',off:'off'}[v]);
+   const normOrd=v=>({r:'random',random:'random',f:'fixed',fixed:'fixed'}[v]);
+   if(tok[1]){if(!['dom','dom70','caps'].includes(tok[1])){showCodeMsg('Unknown mode "'+tok[1]+'".',true);return false;}cfg.mode=tok[1];}
+   if(tok[2]){const v=normCard(tok[2]);if(!v){showCodeMsg('Unknown cards "'+tok[2]+'".',true);return false;}cfg.cards=v;}
+   if(tok[3]){const v=normPort(tok[3]);if(!v){showCodeMsg('Unknown portals "'+tok[3]+'".',true);return false;}cfg.portals=v;}
+   if(tok[4]){const v=normDeal(tok[4]);if(!v){showCodeMsg('Unknown placement "'+tok[4]+'".',true);return false;}cfg.deal=v;}
+   if(tok[5]){const v=normBliz(tok[5]);if(!v){showCodeMsg('Unknown blizzards "'+tok[5]+'".',true);return false;}cfg.blizz=v;}
+   if(tok[6]){const v=normAlly(tok[6]);if(!v){showCodeMsg('Unknown alliances "'+tok[6]+'".',true);return false;}cfg.allies=v;}
+   if(tok[7]){if(!['60','90','off'].includes(tok[7])){showCodeMsg('Unknown timer "'+tok[7]+'".',true);return false;}cfg.timer=tok[7];}
+   if(tok[8]){const v=normOrd(tok[8]);if(!v){showCodeMsg('Unknown turn order "'+tok[8]+'".',true);return false;}cfg.order=v;}
+   // Auto-detect matching preset
+   if(cfg.map==='cl'&&cfg.mode==='dom'&&cfg.cards==='fixed'&&cfg.portals==='off'&&cfg.deal==='auto'&&cfg.blizz==='0'&&cfg.allies==='on'&&cfg.timer==='60')cfg.preset='wc26_classic';
+   else if(cfg.map==='mi'&&cfg.mode==='dom70'&&cfg.cards==='fixed'&&cfg.portals==='unstable'&&cfg.deal==='auto'&&cfg.blizz==='0'&&cfg.allies==='on'&&cfg.timer==='60')cfg.preset='wc26_s1_jv';
+  }
+ }
+
+ // Parse seat controllers
+ let parsedSeats=null;
+ if(tail){
+  const rawSeats=tail.split(',').filter(Boolean);
+  if(rawSeats.length<2||rawSeats.length>6){showCodeMsg('Setup code needs 2–6 players (got '+rawSeats.length+').',true);return false;}
+  parsedSeats=[];
+  for(const rs of rawSeats){
+   const k=SEAT_ALIAS[rs]||rs;
+   if(k!=='you'&&!BOT_META[k]){showCodeMsg('Unknown player/bot "'+rs+'".',true);return false;}
+   parsedSeats.push(k);
+  }
+ }
+
+ // Apply settings to UI controls
+ pickOpt('optPreset',cfg.preset);
+ pickOpt('optMap',cfg.map);
+ pickOpt('optMode',cfg.mode);
+ pickOpt('optCards',cfg.cards);
+ pickOpt('optPortals',cfg.portals);
+ pickOpt('optDeal',cfg.deal);
+ pickOpt('optBlizz',cfg.blizz);
+ pickOpt('optAllies',cfg.allies);
+ pickOpt('optTimer',cfg.timer);
+ pickOpt('optOrder',cfg.order);
+ if(parsedSeats){
+  pickOpt('optPlayers',parsedSeats.length);
+  for(let i=0;i<parsedSeats.length;i++)pickOpt('optSeat'+i,parsedSeats[i]);
+ }
+ syncSeatVisibility();
+ savePrefs();
+ const inp=$('setupCode');if(inp)inp.value=encodeSetupCode();
+ try{await ensureMap(cfg.map);setMap(cfg.map);}catch(e){console.error(e);}
+ if(phase==='setup')render();
+ const nNow=+$('optPlayers').value;
+ const whoTxt=SEATS.slice(0,nNow).map(k=>k==='you'?'You':botShort(k)).join(', ');
+ showCodeMsg('Loaded '+(MAP_NAMES[cfg.map]||cfg.map)+' ('+nNow+'p): '+whoTxt+' — ready to start!',false);
+ return true;
 }
 
 async function applyPreset(id){
@@ -970,21 +1101,32 @@ async function applyPreset(id){
  pickOpt('optMode',pr.mode);pickOpt('optCards',pr.cards);pickOpt('optPortals',pr.portals);
  pickOpt('optDeal',pr.deal);pickOpt('optBlizz',pr.blizz);pickOpt('optAllies',pr.alliances);
  pickOpt('optTimer',pr.timer);
- savePrefs();
+ savePrefs();syncSetupCode();showCodeMsg('');
  if(phase==='setup'){try{await ensureMap(pr.map);setMap(pr.map);render();}catch(e){console.error(e);}}
 }
 
-$('optPreset').onchange=()=>{const v=$('optPreset').value;if(v!=='custom')applyPreset(v);else savePrefs();};
+$('optPreset').onchange=()=>{const v=$('optPreset').value;if(v!=='custom')applyPreset(v);else{savePrefs();syncSetupCode();}};
 $('optMap').onchange=async()=>{
- $('optPreset').value='custom';const m=$('optMap').value;savePrefs();
+ $('optPreset').value='custom';const m=$('optMap').value;savePrefs();syncSetupCode();showCodeMsg('');
  if(phase==='setup'){try{await ensureMap(m);if($('optMap').value===m){setMap(m);render();}}catch(e){console.error(e);}}
 };
-$('optPlayers').onchange=()=>{$('optPreset').value='custom';syncSeatVisibility();savePrefs();if(phase==='setup')render();};
-for(const k of ['Order','Mode','Cards','Portals','Deal','Blizz','Allies','Timer'])$('opt'+k).onchange=()=>{$('optPreset').value='custom';savePrefs();};
-for(let i=0;i<6;i++)if($('optSeat'+i))$('optSeat'+i).onchange=()=>{syncSeatVisibility();savePrefs();if(phase==='setup')render();};
+$('optPlayers').onchange=()=>{$('optPreset').value='custom';syncSeatVisibility();savePrefs();syncSetupCode();showCodeMsg('');if(phase==='setup')render();};
+for(const k of ['Order','Mode','Cards','Portals','Deal','Blizz','Allies','Timer'])$('opt'+k).onchange=()=>{$('optPreset').value='custom';savePrefs();syncSetupCode();showCodeMsg('');};
+for(let i=0;i<6;i++)if($('optSeat'+i))$('optSeat'+i).onchange=()=>{syncSeatVisibility();savePrefs();syncSetupCode();showCodeMsg('');if(phase==='setup')render();};
 if($('btnYouBots'))$('btnYouBots').onclick=()=>setAllSeats('you');
 if($('btnAllBots'))$('btnAllBots').onclick=()=>setAllSeats('bots');
 if($('btnRandBots'))$('btnRandBots').onclick=()=>setAllSeats('random');
+if($('btnApplyCode'))$('btnApplyCode').onclick=()=>applySetupCode($('setupCode').value);
+if($('setupCode')){
+ $('setupCode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applySetupCode($('setupCode').value);}});
+ $('setupCode').addEventListener('paste',()=>{setTimeout(()=>applySetupCode($('setupCode').value),0);});
+}
+if($('btnCopyCode'))$('btnCopyCode').onclick=async()=>{
+ const code=encodeSetupCode();
+ if($('setupCode'))$('setupCode').value=code;
+ try{await navigator.clipboard.writeText(code);showCodeMsg('Copied: '+code,false);}
+ catch(e){if($('setupCode')){$('setupCode').focus();$('setupCode').select();}showCodeMsg('Selected code — press Ctrl/Cmd+C to copy.',false);}
+};
 
 function togglePanel(id,btnId,force){const p=$(id),open=force!==undefined?force:p.hidden;p.hidden=!open;if(btnId)$(btnId).setAttribute('aria-expanded',open);}
 $('menuBtn').onclick=()=>togglePanel('menu','menuBtn');
@@ -1236,8 +1378,13 @@ async function init(){
   for(let i=0;i<6;i++)pickOpt('optSeat'+i,defSeats[i]);
  }
  syncSeatVisibility();
-
- const m=$('optMap').value||'mi';
- await ensureMap(m);setMap(m);render();
+ const urlCode=new URLSearchParams(location.search).get('code');
+ if(urlCode){
+  await applySetupCode(urlCode);
+ }else{
+  syncSetupCode();
+  const m=$('optMap').value||'cl';
+  await ensureMap(m);setMap(m);render();
+ }
 }
 init().catch(e=>{console.error(e);const m=$('msg');if(m)m.textContent='Startup error: '+(e&&e.message||e);});
