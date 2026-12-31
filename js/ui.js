@@ -29,7 +29,7 @@ let deck=[],discard=[],hands=[],pickCards=[],hist=[],fortBase=null,baseT=null;
 let phase='setup',CUR=0,HUMAN=-1,ROUND=0,turnNo=0,free=null,pickerIdx=0,placeIdx=0,pool=0,sel=-1,tgt=-1,adjust=null,fortified=false,capTurn=false;
 let frames=null,fi=0,FRAME_P=0,timer=null,stepT=null,log=[],hl=null,winner=-1,winHow='elimination';
 let CAPS=false,CAPOF=[],capIdx=0,TARGET70=30,elimOrder=[],bounties=[],pendCap=null,fortMv=null;
-let REPLAY=[],RPT=null,RPPLAY=false,showNames=false,showBonus=false,cardsOpen=false;
+let REPLAY=[],RPT=null,RPPLAY=false,showNames=false,showBonus=false,cardsOpen=false,autoBlitz=true,plOpen=-1;
 
 // Capital & map SVG arrays
 const CAP_PTS='-13,10 -13,-15 -7.5,-15 -7.5,-10 -3,-10 -3,-15 3,-15 3,-10 7.5,-10 7.5,-15 13,-15 13,10';
@@ -70,7 +70,7 @@ function drawHl(h,D){
 }
 
 function buildSW(){
- KEYS.forEach((k,i)=>{const g=el('g',{'stroke-width':0.6,'stroke-linejoin':'round'});g.style.stroke='var(--line)';SH[k].forEach(p=>g.appendChild(el('polygon',{points:p})));svg.appendChild(g);shapes[i]=g;g.addEventListener('click',()=>tap(i));});
+ KEYS.forEach((k,i)=>{const g=el('g',{'stroke-width':0.6,'stroke-linejoin':'round'});g.style.stroke='var(--line)';SH[k].forEach(p=>g.appendChild(el('polygon',{points:p})));svg.appendChild(g);shapes[i]=g;});
  function line(p,dash){const[a,b]=p.split('-');const l=el('line',{x1:N[a][0],y1:N[a][1],x2:N[b][0],y2:N[b][1],'stroke-width':0.9});l.style.stroke='var(--line)';l.style.pointerEvents='none';if(dash)l.setAttribute('stroke-dasharray','4 3');svg.appendChild(l);edges.push([IDX[a],IDX[b],l]);}
  LAND.forEach(p=>line(p,false));SEA.forEach(p=>line(p,true));
  (WRAP.length?WRAP:[['M58 51 H0','Canada','Russia'],['M280 51 H380','Canada','Russia'],['M85 219 V258 H0','Andean','EAus'],['M352 243 H380','Andean','EAus']]).forEach(([d,a,b])=>{const p=el('path',{d,fill:'none','stroke-width':0.9,'stroke-dasharray':'4 3'});p.style.stroke='var(--line)';p.style.pointerEvents='none';svg.appendChild(p);edges.push([IDX[a],IDX[b],p]);});
@@ -87,13 +87,13 @@ function buildSW(){
  });
  KEYS.forEach((k,i)=>{const[,,ls,lx,ly,an]=N[k];const lab=el('text',{'text-anchor':an,'font-size':10,'stroke-width':3,'paint-order':'stroke','stroke-linejoin':'round'});lab.style.fill='var(--ink)';lab.style.stroke='var(--surface)';lab.style.pointerEvents='none';lab.style.fontFamily='var(--body)';ls.forEach((s,j)=>{const sp=el('tspan',{x:lx,y:ly+j*11,'dominant-baseline':'central'});sp.textContent=s;lab.appendChild(sp);});svg.appendChild(lab);labels[i]=lab;});
  addHead();
- KEYS.forEach((k,i)=>{const[x,y]=N[k];const h=el('circle',{cx:x,cy:y,r:14,fill:'transparent',tabindex:0,role:'button','aria-label':NAME(i)});h.style.cursor='pointer';h.addEventListener('click',()=>tap(i));h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap(i);}});svg.appendChild(h);});
+ KEYS.forEach((k,i)=>{const[x,y]=N[k];const h=el('circle',{cx:x,cy:y,r:14,fill:'transparent',tabindex:0,role:'button','aria-label':NAME(i)});h.style.cursor='pointer';h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap(i);}});svg.appendChild(h);});
 }
 
 function buildBig(M){
  const P=k=>N[k];
  for(const c in M.out)for(const p of M.out[c]){const o=el('polygon',{points:p,fill:'none','stroke-width':11,'stroke-linejoin':'round'});o.style.stroke='var(--ink)';o.style.pointerEvents='none';svg.appendChild(o);}
- M.keys.forEach((k,i)=>{const g=el('g',{'stroke-width':2.5,'stroke-linejoin':'round'});g.style.cursor='pointer';g.style.stroke='var(--ink)';const ps=Array.isArray(M.shapes[k].p)?M.shapes[k].p:[M.shapes[k].p];ps.forEach(p=>g.appendChild(el('polygon',{points:p})));svg.appendChild(g);shapes[i]=g;g.addEventListener('click',()=>tap(i));});
+ M.keys.forEach((k,i)=>{const g=el('g',{'stroke-width':2.5,'stroke-linejoin':'round'});g.style.cursor='pointer';g.style.stroke='var(--ink)';const ps=Array.isArray(M.shapes[k].p)?M.shapes[k].p:[M.shapes[k].p];ps.forEach(p=>g.appendChild(el('polygon',{points:p})));svg.appendChild(g);shapes[i]=g;});
  for(const p in M.lanes){const[a,b]=p.split('-').map(s=>M.pre+s);const pth=el('path',{d:M.lanes[p],fill:'none','stroke-width':4,'stroke-dasharray':'14 10','stroke-linecap':'round'});pth.style.stroke='var(--muted)';pth.style.pointerEvents='none';svg.appendChild(pth);edges.push([M.keys.indexOf(a),M.keys.indexOf(b),pth]);}
  portalLinkGroup=el('g',{});portalLinkGroup.style.pointerEvents='none';svg.appendChild(portalLinkGroup);
  addLine(7.8);
@@ -109,7 +109,7 @@ function buildBig(M){
  M.keys.forEach((k,i)=>{const[,,ls,lx,ly,an]=P(k);const lab=el('text',{'text-anchor':an,'font-size':20,'stroke-width':5,'paint-order':'stroke','stroke-linejoin':'round'});lab.style.fill='var(--ink)';lab.style.stroke='var(--surface)';lab.style.pointerEvents='none';lab.style.fontFamily='var(--body)';const sp=el('tspan',{x:lx,y:ly,'dominant-baseline':'central'});sp.textContent=ls[0];lab.appendChild(sp);svg.appendChild(lab);labels[i]=lab;});
  M.keys.forEach((k,i)=>{const[x,y]=P(k);flakes[i]=addFlake(x,y,20,3.5);});
  addHead();
- M.keys.forEach((k,i)=>{const[x,y]=P(k);const h=el('circle',{cx:x,cy:y,r:26,fill:'transparent',tabindex:0,role:'button','aria-label':M.name[k]});h.style.cursor='pointer';h.addEventListener('click',()=>tap(i));h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap(i);}});svg.appendChild(h);});
+ M.keys.forEach((k,i)=>{const[x,y]=P(k);const h=el('circle',{cx:x,cy:y,r:26,fill:'transparent',tabindex:0,role:'button','aria-label':M.name[k]});h.style.cursor='pointer';h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap(i);}});svg.appendChild(h);});
 }
 
 async function ensureMap(m){
@@ -121,8 +121,9 @@ async function ensureMap(m){
 function setMap(m){
  MAP=m;useSearch(m!=='sw');KEYS=m==='sw'?E.KEYS:BIG[m].keys;NT=KEYS.length;IDX={};KEYS.forEach((k,i)=>IDX[k]=i);
  svg.innerHTML='';capPoly.length=0;flakes.length=0;shapes.length=0;circ.length=0;ctext.length=0;labels.length=0;edges.length=0;portalRings.length=0;portalLinkGroup=null;
- if(m==='sw'){svg.setAttribute('viewBox','0 0 380 288');buildSW();KEYS.forEach((k,i)=>{flakes[i]=addFlake(N[k][0],N[k][1],7,1.3);});}
- else{svg.setAttribute('viewBox',BIG[m].vb);buildBig(BIG[m]);}
+ if(m==='sw'){setBase('0 0 380 288');buildSW();KEYS.forEach((k,i)=>{flakes[i]=addFlake(N[k][0],N[k][1],7,1.3);});}
+ else{setBase(BIG[m].vb);buildBig(BIG[m]);}
+ fitMap();
 }
 
 // ----- Helpers -----
@@ -518,6 +519,7 @@ function tap(i){
      const lim=adjust&&adjust.kind==='blitz'&&adjust.from===sel&&adjust.to===i?adjust.val:maxA;
      doAttack(sel,i,lim);
     }else{
+     if(autoBlitz&&sureWin(maxA,S.t[i],isCap(i))){doAttack(sel,i,maxA);return;}
      tgt=i;hl=[sel,i];
      adjust=maxA>=2?{kind:'blitz',from:sel,to:i,min:1,max:maxA,val:maxA}:null;
      render();
@@ -609,14 +611,101 @@ function tap(i){
  function resetPool(){sel=-1;adjust=null;let back=0;for(const i of ctx.live)if(S.o[i]===HUMAN){back+=S.t[i]-baseT[i];S.t[i]=baseT[i];}pool+=back;render();}
 
  // ----- Rendering -----
- function fitMap(){
-  const H=svg.parentNode.clientHeight,W=svg.parentNode.clientWidth,P=$('score');
-  let rw=0;
-  if(ctx&&phase!=='setup'&&P&&P.offsetWidth>0&&W-P.offsetWidth>=360)rw=P.offsetWidth+8;
-  svg.style.top='';svg.style.height='';
-  svg.style.width=rw?Math.max(240,W-rw-10)+'px':'';
+// The map has its own zoom and position, separate from the rest of the page. The drawing fills the whole stage, and the starting view
+// keeps the map clear of the player tiles and buttons. VIEW: pixels per map unit, and the map point at the stage's top left corner.
+let BASE=[0,0,380,288],VIEW={s:1,x:0,y:0,home:true,W:0,H:0},POLY=[];
+function setBase(vb){BASE=String(vb).trim().split(/[\s,]+/).map(Number);VIEW.home=true;POLY=[];}
+function homeView(W,H){
+ const [bx,by,bw,bh]=BASE,st=svg.parentNode,P=$('score'),T=$('menuBtn').parentNode,playing=ctx&&phase!=='setup';
+ let l=6,r=6,t=6,b=6,room=0;
+ if(playing&&st.classList.contains('strip')){t=P.offsetTop+P.offsetHeight+6;room=48;}
+ else if(playing){r=W-P.offsetLeft+6;l=T.getBoundingClientRect().right-st.getBoundingClientRect().left+8;}
+ const place=()=>{const fw=Math.max(80,W-l-r),fh=Math.max(80,H-t-b),k=Math.min(fw/bw,fh/bh),spare=fh-bh*k;
+  return{s:k,x:bx-(l+(fw-bw*k)/2)/k,y:by-(t+(room?Math.min(room,spare/2):spare/2))/k};};
+ let v=place();
+ // tall maps on small phones: if a territory would sit under the bottom left buttons, move the map clear of them
+ if(room&&KEYS.some(q=>N[q]&&(N[q][0]-v.x)*v.s<66&&(N[q][1]-v.y)*v.s>H-128)){l=62;v=place();}
+ return v;
+}
+function applyView(){
+ const V=VIEW;svg.setAttribute('viewBox',[V.x,V.y,V.W/V.s,V.H/V.s].map(v=>+v.toFixed(3)).join(' '));
+ $('fitBtn').hidden=V.home||!ctx||phase==='setup';
+}
+function fitMap(){
+ const st=svg.parentNode,W=st.clientWidth,H=st.clientHeight;if(!W||!H)return;
+ st.classList.toggle('strip',window.innerWidth<window.innerHeight);
+ if(VIEW.home||!VIEW.W)Object.assign(VIEW,homeView(W,H),{home:true});
+ else{VIEW.x+=(VIEW.W-W)/2/VIEW.s;VIEW.y+=(VIEW.H-H)/2/VIEW.s;}
+ VIEW.W=W;VIEW.H=H;applyView();
+}
+// zoom by f around a stage point, and move by dx, dy pixels
+function moveView(f,cx,cy,dx,dy){
+ const V=VIEW,h=homeView(V.W,V.H),ns=Math.max(h.s,Math.min(h.s*8,V.s*f)),mx=V.x+cx/V.s,my=V.y+cy/V.s;
+ V.s=ns;V.x=mx-(cx+dx)/ns;V.y=my-(cy+dy)/ns;V.home=false;
+ // never lose the map: some of it always stays in the middle part of the stage
+ const [bx,by,bw,bh]=BASE;
+ V.x=Math.max(bx-V.W*0.7/ns,Math.min(bx+bw-V.W*0.3/ns,V.x));V.y=Math.max(by-V.H*0.7/ns,Math.min(by+bh-V.H*0.3/ns,V.y));
+ applyView();
+}
+function resetView(){VIEW.home=true;fitMap();}
+
+// Which territory did a tap mean? The one under the finger, unless it can't be used right now and a usable one is close by.
+function usable(i){
+ if(!S||!liveSet.has(i))return false;
+ if(phase==='draft')return free&&free.has(i);
+ const mine=S.o[i]===HUMAN;
+ if(phase==='attack')return mine?S.t[i]>=2:sel>=0&&S.o[i]>=0&&ctx.adj[sel].includes(i);
+ if(phase==='fortify')return mine&&(sel<0?S.t[i]>=2:FFA.connectedN(S,sel,i,HUMAN,ctx));
+ return mine;
+}
+function shapeDist(i,x,y){// 0 inside, else the distance to the nearest edge, in map units
+ if(!POLY[i])POLY[i]=[...shapes[i].querySelectorAll('polygon')].map(p=>p.getAttribute('points').trim().split(/\s+/).map(q=>q.split(',').map(Number)));
+ let best=1e9;
+ for(const P of POLY[i]){let inside=false;
+  for(let a=0,b=P.length-1;a<P.length;b=a++){
+   const [x1,y1]=P[a],[x2,y2]=P[b];if((y1>y)!==(y2>y)&&x<(x2-x1)*(y-y1)/(y2-y1)+x1)inside=!inside;
+   const dx=x2-x1,dy=y2-y1,t=Math.max(0,Math.min(1,((x-x1)*dx+(y-y1)*dy)/(dx*dx+dy*dy||1)));best=Math.min(best,Math.hypot(x-x1-t*dx,y-y1-t*dy));
+  }if(inside)return 0;}
+ return best;
+}
+function pickTerr(cx,cy){
+ const R=svg.getBoundingClientRect(),k=VIEW.s,x=VIEW.x+(cx-R.left)/k,y=VIEW.y+(cy-R.top)/k;
+ let hit=null,near=null;
+ for(const i of ctx.live){
+  const c=N[KEYS[i]],bd=Math.hypot(c[0]-x,c[1]-y)*k,br=(MAP==='sw'?13:34)*k;
+  const d=bd<=br?0:Math.min(shapeDist(i,x,y)*k,bd-br),score=(bd<=br?-100:0)+d+bd*0.12;
+  if(d<=0&&(!hit||score<hit.score))hit={i,score};
+  if(d<=26&&usable(i)&&(!near||score<near.score))near={i,score,d};
  }
- window.addEventListener('resize',fitMap);
+ if(hit&&(usable(hit.i)||!near||near.d>14))return hit.i;
+ return near?near.i:-1;
+}
+{// one finger drags the map, two fingers pinch it, the mouse wheel zooms, and a still tap picks a territory
+ const pts=new Map();let moved=false,start=null;
+ const at=e=>{const R=svg.getBoundingClientRect();return[e.clientX-R.left,e.clientY-R.top];};
+ svg.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  if(!pts.size){moved=false;start=at(e);}
+  pts.set(e.pointerId,at(e));if(pts.size>1)moved=true;
+ });
+ const move=e=>{
+  const o=pts.get(e.pointerId);if(!o)return;const n=at(e);
+  if(pts.size===1){
+   if(!moved){if(Math.hypot(n[0]-start[0],n[1]-start[1])<(e.pointerType==='mouse'?5:10))return;moved=true;try{svg.setPointerCapture(e.pointerId);}catch(_){}}
+   moveView(1,0,0,n[0]-o[0],n[1]-o[1]);
+  }else{
+   const q=[...pts].find(([id])=>id!==e.pointerId)[1],d0=Math.hypot(o[0]-q[0],o[1]-q[1])||1,d1=Math.hypot(n[0]-q[0],n[1]-q[1])||1;
+   const m0=[(o[0]+q[0])/2,(o[1]+q[1])/2],m1=[(n[0]+q[0])/2,(n[1]+q[1])/2];moveView(d1/d0,m0[0],m0[1],m1[0]-m0[0],m1[1]-m0[1]);
+  }
+  pts.set(e.pointerId,n);
+ };
+ const up=e=>{if(!pts.delete(e.pointerId))return;if(!pts.size&&moved&&!VIEW.home){const h=homeView(VIEW.W,VIEW.H);if(VIEW.s<=h.s*1.04&&Math.hypot(VIEW.x-h.x,VIEW.y-h.y)*VIEW.s<30)resetView();}};
+ window.addEventListener('pointermove',move);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+ svg.addEventListener('wheel',e=>{e.preventDefault();const[x,y]=at(e);moveView(Math.exp(-Math.max(-120,Math.min(120,e.deltaY))*0.0025),x,y,0,0);},{passive:false});
+ svg.addEventListener('click',e=>{if(moved){moved=false;return;}if(!ctx||phase==='setup')return;const i=pickTerr(e.clientX,e.clientY);if(i>=0)tap(i);});
+ for(const ev of['gesturestart','gesturechange'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});// iPhone: no zooming of the whole page
+}
+window.addEventListener('resize',fitMap);
  const B_DOCK=document.querySelector('.dock');
  function btn(label,fn,cls,dis){const b=document.createElement('button');b.className='btn'+(cls?' '+cls:'');b.textContent=label;b.onclick=fn;if(dis)b.disabled=true;return b;}
  function tgtOK(){return phase==='attack'&&!paused&&ctx&&S&&HUMAN>=0&&isSeatHuman(HUMAN)&&sel>=0&&tgt>=0&&S.o[sel]===HUMAN&&S.t[sel]>=2&&S.o[tgt]>=0&&S.o[tgt]!==HUMAN&&ctx.adj[sel].includes(tgt);}
@@ -825,6 +914,8 @@ function render(){
   CB.classList.toggle('ready',!!FFA.bestSet(hands[vh],S,vh,CARDS,S.k));
  }else CB.hidden=true;
 
+ {const AB=$('autoBtn');AB.hidden=!(ctx&&anyHuman()&&!['setup','over','replay'].includes(phase));AB.setAttribute('aria-pressed',autoBlitz);}
+
  const LG=$('legend');
  if(showBonus){LG.hidden=false;const B=MAP==='sw'?SW_BONUS:BIG[MAP].bonus;LG.innerHTML=Object.keys(B).map(c=>'<span><i style="border-color:'+colOf(c)+'"></i>'+c+' +'+B[c]+'</span>').join('');}
  else LG.hidden=true;
@@ -854,22 +945,25 @@ function render(){
  const liveGame=!!ctx&&!['setup','over','replay'].includes(phase);
  $('inGame').hidden=!liveGame;$('postGame').hidden=phase!=='over'&&!RP;$('pauseBtn').hidden=!liveGame;$('tbar').hidden=!(liveGame&&turnMs);
 
- const A=$('adjust');
+ // a phone held sideways has no spare height, so the slider goes in the bottom bar instead of over the map
+ const A=$('adjust'),low=window.innerWidth>window.innerHeight&&window.innerHeight<=520,home=low?B_DOCK:svg.parentNode;
+ if(A.parentNode!==home){if(low)home.insertBefore(A,$('bar'));else home.appendChild(A);}
  if(adjust&&adjust.kind==='blitz'&&!tgtOK())adjust=null;
  if(adjust&&['attack','fortify','place','deploy','middeploy'].includes(phase)){
   A.hidden=false;const r=$('adjRange');r.min=adjust.min;r.max=adjust.max;
   const v=adjust.kind==='deploy'?S.t[adjust.to]-baseT[adjust.to]:(adjust.kind==='blitz'?adjust.val:S.t[adjust.to]-adjust.baseTo);
   r.value=v;
-  $('adjLabel').textContent=adjust.kind==='deploy'?(phase==='place'?'Troops placed on ':'Troops deployed on ')+NAME(adjust.to)+': '+v+' of '+adjust.max:(adjust.kind==='blitz'?'Blitz slider on '+NAME(adjust.to)+': risking '+v+' of '+adjust.max:(adjust.kind==='capture'?'Troops moved into ':'Troops moved to ')+NAME(adjust.to)+': '+v+' of '+adjust.max);
+  $('adjLabel').textContent=({deploy:phase==='place'?'Place on ':'Deploy on ',blitz:'Blitz ',capture:'Move into '}[adjust.kind]||'Move to ')+NAME(adjust.to)+': '+v+' of '+adjust.max;
+  if(low){$('msg').hidden=false;$('msg').textContent=$('adjLabel').textContent;}
  }else A.hidden=true;
 
- // 2-6 Player compact right-edge pill HUD (shown in turn order)
+ // Player tiles in turn order: a row along the top on an upright screen, a column down the right otherwise. Tap one for more.
  if(ctx&&phase!=='setup'){
   const act=phase==='draft'?ORDER[pickerIdx]:phase==='capital'?ORDER[capIdx]:['place','deploy','middeploy','attack','fortify'].includes(phase)?HUMAN:phase==='bot'?FRAME_P:(RP&&D?D.p:-1);
   const actPos=orderPos(act);
   const icoTr='<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="2.6" r="1.9"/><path d="M2.6 11c.2-2.7 1.5-4.3 3.4-4.3s3.2 1.6 3.4 4.3z"/></svg>';
   const icoTe='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1a3.4 3.4 0 0 0-3.4 3.4C2.6 7 6 11 6 11s3.4-4 3.4-6.6A3.4 3.4 0 0 0 6 1zm0 4.7a1.3 1.3 0 1 1 0-2.6 1.3 1.3 0 0 1 0 2.6z"/></svg>';
-  let html='';
+  let html='',pop=null;svg.parentNode.classList.toggle('strip',window.innerWidth<window.innerHeight);
   for(let idx=0;idx<NPL;idx++){
    const p=ORDER[idx],pi=PINFO(p),c=count(p,D),dead=!drafting&&c[0]===0;
    const cardsN=RP&&D&&D.h?D.h[p]:(hands[p]?hands[p].length:0);
@@ -879,31 +973,27 @@ function render(){
    const tagTxt=isYou?'YOU':botShort(SEATS[p]);
    const canAlly=ALLIES_ON&&vh>=0&&p!==vh&&!dead&&liveGame;
    const allied=canAlly&&FFA.isAllied(alliances,vh,p);
-   const allyHtml=canAlly?'<button class="allybtn'+(allied?' on':'')+'" data-ally="'+p+'" title="'+(allied?'Break alliance with '+pi.name:'Form alliance with '+pi.name)+'">'+(allied?'✓':'+Ally')+'</button>':'';
-   const fullTitle=(idx+1)+'. '+PNAME(p)+(dead?' — Out':(' — '+c[1]+' troops, '+c[0]+' territories, '+cardsN+' cards'+(drafting?'':', +'+incNow+'/turn')));
-   html+='<div class="pl '+pi.cls+(act===p&&!dead?' active':'')+(dead?' dead':'')+(isYou?' isyou':'')+'" title="'+esc(fullTitle)+'">';
-   if(dead){
-    html+='<span class="pdead">'+(rankIdx>=0?'Out #'+ (NPL-rankIdx):'Out')+'</span>'
-     +'<span class="pbadge">'+(idx+1)+'<span class="ptag">'+esc(tagTxt)+'</span></span>';
-   }else{
-    html+=allyHtml
-     +'<span class="pstats">'
-     +'<span class="prow" aria-label="'+c[1]+' troops">'+icoTr+'<span>'+c[1]+'</span></span>'
-     +'<span class="prow sub" aria-label="'+c[0]+' territories">'+icoTe+'<span>'+c[0]+'</span></span>'
-     +'</span>'
-     +(drafting?'':('<span class="pmeta"><span class="mc" aria-label="'+cardsN+' cards">'+cardsN+'</span><span class="pinc">+'+incNow+'</span></span>'))
-     +'<span class="pbadge">'+(idx+1)+'<span class="ptag">'+esc(tagTxt)+'</span></span>';
-   }
-   html+='</div>';
+   html+='<div class="pl '+pi.cls+(act===p&&!dead?' active':'')+(dead?' dead':'')+(isYou?' isyou':'')+'" data-p="'+p+'" role="button" aria-label="'+esc((idx+1)+'. '+PNAME(p)+(dead?', out':', '+c[1]+' troops, '+c[0]+' territories, '+cardsN+' cards, plus '+incNow+' a turn')+(allied?', allied':''))+'">'
+    +'<span class="phead"><b>'+(idx+1)+'</b><span>'+esc(tagTxt)+'</span>'+(allied?'<i>✓</i>':'')+'</span>'
+    +(dead?'<span class="pdead">'+(rankIdx>=0?'Out #'+(NPL-rankIdx):'Out')+'</span>'
+     :'<span class="pnum"><span class="ptr">'+icoTr+c[1]+'</span><span class="pte">'+icoTe+c[0]+'</span></span>'
+      +(drafting?'':'<span class="pnum sub"><span class="mc">'+cardsN+'</span><span>+'+incNow+'</span></span>'))
+    +'</div>';
+   if(plOpen===p)pop={p,idx,c,cardsN,incNow,dead,canAlly,allied};
   }
-  const SC=$('score');SC.innerHTML=html;
-  SC.querySelectorAll('[data-ally]').forEach(b=>b.onclick=e=>{
-   e.stopPropagation();const q=+b.dataset.ally;const on=!FFA.isAllied(alliances,vh,q);
-   FFA.setAllied(alliances,vh,q,on);
-   say(vh,on?PNAME(vh)+' formed an alliance with '+PNAME(q)+'.':PNAME(vh)+' ended alliance with '+PNAME(q)+'.');
-   render();
-  });
- }else $('score').innerHTML='';
+  $('score').innerHTML=html;
+  const PP=$('plPop');PP.hidden=!pop;
+  if(pop){
+   PP.className='plpop '+PINFO(pop.p).cls;
+   PP.innerHTML='<b>'+esc((pop.idx+1)+'. '+PNAME(pop.p))+'</b><span>'+(pop.dead?'Out of the game':pop.c[1]+' troops, '+pop.c[0]+' territories<br>'+pop.cardsN+(pop.cardsN===1?' card':' cards')+', +'+pop.incNow+' a turn')+'</span>'+(pop.canAlly?'<button class="btn" id="allyBtn">'+(pop.allied?'End alliance':'Ally')+'</button>':'');
+   const tile=$('score').children[pop.idx],st=svg.parentNode,strip=st.classList.contains('strip'),SC=$('score');
+   if(strip){PP.style.top=(SC.offsetTop+SC.offsetHeight+6)+'px';PP.style.left=Math.max(6,Math.min(st.clientWidth-PP.offsetWidth-6,SC.offsetLeft+tile.offsetLeft+tile.offsetWidth/2-PP.offsetWidth/2))+'px';}
+   else{PP.style.left=Math.max(6,SC.offsetLeft-PP.offsetWidth-8)+'px';PP.style.top=Math.max(6,Math.min(st.clientHeight-PP.offsetHeight-6,SC.offsetTop+tile.offsetTop))+'px';}
+   const ab=$('allyBtn');
+   if(ab)ab.onclick=()=>{const q=pop.p,on=!FFA.isAllied(alliances,vh,q);FFA.setAllied(alliances,vh,q,on);
+    say(vh,on?PNAME(vh)+' formed an alliance with '+PNAME(q)+'.':PNAME(vh)+' ended alliance with '+PNAME(q)+'.');plOpen=-1;render();};
+  }
+ }else{$('score').innerHTML='';$('plPop').hidden=true;plOpen=-1;}
 
  const rb=$('roundBox');if(rb){rb.hidden=!(ctx&&phase!=='setup');$('roundN').textContent=rNow+1;}
  showTags(D,rNow,ptNow);
@@ -929,7 +1019,7 @@ const PREF_KEY='sandboxPrefsFfa1';
 const PREF_SEL=['Preset','Map','Players','Order','Mode','Cards','Portals','Deal','Blizz','Allies','Timer','Seat0','Seat1','Seat2','Seat3','Seat4','Seat5'];
 let theme='auto';
 function loadPrefs(){try{const p=JSON.parse(localStorage.getItem(PREF_KEY)||'{}');return p&&typeof p==='object'?p:{};}catch(e){return{};}}
-function savePrefs(){try{const p={names:showNames,bonuses:showBonus,theme,speed:botSpeed};for(const k of PREF_SEL)if($('opt'+k))p[k]=$('opt'+k).value;localStorage.setItem(PREF_KEY,JSON.stringify(p));}catch(e){}}
+function savePrefs(){try{const p={autoBlitz,names:showNames,bonuses:showBonus,theme,speed:botSpeed};for(const k of PREF_SEL)if($('opt'+k))p[k]=$('opt'+k).value;localStorage.setItem(PREF_KEY,JSON.stringify(p));}catch(e){}}
 function pickOpt(id,v){const e=$(id);if(e&&v!=null&&[...e.options].some(o=>o.value===String(v)&&!o.disabled)){e.value=String(v);return true;}return false;}
 function setTheme(t){theme=t==='dark'||t==='light'?t:'auto';if(theme==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',theme);const T=$('tTheme');if(T)T.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===theme));}
 
@@ -1155,6 +1245,9 @@ $('restartBtn').onclick=()=>{togglePanel('menu','menuBtn',false);newGame();};
 if($('tTheme'))$('tTheme').onclick=e=>{const b=e.target.closest('button');if(b){setTheme(b.dataset.t);savePrefs();}};
 $('tNames').onclick=()=>{showNames=!showNames;$('tNames').setAttribute('aria-pressed',showNames);savePrefs();render();};
 $('tBonus').onclick=()=>{showBonus=!showBonus;$('tBonus').setAttribute('aria-pressed',showBonus);savePrefs();render();};
+$('autoBtn').onclick=()=>{autoBlitz=!autoBlitz;savePrefs();render();$('msg').hidden=false;$('msg').textContent=autoBlitz?'100% attacks blitz with one tap.':'100% attacks ask first, so you can roll or use the slider.';};
+$('fitBtn').onclick=resetView;
+$('score').addEventListener('click',e=>{const t=document.elementFromPoint(e.clientX,e.clientY),b=t&&t.closest('#score .pl');if(!b)return;const p=+b.dataset.p;plOpen=plOpen===p?-1:p;render();});
 $('cardsBtn').onclick=()=>{cardsOpen=!cardsOpen;render();};
 
 // Replay controls
@@ -1189,6 +1282,7 @@ document.addEventListener('pointerdown',e=>{
  if(!$('menu').hidden&&out('menu','menuBtn')){togglePanel('menu','menuBtn',false);shut=true;}
  if(!$('diaryPanel').hidden&&out('diaryPanel')){togglePanel('diaryPanel',null,false);shut=true;}
  if(!$('logPanel').hidden&&out('logPanel','logBtn')&&logCovers()){togglePanel('logPanel','logBtn',false);shut=true;}
+ if(plOpen>=0&&out('score','plPop')){plOpen=-1;$('plPop').hidden=true;}
  if(shut)mapMute=performance.now()+600;
  if(cardsOpen&&!(viewHuman()>=0&&hands[viewHuman()]&&hands[viewHuman()].length>=5)&&out('cards','cardsBtn')){cardsOpen=false;$('cards').hidden=true;$('cardsBtn').setAttribute('aria-pressed',false);}
 },true);
@@ -1370,7 +1464,7 @@ async function init(){
  const P=loadPrefs();
  setTheme(P.theme);
  if(SPEEDS.some(x=>x[0]===P.speed))botSpeed=P.speed;
- showNames=!!P.names;showBonus=!!P.bonuses;
+ showNames=!!P.names;showBonus=!!P.bonuses;autoBlitz=P.autoBlitz!==false;
  $('tNames').setAttribute('aria-pressed',showNames);$('tBonus').setAttribute('aria-pressed',showBonus);
 
  const hasPrefs=!!P.Map;
