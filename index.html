@@ -7,7 +7,7 @@
 <title>Risk AI Sandbox (FFA)</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500&family=Barlow+Condensed:wght@500;600;700&display=swap">
 <script>/* the saved theme, before anything is drawn */try{var t=(JSON.parse(localStorage.getItem("sandboxPrefsFfa1"))||{}).theme;if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
-<link rel="stylesheet" href="styles.css?v=ffa5">
+<link rel="stylesheet" href="styles.css?v=ffa6">
 <div class="app">
 <div class="tbar" id="tbar" hidden><div class="ribbon" id="ribbon" hidden></div></div>
 <div class="stage">
@@ -22,19 +22,19 @@
 <button class="btn" id="diaryBtn">Battle diary</button>
 </div>
 <section id="setup" class="setup"><h2>New FFA game</h2><div class="setgrid">
-<label for="optPreset" class="span2">Tournament preset<select id="optPreset"><option value="wc26_s1_jv" selected>WC S1 2026 — Jules Verne (6p 70% Fixed Unstable)</option><option value="wc26_classic">WC 2026 — Classic Fixed WD (6p)</option><option value="custom">Custom</option></select></label>
-<label for="optMap">Map<select id="optMap"><option value="cl">Classic</option><option value="mi" selected>Jules Verne</option><option value="sw">Simple World</option><option value="sm">Supermax Prison</option><option value="br">Brazil</option><option value="ca">Castle</option><option value="fr">France</option><option value="mr">Mini-Risk</option></select></label>
+<label for="optPreset" class="span2">Tournament preset<select id="optPreset"><option value="wc26_classic" selected>WC 2026 — Classic Fixed WD (6p, #8,035)</option><option value="wc26_s1_jv">WC S1 2026 — Jules Verne (6p 70% Fixed Unstable)</option><option value="custom">Custom</option></select></label>
+<label for="optMap">Map<select id="optMap"><option value="cl" selected>Classic</option><option value="mi">Jules Verne</option><option value="sw">Simple World</option><option value="sm">Supermax Prison</option><option value="br">Brazil</option><option value="ca">Castle</option><option value="fr">France</option><option value="mr">Mini-Risk</option></select></label>
 <label for="optPlayers">Players<select id="optPlayers"><option value="6" selected>6 players</option><option value="5">5 players</option><option value="4">4 players</option><option value="3">3 players</option><option value="2">2 players</option></select></label>
 <label for="optOrder">Turn order<select id="optOrder"><option value="random" selected>Random</option><option value="fixed">Fixed (Blue first)</option></select></label>
-<label for="optMode">Game mode<select id="optMode"><option value="dom70" selected>70% Domination</option><option value="dom">World Domination</option><option value="caps">Capital Conquest</option></select></label>
+<label for="optMode">Game mode<select id="optMode"><option value="dom" selected>World Domination</option><option value="dom70">70% Domination</option><option value="caps">Capital Conquest</option></select></label>
 <label for="optCards">Card bonus<select id="optCards"><option value="fixed" selected>Fixed</option><option value="prog">Progressive</option><option value="expo">Exponential</option></select></label>
-<label for="optPortals">Portals<select id="optPortals"><option value="unstable" selected>Unstable</option><option value="stable">Stable</option><option value="off">Off</option></select></label>
+<label for="optPortals">Portals<select id="optPortals"><option value="off" selected>Off</option><option value="unstable">Unstable</option><option value="stable">Stable</option></select></label>
 <label for="optDeal">Placement<select id="optDeal"><option value="auto" selected>Auto</option><option value="semi">Semi-auto</option><option value="draft">Manual</option></select></label>
 <label for="optBlizz">Blizzards<select id="optBlizz"><option value="0" selected>Off</option><option value="on">On</option></select></label>
 <label for="optAllies">Alliances<select id="optAllies"><option value="on" selected>On</option><option value="off">Off</option></select></label>
 <label for="optTimer">Turn timer<select id="optTimer"><option value="60" selected>60 seconds</option><option value="90">90 seconds</option><option value="off">Off</option></select></label>
 </div>
-<div class="seathead"><h3>Who’s playing</h3><button type="button" class="chip" id="btnYouBots">You + bots</button><button type="button" class="chip" id="btnAllBots">All bots (watch)</button></div>
+<div class="seathead"><h3>Who’s playing</h3><button type="button" class="chip" id="btnYouBots">You + bots</button><button type="button" class="chip" id="btnAllBots">All bots</button><button type="button" class="chip" id="btnRandBots">Random 6</button></div>
 <div class="seatgrid" id="seatGrid">
 <label for="optSeat0" class="p0" data-slot="0"><span><i style="background:var(--t0)"></i>Blue</span><select id="optSeat0"></select></label>
 <label for="optSeat1" class="p1" data-slot="1"><span><i style="background:var(--t1)"></i>Red</span><select id="optSeat1"></select></label>
@@ -57,7 +57,8 @@
 <div class="rpbtns" id="rpBtns"><button class="btn" id="rpPrevT" aria-label="Previous turn">« Turn</button><button class="btn" id="rpPrev" aria-label="Back one move">‹</button><button class="btn primary" id="rpPlay">Play</button><button class="btn" id="rpNext" aria-label="Forward one move">›</button><button class="btn" id="rpNextT" aria-label="Next turn">Turn »</button></div>
 </div><div class="bar" id="bar"></div></div>
 </div>
-<script src="js/claude-shim.js?v=ffa5"></script>
-<script src="js/engine.js?v=ffa5"></script>
-<script src="js/ffa.js?v=ffa5"></script>
-<script src="js/ui.js?v=ffa5"></script>
+<script src="js/claude-shim.js?v=ffa6"></script>
+<script src="js/engine.js?v=ffa6"></script>
+<script src="js/ffa.js?v=ffa6"></script>
+<script src="js/bots.js?v=ffa6"></script>
+<script src="js/ui.js?v=ffa6"></script>

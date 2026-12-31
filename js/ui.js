@@ -3,10 +3,10 @@ const $=id=>document.getElementById(id),svg=$('map'),NS='http://www.w3.org/2000/
 function el(t,a){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e;}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
-let MAP='mi',NPL=6,MODE='dom70',CARDS='fixed',PORTAL_MODE='unstable',DEAL='auto',ALLIES_ON=true,PRESET='wc26_s1_jv',ORDER_MODE='random';
-let SEATS=['you','basic','basic','basic','basic','basic']; // per-color controller: 'you' or bot key
+let MAP='cl',NPL=6,MODE='dom',CARDS='fixed',PORTAL_MODE='off',DEAL='auto',ALLIES_ON=true,PRESET='wc26_classic',ORDER_MODE='random';
+let SEATS=['you','dad','mars','reaper','mpmix','ultimate']; // per-color controller: 'you' or bot key
 let ORDER=[0,1,2,3,4,5]; // turn order permutation of 0..NPL-1
-let BOOT_DEF={preset:'wc26_s1_jv',map:'mi',players:6,mode:'dom70',cards:'fixed',portals:'unstable',deal:'auto',blizz:'0',timer:'60',alliances:'on',order:'random',seats:['you','basic','basic','basic','basic','basic']};
+let BOOT_DEF={preset:'wc26_classic',map:'cl',players:6,mode:'dom',cards:'fixed',portals:'off',deal:'auto',blizz:'0',timer:'60',alliances:'on',order:'random',seats:['you','dad','mars','reaper','mpmix','ultimate']};
 let MAP_LIST=[],MAP_META={},MAP_NAMES={},MAP_LOADED={},BOT_LIST=[],BOT_META={};
 const PAGE_V=(document.currentScript&&/\?v=\w+/.exec(document.currentScript.src)||[''])[0];
 
@@ -423,6 +423,7 @@ function beginTurn(p){
     m=pName+' attacks '+NAME(w)+' from '+NAME(f)+via+' ('+x+' vs '+y+bp+'): '+(won?'takes it with '+S.t[w]+' left.':'fails ('+NAME(w)+' holds '+S.t[w]+').');
    }else if(type==='elim')m=pName+' eliminates '+PNAME(x)+(y>0?' and takes '+y+' cards':'')+'!';
    else if(type==='fortify')m=pName+' fortifies '+x+' from '+NAME(f)+' to '+NAME(w)+(meta&&meta.portal?' via portal':'')+'.';
+   else if(type==='pass')m=pName+' holds position.';
    else m=pName+' moves.';
    frames.push({o:Int8Array.from(S.o),t:Int16Array.from(S.t),msg:m,hl:w>=0?[f,w]:null});
   };
@@ -915,13 +916,24 @@ function pickOpt(id,v){const e=$(id);if(e&&v!=null&&[...e.options].some(o=>o.val
 function setTheme(t){theme=t==='dark'||t==='light'?t:'auto';if(theme==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',theme);const T=$('tTheme');if(T)T.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===theme));}
 
 function fillSeatSelects(){
- const defBot=(BOT_LIST[0]&&BOT_LIST[0].key)||'basic';
+ const defSeats=BOOT_DEF.seats||['you','dad','mars','reaper','mpmix','ultimate'];
+ // Group bots by tier for clean scanning across all 20 bots
+ const groups=new Map();
+ for(const b of BOT_LIST){
+  const t=b.tier||'Bots';
+  if(!groups.has(t))groups.set(t,[]);
+  groups.get(t).push(b);
+ }
+ let optsHtml='<option value="you">You</option>';
+ for(const[tier,list]of groups){
+  optsHtml+='<optgroup label="'+esc(tier)+'">'+list.map(b=>'<option value="'+esc(b.key)+'">'+esc(b.name)+'</option>').join('')+'</optgroup>';
+ }
  for(let i=0;i<6;i++){
   const selEl=$('optSeat'+i);if(!selEl)continue;
   const cur=selEl.value;
-  selEl.innerHTML='<option value="you">You</option>'+BOT_LIST.map(b=>'<option value="'+esc(b.key)+'">'+esc(b.name)+'</option>').join('');
+  selEl.innerHTML=optsHtml;
   if([...selEl.options].some(o=>o.value===cur))selEl.value=cur;
-  else selEl.value=i===0?'you':defBot;
+  else selEl.value=defSeats[i]||'basic';
  }
 }
 function syncSeatVisibility(){
@@ -930,10 +942,24 @@ function syncSeatVisibility(){
  for(let i=0;i<6;i++)if($('optSeat'+i))SEATS[i]=$('optSeat'+i).value;
 }
 function setAllSeats(mode){
- const defBot=(BOT_LIST[0]&&BOT_LIST[0].key)||'basic';
- for(let i=0;i<6;i++){
-  const selEl=$('optSeat'+i);if(!selEl)continue;
-  selEl.value=(mode==='you'&&i===0)?'you':defBot;
+ const defSeats=BOOT_DEF.seats||['you','dad','mars','reaper','mpmix','ultimate'];
+ if(mode==='random'){
+  // Sample 6 distinct active bots (excluding passive Neutral unless user picks it manually)
+  const pool=shuffle(BOT_LIST.map(b=>b.key).filter(k=>k!=='neutral'));
+  for(let i=0;i<6;i++){const selEl=$('optSeat'+i);if(selEl)selEl.value=pool[i%pool.length]||'basic';}
+ }else if(mode==='bots'){
+  // Turn any human slots into top bots while preserving any bots already chosen in other slots
+  const fallbacks=['ultimate','dad','mars','reaper','mpmix','master'];
+  for(let i=0;i<6;i++){
+   const selEl=$('optSeat'+i);if(!selEl)continue;
+   if(selEl.value==='you')selEl.value=fallbacks.find(k=>k!==($('optSeat1')&&$('optSeat1').value))||'ultimate';
+  }
+ }else{
+  for(let i=0;i<6;i++){
+   const selEl=$('optSeat'+i);if(!selEl)continue;
+   if(i===0)selEl.value='you';
+   else if(selEl.value==='you')selEl.value=defSeats[i]||'basic';
+  }
  }
  syncSeatVisibility();savePrefs();if(phase==='setup')render();
 }
@@ -958,6 +984,7 @@ for(const k of ['Order','Mode','Cards','Portals','Deal','Blizz','Allies','Timer'
 for(let i=0;i<6;i++)if($('optSeat'+i))$('optSeat'+i).onchange=()=>{syncSeatVisibility();savePrefs();if(phase==='setup')render();};
 if($('btnYouBots'))$('btnYouBots').onclick=()=>setAllSeats('you');
 if($('btnAllBots'))$('btnAllBots').onclick=()=>setAllSeats('bots');
+if($('btnRandBots'))$('btnRandBots').onclick=()=>setAllSeats('random');
 
 function togglePanel(id,btnId,force){const p=$(id),open=force!==undefined?force:p.hidden;p.hidden=!open;if(btnId)$(btnId).setAttribute('aria-expanded',open);}
 $('menuBtn').onclick=()=>togglePanel('menu','menuBtn');
