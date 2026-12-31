@@ -741,9 +741,26 @@
     }
   }
 
+  // Pluggable per-seat bot registry so different FFA bots can play against each other
+  const BOTS = {};
+  function registerBot(key, impl) { BOTS[key] = impl; }
+  function getBot(key) { return BOTS[key] || BOTS.basic; }
+  registerBot('basic', {
+    key: 'basic',
+    name: 'Basic FFA Bot',
+    shortName: 'Basic',
+    draftPick: basicDraftPick,
+    placeTroops: basicPlaceTroops,
+    capPick: basicCapPick,
+    playTurn: basicBotTurn
+  });
+
   return {
     PLAYERS,
     PRESETS,
+    BOTS,
+    registerBot,
+    getBot,
     startTroops,
     turnOrderBonus,
     dom70Target,

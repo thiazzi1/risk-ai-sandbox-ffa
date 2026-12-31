@@ -1,26 +1,34 @@
-// ================= Risk AI Sandbox (FFA) — 2-6 Player UI & Game Loop =================
+// ================= Risk AI Sandbox (FFA) — 2-6 Player UI & Per-Seat Bot Loop =================
 const $=id=>document.getElementById(id),svg=$('map'),NS='http://www.w3.org/2000/svg';
 function el(t,a){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e;}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
-let MAP='mi',BOT='basic',NPL=6,HUMAN=0,HUMAN_OUT=false,MODE='dom70',CARDS='fixed',PORTAL_MODE='unstable',DEAL='auto',ALLIES_ON=true,PRESET='wc26_s1_jv';
-let BOOT_DEF={preset:'wc26_s1_jv',map:'mi',players:6,mode:'dom70',cards:'fixed',portals:'unstable',deal:'auto',blizz:'0',timer:'60',alliances:'on',seat:'random',bot:'basic'};
-let MAP_LIST=[],MAP_META={},MAP_NAMES={},MAP_LOADED={},BOT_LIST=[];
+let MAP='mi',NPL=6,MODE='dom70',CARDS='fixed',PORTAL_MODE='unstable',DEAL='auto',ALLIES_ON=true,PRESET='wc26_s1_jv',ORDER_MODE='random';
+let SEATS=['you','basic','basic','basic','basic','basic']; // per-color controller: 'you' or bot key
+let ORDER=[0,1,2,3,4,5]; // turn order permutation of 0..NPL-1
+let BOOT_DEF={preset:'wc26_s1_jv',map:'mi',players:6,mode:'dom70',cards:'fixed',portals:'unstable',deal:'auto',blizz:'0',timer:'60',alliances:'on',order:'random',seats:['you','basic','basic','basic','basic','basic']};
+let MAP_LIST=[],MAP_META={},MAP_NAMES={},MAP_LOADED={},BOT_LIST=[],BOT_META={};
 const PAGE_V=(document.currentScript&&/\?v=\w+/.exec(document.currentScript.src)||[''])[0];
 
 const START_N=()=>FFA.startTroops(NPL,(typeof BIG!=='undefined'&&BIG[MAP]&&BIG[MAP].start)||40,ctx?ctx.live.length:0);
 const NAME=i=>MAP==='sw'?E.TERR[KEYS[i]][0]:BIG[MAP].name[KEYS[i]];
 const PINFO=p=>FFA.PLAYERS[p]||FFA.PLAYERS[0];
-const PNAME=p=>p===HUMAN&&!HUMAN_OUT?'You ('+PINFO(p).name+')':(p===HUMAN?'You ('+PINFO(p).name+')':PINFO(p).name+' Bot');
-const PSHORT=p=>p===HUMAN?'You':PINFO(p).name;
-const watchingAll=()=>HUMAN<0||HUMAN_OUT;
+const botFor=p=>FFA.getBot(SEATS[p]);
+const botShort=k=>(BOT_META[k]&&BOT_META[k].shortName)||(FFA.BOTS[k]&&FFA.BOTS[k].shortName)||(BOT_META[k]&&BOT_META[k].name)||k;
+const isSeatHuman=p=>p>=0&&p<NPL&&SEATS[p]==='you';
+const anyHuman=()=>SEATS.slice(0,NPL).includes('you');
+const humanAliveSeats=()=>ctx?ORDER.filter(p=>isSeatHuman(p)&&FFA.isAlive(S,p,ctx)):[];
+const watchingAll=()=>!anyHuman()||(ctx&&humanAliveSeats().length===0);
+const PNAME=p=>isSeatHuman(p)?'You ('+PINFO(p).name+')':PINFO(p).name+' · '+botShort(SEATS[p]);
+const PSHORT=p=>isSeatHuman(p)?'You ('+PINFO(p).name+')':PINFO(p).name+' ('+botShort(SEATS[p])+')';
+const orderPos=p=>{const k=ORDER.indexOf(p);return k>=0?k:p;};
 
 // Game state
 let ctx=null,S=null,portals=null,alliances=null,liveSet=new Set();
 let deck=[],discard=[],hands=[],pickCards=[],hist=[],fortBase=null,baseT=null;
-let phase='setup',CUR=0,ROUND=0,turnNo=0,free=null,picker=0,pool=0,sel=-1,tgt=-1,adjust=null,fortified=false,capTurn=false;
+let phase='setup',CUR=0,HUMAN=-1,ROUND=0,turnNo=0,free=null,pickerIdx=0,placeIdx=0,pool=0,sel=-1,tgt=-1,adjust=null,fortified=false,capTurn=false;
 let frames=null,fi=0,FRAME_P=0,timer=null,stepT=null,log=[],hl=null,winner=-1,winHow='elimination';
-let CAPS=false,CAPOF=[],capPicker=0,TARGET70=30,elimOrder=[],bounties=[],pendCap=null,fortMv=null;
+let CAPS=false,CAPOF=[],capIdx=0,TARGET70=30,elimOrder=[],bounties=[],pendCap=null,fortMv=null;
 let REPLAY=[],RPT=null,RPPLAY=false,showNames=false,showBonus=false,cardsOpen=false;
 
 // Capital & map SVG arrays
@@ -126,7 +134,7 @@ function drawCard(p){
  if(!deck.length){deck=shuffle(discard);discard=[];}
  if(!deck.length)return;
  const c=deck.pop();hands[p].push(c);S.c[p]=hands[p].length;
- say(p,p===HUMAN?'You earn a card: '+cardName(c)+'.':PNAME(p)+' earns a card ('+hands[p].length+' held).');
+ say(p,isSeatHuman(p)?PNAME(p)+' earns a card: '+cardName(c)+'.':PNAME(p)+' earns a card ('+hands[p].length+' held).');
 }
 function doTrade(p,idx){
  const cs=idx.map(i=>hands[p][i]);const spot=FFA.bonusSpot(cs,S,p);
@@ -141,9 +149,7 @@ function onEliminate(killer,victim){
  bounties[killer]=(bounties[killer]||0)+1;
  const stolen=hands[victim].length;
  if(stolen>0){hands[killer].push(...hands[victim]);hands[victim]=[];S.c[killer]=hands[killer].length;S.c[victim]=0;}
- // Clear alliances involving eliminated player
  if(alliances)for(let q=0;q<NPL;q++)FFA.setAllied(alliances,victim,q,false);
- if(victim===HUMAN){HUMAN_OUT=true;}
  return stolen;
 }
 
@@ -153,7 +159,7 @@ function tallyLost(a,b){for(let p=0;p<NPL;p++)S.lost[p]+=Math.max(0,a[p]-b[p]);}
 function tallyFrame(k){if(k<1||!frames[k])return;tallyLost(sideTots(frames[k-1].o,frames[k-1].t),sideTots(frames[k].o,frames[k].t));}
 function lossText(){
  if(!S||!S.lost)return'';
- return Array.from({length:NPL},(_,p)=>PSHORT(p)+' lost '+S.lost[p]).join(' · ');
+ return ORDER.map(p=>PSHORT(p)+' lost '+S.lost[p]).join(' · ');
 }
 function currentPortalSnap(){return portals?{mode:portals.mode,nodes:portals.nodes.slice(),open:portals.open}:null;}
 function say(who,text){
@@ -168,26 +174,33 @@ function snap(label){
  hist.push({
   label,
   S:{o:Int8Array.from(S.o),t:Int16Array.from(S.t),c:Int8Array.from(S.c),k:S.k,cap:S.cap,mv:S.mv,lost:S.lost.slice()},
-  pool,phase,sel,adjust:adjust?Object.assign({},adjust):null,fortified,capTurn,
+  pool,phase,sel,adjust:adjust?Object.assign({},adjust):null,fortified,capTurn,HUMAN,
   hands:hands.map(h=>h.slice()),deck:deck.slice(),discard:discard.slice(),
   baseT:baseT?Int16Array.from(baseT):null,pickCards:pickCards.slice(),
   fortBase:fortBase?Int16Array.from(fortBase):null,free:free?new Set(free):null,
-  picker,elimOrder:elimOrder.slice(),bounties:bounties.slice(),dz:{pc:pendCap,fm:fortMv}
+  pickerIdx,elimOrder:elimOrder.slice(),bounties:bounties.slice(),dz:{pc:pendCap,fm:fortMv}
  });
 }
 function undo(){
  const h=hist.pop();if(!h)return;
- S=h.S;pool=h.pool;phase=h.phase;sel=h.sel;adjust=h.adjust;fortified=h.fortified;capTurn=h.capTurn;
+ S=h.S;pool=h.pool;phase=h.phase;sel=h.sel;adjust=h.adjust;fortified=h.fortified;capTurn=h.capTurn;HUMAN=h.HUMAN;
  hands=h.hands;deck=h.deck;discard=h.discard;baseT=h.baseT;pickCards=h.pickCards;
- fortBase=h.fortBase;free=h.free;picker=h.picker;elimOrder=h.elimOrder;bounties=h.bounties;
+ fortBase=h.fortBase;free=h.free;pickerIdx=h.pickerIdx;elimOrder=h.elimOrder;bounties=h.bounties;
  if(h.dz){pendCap=h.dz.pc;fortMv=h.dz.fm;}
- hl=null;say(HUMAN,'You undo '+h.label+'.');render();
+ hl=null;say(HUMAN,PNAME(HUMAN)+' undoes '+h.label+'.');render();
 }
 
 function ffaOpts(){
  return{nPlayers:NPL,mode:MODE,cards:CARDS,target70:TARGET70,capSet:CAPSET,roundIdx:ROUND,portals,hands,alliances,alliancesOn:ALLIES_ON,rng:Math.random};
 }
 function checkWinNow(){return FFA.checkWinner(S,NPL,ctx,ffaOpts());}
+
+// Primary human seat for single-human UI features (cards button while bots move, alliances, diary)
+function viewHuman(){
+ if(HUMAN>=0&&isSeatHuman(HUMAN)&&(!ctx||FFA.isAlive(S,HUMAN,ctx)))return HUMAN;
+ const al=humanAliveSeats();
+ return al.length===1?al[0]:-1;
+}
 
 // ----- Replay -----
 let botSpeed='1x';const SPEEDS=[['1x','1×'],['2x','2×'],['fast','Fast']];
@@ -243,17 +256,18 @@ async function newGame(){
 
  PRESET=$('optPreset').value;
  NPL=+$('optPlayers').value;
+ ORDER_MODE=$('optOrder').value;
  MODE=$('optMode').value;
  CARDS=$('optCards').value;
  PORTAL_MODE=$('optPortals').value;
  DEAL=$('optDeal').value;
  ALLIES_ON=$('optAllies').value==='on';
- BOT=$('optBot').value;
  turnMs=$('optTimer').value==='off'?0:(+$('optTimer').value)*1000;
 
- const seatVal=$('optSeat').value;
- HUMAN=seatVal==='none'?-1:seatVal==='random'?((Math.random()*NPL)|0):Math.min(NPL-1,+seatVal);
- HUMAN_OUT=false;
+ SEATS=[];
+ for(let i=0;i<6;i++)SEATS.push($('optSeat'+i)?$('optSeat'+i).value:(i===0?'you':'basic'));
+ ORDER=Array.from({length:NPL},(_,i)=>i);
+ if(ORDER_MODE==='random')shuffle(ORDER);
 
  const PP=getBlizzPairs(MAP);
  const pair=$('optBlizz').value==='on'&&PP.length&&PP[0].length?PP[(Math.random()*PP.length)|0]:[];
@@ -267,7 +281,7 @@ async function newGame(){
  alliances=FFA.makeAlliances(NPL);
  CAPS=MODE==='caps';CAPSET=null;CAPOF=new Array(NPL).fill(-1);
  elimOrder=[];bounties=new Array(NPL).fill(0);
- hist=[];log=[];turnNo=0;ROUND=0;CUR=0;sel=-1;tgt=-1;adjust=null;winner=-1;winHow='elimination';hl=null;pendCap=null;fortMv=null;
+ hist=[];log=[];turnNo=0;ROUND=0;CUR=ORDER[0];HUMAN=-1;sel=-1;tgt=-1;adjust=null;winner=-1;winHow='elimination';hl=null;pendCap=null;fortMv=null;
 
  portals=FFA.initPortals(ctx,PORTAL_MODE,Math.random,null);
 
@@ -275,8 +289,7 @@ async function newGame(){
  const cardNameStr=CARDS==='fixed'?'Fixed':CARDS==='expo'?'Exponential':'Progressive';
  const portalStr=PORTAL_MODE==='off'?'Portals Off':(PORTAL_MODE==='unstable'?'Unstable Portals':'Stable Portals')+' ('+portals.nodes.map(i=>NAME(i)).join(', ')+')';
  say(-1,NPL+'-player FFA on '+(MAP_NAMES[MAP]||MAP)+' · '+modeName+' · '+cardNameStr+' cards · '+portalStr+(pair.length?' · Blizzards: '+pair.map(k=>NAME(KEYS.indexOf(k))).join(', '):'')+(ALLIES_ON?' · Alliances On':'')+'.');
- if(HUMAN>=0)say(-1,'You are seat #'+(HUMAN+1)+' ('+PINFO(HUMAN).name+'). Starting troops: '+START_N()+' each.');
- else say(-1,'Watch mode: all '+NPL+' seats played by Basic FFA Bot. Starting troops: '+START_N()+' each.');
+ say(-1,'Turn order: '+ORDER.map((p,idx)=>(idx+1)+'. '+PNAME(p)).join(', ')+'. Starting troops: '+START_N()+' each.');
 
  startDiary(pair);
 
@@ -290,81 +303,78 @@ async function newGame(){
   free.clear();
   startPlace();
  }else{
-  phase='draft';picker=0;draftStep();
+  phase='draft';pickerIdx=0;draftStep();
  }
 }
 
 function draftStep(){
  if(!free.size){startPlace();return;}
  if(paused){timer=setTimeout(draftStep,300);return;}
- if(picker===HUMAN){startTurnTimer(HUMAN);render();return;}
- const p=picker,i=FFA.basicDraftPick(S,p,ctx,free,Math.random);
+ const p=ORDER[pickerIdx];
+ if(isSeatHuman(p)){HUMAN=p;startTurnTimer(p);render();return;}
+ const bot=botFor(p),i=bot.draftPick(S,p,ctx,free,Math.random);
  S.o[i]=p;S.t[i]=1;free.delete(i);
  say(p,PNAME(p)+' picks '+NAME(i)+'.');
- picker=(p+1)%NPL;render();
- timer=setTimeout(draftStep,paceMs(free.size?280:500));
+ pickerIdx=(pickerIdx+1)%NPL;render();
+ timer=setTimeout(draftStep,paceMs(free.size?260:450));
 }
 
 function startPlace(){
  for(const i of ctx.live)if(S.t[i]<1)S.t[i]=1;
- if(HUMAN<0){
-  for(let p=0;p<NPL;p++){
-   const rem=Math.max(0,START_N()-count(p)[0]);
-   if(rem>0)FFA.basicPlaceTroops(S,p,ctx,rem,Math.random);
+ placeIdx=0;placeStep();
+}
+
+function placeStep(){
+ while(placeIdx<NPL){
+  const p=ORDER[placeIdx];
+  const rem=Math.max(0,START_N()-count(p)[0]);
+  if(rem<=0){placeIdx++;continue;}
+  if(isSeatHuman(p)){
+   HUMAN=p;baseT=Int16Array.from(S.t);pool=rem;phase='place';startTurnTimer(p);render();return;
   }
-  say(-1,'All bots placed their starting troops.');
-  afterPlace();return;
+  const o=botFor(p).placeTroops(S,p,ctx,rem,Math.random);
+  say(p,PNAME(p)+' placed '+o.map(([i,m])=>m+' on '+NAME(i)).join(' and ')+'.');
+  placeIdx++;
  }
- baseT=Int16Array.from(S.t);
- pool=Math.max(0,START_N()-count(HUMAN)[0]);
- phase='place';
- if(pool===0){confirmPlace();return;}
- startTurnTimer(HUMAN);render();
+ afterPlace();
 }
 
 function confirmPlace(){
  stopTurnTimer();hist=[];
  if(HUMAN>=0){
-  const pl=ctx.live.filter(i=>S.o[i]===HUMAN&&S.t[i]>1).sort((a,b)=>S.t[b]-S.t[a]);
-  if(pl.length)say(HUMAN,'You place '+pl.map(i=>(S.t[i]-1)+' on '+NAME(i)).join(', ')+'.');
+  const pl=ctx.live.filter(i=>S.o[i]===HUMAN&&S.t[i]>baseT[i]).sort((a,b)=>(S.t[b]-baseT[b])-(S.t[a]-baseT[a]));
+  if(pl.length)say(HUMAN,PNAME(HUMAN)+' places '+pl.map(i=>(S.t[i]-baseT[i])+' on '+NAME(i)).join(', ')+'.');
  }
- for(let p=0;p<NPL;p++){
-  if(p===HUMAN)continue;
-  const rem=Math.max(0,START_N()-count(p)[0]);
-  if(rem>0){
-   const o=FFA.basicPlaceTroops(S,p,ctx,rem,Math.random);
-   say(p,PNAME(p)+' placed '+o.map(([i,m])=>m+' on '+NAME(i)).join(' and ')+'.');
-  }
- }
- afterPlace();
+ placeIdx++;placeStep();
 }
 
 function afterPlace(){
- if(!CAPS){beginTurn(0);return;}
- capPicker=0;hl=null;sel=-1;adjust=null;capStep();
+ if(!CAPS){beginTurn(ORDER[0]);return;}
+ capIdx=0;hl=null;sel=-1;adjust=null;capStep();
 }
 
 function capStep(){
  if(CAPOF.every(x=>x>=0)){
   CAPSET=new Set(CAPOF);
   say(-1,'Capitals placed. Each capital gives +2 troops/turn and defends with up to 3 dice. Holding all capitals from Round 4 wins.');
-  beginTurn(0);return;
+  beginTurn(ORDER[0]);return;
  }
- const p=capPicker;phase='capital';
- if(p===HUMAN&&!HUMAN_OUT){startTurnTimer(HUMAN);render();return;}
+ const p=ORDER[capIdx];phase='capital';
+ if(isSeatHuman(p)){HUMAN=p;startTurnTimer(p);render();return;}
  if(paused){timer=setTimeout(capStep,300);return;}
- const c=FFA.basicCapPick(S,p,ctx);
+ const c=botFor(p).capPick(S,p,ctx);
  CAPOF[p]=c;say(p,PNAME(p)+' makes '+NAME(c)+' its capital.');
- capPicker=(p+1)%NPL;render();
- timer=setTimeout(capStep,paceMs(450));
+ capIdx=(capIdx+1)%NPL;render();
+ timer=setTimeout(capStep,paceMs(420));
 }
 
 function nextAlivePlayer(afterP){
- let p=afterP,wrapped=false;
+ let idx=orderPos(afterP),wrapped=false;
  for(let step=0;step<NPL;step++){
-  const nxt=(p+1)%NPL;
-  if(nxt<=p)wrapped=true;
-  p=nxt;
+  const nxt=(idx+1)%NPL;
+  if(nxt<=idx)wrapped=true;
+  idx=nxt;
+  const p=ORDER[idx];
   if(FFA.isAlive(S,p,ctx))return{p,wrapped};
  }
  return{p:-1,wrapped:false};
@@ -387,19 +397,19 @@ function advanceTurn(prevP){
 
 function beginTurn(p){
  CUR=p;sel=-1;tgt=-1;adjust=null;fortified=false;hl=null;pendCap=null;fortMv=null;
- const extra=ROUND===0?FFA.turnOrderBonus(NPL,p):0;
+ const extra=ROUND===0?FFA.turnOrderBonus(NPL,orderPos(p)):0;
  log.push({turn:'Round '+(ROUND+1)+' · Turn '+(turnNo+1)+' · '+PNAME(p)});
 
- if(p===HUMAN&&!HUMAN_OUT){
-  hist=[];fortBase=null;capTurn=false;S.mv=HUMAN;S.cap=0;
-  pool=FFA.incomeN(S,HUMAN,ctx,CAPSET)+extra;
+ if(isSeatHuman(p)){
+  HUMAN=p;hist=[];fortBase=null;capTurn=false;S.mv=p;S.cap=0;
+  pool=FFA.incomeN(S,p,ctx,CAPSET)+extra;
   baseT=Int16Array.from(S.t);
-  pickCards=FFA.bestSet(hands[HUMAN],S,HUMAN,CARDS,S.k)||[];
-  phase='deploy';saveGame();startTurnTimer(HUMAN);render();
+  pickCards=FFA.bestSet(hands[p],S,p,CARDS,S.k)||[];
+  phase='deploy';saveGame();startTurnTimer(p);render();
   return;
  }
 
- // Bot turn
+ // Bot turn (dispatched to the bot configured for seat p)
  FRAME_P=p;phase='bot';frames=[];fi=-1;saveGame();startTurnTimer(p);render();
  timer=setTimeout(()=>{
   const pName=PNAME(p);
@@ -417,15 +427,9 @@ function beginTurn(p){
    frames.push({o:Int8Array.from(S.o),t:Int16Array.from(S.t),msg:m,hl:w>=0?[f,w]:null});
   };
   S.mv=p;S.cap=0;
-  const opts=Object.assign(ffaOpts(),{extra});
-  FFA.basicBotTurn(S,p,ctx,opts,{
-   bbBattle,
-   attack,
-   doTrade,
-   onEliminate,
-   checkWin:checkWinNow,
-   isCap,
-   rec
+  const opts=Object.assign(ffaOpts(),{extra,botKey:SEATS[p]});
+  botFor(p).playTurn(S,p,ctx,opts,{
+   bbBattle,attack,doTrade,onEliminate,checkWin:checkWinNow,isCap,rec
   });
   stepFrame();
  },25);
@@ -455,7 +459,7 @@ function endTurn(){
  stopTurnTimer();settleCapture();
  if(phase==='fortify'&&fortMv&&fortBase){
   const mv=S.t[fortMv.to]-fortBase[fortMv.to];
-  if(mv>0)say(HUMAN,'You fortify '+mv+' from '+NAME(fortMv.from)+' to '+NAME(fortMv.to)+(FFA.isPortalLink(ctx,portals,fortMv.from,fortMv.to)?' via portal':'')+'.');
+  if(mv>0)say(HUMAN,PNAME(HUMAN)+' fortifies '+mv+' from '+NAME(fortMv.from)+' to '+NAME(fortMv.to)+(FFA.isPortalLink(ctx,portals,fortMv.from,fortMv.to)?' via portal':'')+'.');
  }
  const win=checkWinNow();
  if(win){finish(win.winner,win.how);return;}
@@ -466,7 +470,7 @@ function endTurn(){
 
 function finish(w,how){
  how=how||'elimination';winHow=how;stopTurnTimer();clearTimeout(timer);frames=null;hl=null;
- if(w===HUMAN&&!HUMAN_OUT)settleCapture();
+ if(HUMAN>=0&&w===HUMAN)settleCapture();
  winner=w;phase='over';sel=-1;tgt=-1;adjust=null;
  const howTxt=how==='dom70'?' by reaching 70% domination ('+count(w)[0]+'/'+TARGET70+' territories)':how==='capitals'?' by holding all capitals':' as the last player standing';
  say(-1,PNAME(w)+' wins'+howTxt+' on Round '+(ROUND+1)+'!');
@@ -477,26 +481,26 @@ function finish(w,how){
 // ----- Human actions -----
 function logDeploy(){
  const d=ctx.live.filter(i=>S.o[i]===HUMAN&&S.t[i]>baseT[i]).sort((a,b)=>(S.t[b]-baseT[b])-(S.t[a]-baseT[a]));
- if(d.length)say(HUMAN,'You deploy '+d.map(i=>(S.t[i]-baseT[i])+' on '+NAME(i)).join(', ')+'.');
+ if(d.length)say(HUMAN,PNAME(HUMAN)+' deploys '+d.map(i=>(S.t[i]-baseT[i])+' on '+NAME(i)).join(', ')+'.');
 }
 function settleCapture(){
  if(!pendCap)return;const{f,t,a}=pendCap;pendCap=null;
  if(S.o[t]!==HUMAN||S.o[f]!==HUMAN)return;
  const m=S.t[t],left=S.t[f];
  if(m+left-1!==a)return;
- if(m!==a)say(HUMAN,'You move '+m+' of '+a+' into '+NAME(t)+', leaving '+left+' on '+NAME(f)+'.');
+ if(m!==a)say(HUMAN,PNAME(HUMAN)+' moves '+m+' of '+a+' into '+NAME(t)+', leaving '+left+' on '+NAME(f)+'.');
 }
 
 function tap(i){
- if(!ctx||!liveSet.has(i)||paused||HUMAN<0||HUMAN_OUT)return;
+ if(!ctx||!liveSet.has(i)||paused||HUMAN<0||!isSeatHuman(HUMAN))return;
  if(phase==='capital'){
-  if(capPicker===HUMAN&&S.o[i]===HUMAN&&CAPOF[HUMAN]<0){
-   CAPOF[HUMAN]=i;say(HUMAN,'You make '+NAME(i)+' your capital.');capPicker=(HUMAN+1)%NPL;capStep();
+  if(ORDER[capIdx]===HUMAN&&S.o[i]===HUMAN&&CAPOF[HUMAN]<0){
+   CAPOF[HUMAN]=i;say(HUMAN,PNAME(HUMAN)+' makes '+NAME(i)+' its capital.');capIdx=(capIdx+1)%NPL;capStep();
   }return;
  }
  if(phase==='draft'){
-  if(picker===HUMAN&&free.has(i)){
-   snap('your pick of '+NAME(i));S.o[i]=HUMAN;S.t[i]=1;free.delete(i);say(HUMAN,'You pick '+NAME(i)+'.');picker=(HUMAN+1)%NPL;draftStep();
+  if(ORDER[pickerIdx]===HUMAN&&free.has(i)){
+   snap('your pick of '+NAME(i));S.o[i]=HUMAN;S.t[i]=1;free.delete(i);say(HUMAN,PNAME(HUMAN)+' picks '+NAME(i)+'.');pickerIdx=(pickerIdx+1)%NPL;draftStep();
   }return;
  }
  if(phase==='place'||phase==='deploy'||phase==='middeploy'){
@@ -528,7 +532,6 @@ function handleHumanCapture(f,t,ad){
  capTurn=true;const a=S.t[t];
  const win=checkWinNow();if(win){finish(win.winner,win.how);return;}
  if(hands[HUMAN].length>=5){
-  // Forced mid-turn card trade
   settleCapture();adjust=null;tgt=-1;sel=-1;hl=null;
   baseT=Int16Array.from(S.t);pool=0;pickCards=FFA.bestSet(hands[HUMAN],S,HUMAN,CARDS,S.k)||[];
   cardsOpen=true;phase='middeploy';render();return;
@@ -546,14 +549,14 @@ function doAttack(f,t){
  const b0=sideTots(S.o,S.t),won=attack(S,f,t,Math.random);
  tallyLost(b0,sideTots(S.o,S.t));hl=[f,t];adjust=null;
  if(won){
-  say(HUMAN,'You attack '+NAME(t)+' from '+NAME(f)+via+' ('+a0+' vs '+d0+bp+'): you take it with '+S.t[t]+' left.');
+  say(HUMAN,PNAME(HUMAN)+' attacks '+NAME(t)+' from '+NAME(f)+via+' ('+a0+' vs '+d0+bp+'): takes it with '+S.t[t]+' left.');
   if(prevOwner>=0&&!FFA.isAlive(S,prevOwner,ctx)){
    const stolen=onEliminate(HUMAN,prevOwner);
-   say(HUMAN,'You eliminate '+PNAME(prevOwner)+(stolen>0?' and take '+stolen+' cards':'')+'!');
+   say(HUMAN,PNAME(HUMAN)+' eliminates '+PNAME(prevOwner)+(stolen>0?' and takes '+stolen+' cards':'')+'!');
   }
   handleHumanCapture(f,t,3);
  }else{
-  say(HUMAN,'You attack '+NAME(t)+' from '+NAME(f)+via+' ('+a0+' vs '+d0+bp+'): attack fails ('+NAME(t)+' holds '+S.t[t]+').');
+  say(HUMAN,PNAME(HUMAN)+' attacks '+NAME(t)+' from '+NAME(f)+via+' ('+a0+' vs '+d0+bp+'): fails ('+NAME(t)+' holds '+S.t[t]+').');
   sel=-1;
  }
  render();
@@ -566,17 +569,17 @@ function rollOnce(f,t){
  const A=Array.from({length:ad},die).sort((x,y)=>y-x),D=Array.from({length:dd},die).sort((x,y)=>y-x);
  let la=0,ld=0;for(let k=0;k<Math.min(ad,dd);k++){if(A[k]>D[k])ld++;else la++;}
  S.t[f]-=la;S.t[t]-=ld;S.lost[HUMAN]+=la;if(prevOwner>=0)S.lost[prevOwner]+=ld;
- const res=(la?'you lose '+la:'')+(la&&ld?', ':'')+(ld?'they lose '+ld:'');
+ const res=(la?'attacker loses '+la:'')+(la&&ld?', ':'')+(ld?'defender loses '+ld:'');
  if(S.t[t]<=0){
   const a=S.t[f]-1;S.o[t]=HUMAN;S.t[t]=a;S.t[f]=1;tgt=-1;
-  say(HUMAN,'You roll '+A.join('-')+' vs '+D.join('-')+' at '+NAME(t)+': '+res+', taking it with '+a+' left.');
+  say(HUMAN,PNAME(HUMAN)+' rolls '+A.join('-')+' vs '+D.join('-')+' at '+NAME(t)+': '+res+', taking it with '+a+' left.');
   if(prevOwner>=0&&!FFA.isAlive(S,prevOwner,ctx)){
    const stolen=onEliminate(HUMAN,prevOwner);
-   say(HUMAN,'You eliminate '+PNAME(prevOwner)+(stolen>0?' and take '+stolen+' cards':'')+'!');
+   say(HUMAN,PNAME(HUMAN)+' eliminates '+PNAME(prevOwner)+(stolen>0?' and takes '+stolen+' cards':'')+'!');
   }
   handleHumanCapture(f,t,ad);
  }else{
-  say(HUMAN,'You roll '+A.join('-')+' vs '+D.join('-')+' at '+NAME(t)+': '+res+' ('+S.t[f]+' vs '+S.t[t]+').');
+  say(HUMAN,PNAME(HUMAN)+' rolls '+A.join('-')+' vs '+D.join('-')+' at '+NAME(t)+': '+res+' ('+S.t[f]+' vs '+S.t[t]+').');
   if(S.t[f]<2){sel=-1;tgt=-1;hl=null;}
  }
  render();
@@ -603,7 +606,7 @@ function fitMap(){
 window.addEventListener('resize',fitMap);
 const B_DOCK=document.querySelector('.dock');
 function btn(label,fn,cls,dis){const b=document.createElement('button');b.className='btn'+(cls?' '+cls:'');b.textContent=label;b.onclick=fn;if(dis)b.disabled=true;return b;}
-function tgtOK(){return phase==='attack'&&!paused&&ctx&&S&&HUMAN>=0&&!HUMAN_OUT&&sel>=0&&tgt>=0&&S.o[sel]===HUMAN&&S.t[sel]>=2&&S.o[tgt]>=0&&S.o[tgt]!==HUMAN&&ctx.adj[sel].includes(tgt);}
+function tgtOK(){return phase==='attack'&&!paused&&ctx&&S&&HUMAN>=0&&isSeatHuman(HUMAN)&&sel>=0&&tgt>=0&&S.o[sel]===HUMAN&&S.t[sel]>=2&&S.o[tgt]>=0&&S.o[tgt]!==HUMAN&&ctx.adj[sel].includes(tgt);}
 function pct(p){return p>=1-1e-9?'100%':p<=0?'0%':p>0.995?'>99%':p<0.005?'<1%':Math.round(p*100)+'%';}
 function odds(){
  const a=S.t[sel]-1,d=S.t[tgt],cap=isCap(tgt),b=bbBattle(a,d,cap);
@@ -726,35 +729,38 @@ function render(){
  let ph='',m='';const bar=document.createElement('div');
  $('setup').hidden=phase!=='setup';
  if(phase==='setup'){
+  const nH=SEATS.slice(0,+$('optPlayers').value).filter(s=>s==='you').length;
   ph='New FFA game';
-  m='Preset loaded: WC S1 2026 Jules Verne (6p, 70% = 30 terr., Fixed, Unstable Portals, Auto).';
+  m=nH===0?'Watch mode: all '+$('optPlayers').value+' seats are bots. Pick any bots per color, then start.':'Pick who plays each color, adjust settings if needed, then start.';
   bar.appendChild(btn('Battle diary',openDiary));
   bar.appendChild(btn('Start game',newGame,'primary'));
  }else if(phase==='draft'){
-  ph='Territory draft';m=(picker===HUMAN?'Pick a territory. ':PNAME(picker)+' is picking. ')+free.size+' left.';
+  const p=ORDER[pickerIdx];
+  ph='Territory draft';m=(isSeatHuman(p)?PNAME(p)+': pick a territory. ':PNAME(p)+' is picking. ')+free.size+' left.';
  }else if(phase==='place'){
-  ph='Place starting troops';m=pool>0?pool+' to place.':'';
+  ph=PNAME(HUMAN)+': place troops';m=pool>0?pool+' to place.':'';
   bar.appendChild(btn('Reset',resetPool));
   bar.appendChild(btn('Confirm placement',()=>{sel=-1;adjust=null;confirmPlace();},'primary',pool>0));
  }else if(phase==='deploy'||phase==='middeploy'){
   const must=hands[HUMAN]&&hands[HUMAN].length>=5;
-  ph=phase==='middeploy'?'Spoils: trade & deploy':'Your turn: deploy';
+  ph=phase==='middeploy'?PNAME(HUMAN)+': trade & deploy':PNAME(HUMAN)+': deploy';
   m=must?'5+ cards: trade a set first.':(pool>0?pool+' to deploy.':'Ready to attack.');
   bar.appendChild(btn('Reset',resetPool));
   bar.appendChild(btn(phase==='middeploy'?'Resume attacking':'Start attacking',()=>{
    snap('starting your attacks');logDeploy();phase='attack';sel=-1;adjust=null;render();
   },'primary',pool>0||must));
  }else if(phase==='attack'){
-  ph='Your turn: attack';
+  ph=PNAME(HUMAN)+': attack';
   m=tgtOK()?'Tap '+NAME(tgt)+' again or press Blitz, or Roll for one roll.':(sel>=0?'Pick an adjacent (or open-portal) enemy territory.':'Pick a stack of 2+ to attack from.');
   if(tgtOK()){const f=sel,t=tgt;bar.appendChild(btn('Roll',()=>rollOnce(f,t)));bar.appendChild(btn('Blitz',()=>doAttack(f,t)));}
   bar.appendChild(btn('Done attacking',()=>{snap('ending your attacks');settleCapture();tgt=-1;fortBase=Int16Array.from(S.t);phase='fortify';sel=-1;adjust=null;hl=null;render();},'primary'));
  }else if(phase==='fortify'){
-  ph='Your turn: fortify';m=fortified?'Adjust troops or end turn.':'Optionally move one stack between connected territories.';
-  bar.appendChild(btn('Reset',()=>{if(fortified&&fortBase){S.t=Int16Array.from(fortBase);say(HUMAN,'You reset your fortify.');}fortified=false;fortMv=null;hl=null;sel=-1;adjust=null;render();}));
+  ph=PNAME(HUMAN)+': fortify';m=fortified?'Adjust troops or end turn.':'Optionally move one stack between connected territories.';
+  bar.appendChild(btn('Reset',()=>{if(fortified&&fortBase){S.t=Int16Array.from(fortBase);say(HUMAN,PNAME(HUMAN)+' resets fortify.');}fortified=false;fortMv=null;hl=null;sel=-1;adjust=null;render();}));
   bar.appendChild(btn('End turn',endTurn,'primary'));
  }else if(phase==='capital'){
-  ph='Choose capitals';m=capPicker===HUMAN?'Tap one of your territories to make it your capital.':PNAME(capPicker)+' is choosing a capital…';
+  const p=ORDER[capIdx];
+  ph='Choose capitals';m=isSeatHuman(p)?PNAME(p)+': tap one of your territories to make it your capital.':PNAME(p)+' is choosing a capital…';
  }else if(phase==='bot'){
   ph=PNAME(FRAME_P)+'’s turn';m=fi<0?'Thinking…':(frames&&frames[fi]?frames[fi].msg:'');
   bar.appendChild(speedSeg());
@@ -789,17 +795,18 @@ function render(){
 
  const BN=$('banner');
  if(phase==='over'&&winner>=0){
-  BN.hidden=false;BN.textContent=winner===HUMAN?'Victory!':PNAME(winner)+' Wins!';
+  BN.hidden=false;BN.textContent=isSeatHuman(winner)?'Victory!':PNAME(winner)+' Wins!';
   BN.className='banner '+PINFO(winner).cls+(BN.textContent.length>16?' long':'');
  }else BN.hidden=true;
 
- // Cards button & tray (for human seat)
+ // Cards button & tray
+ const vh=viewHuman();
  const CB=$('cardsBtn');
- if(ctx&&S&&HUMAN>=0&&!HUMAN_OUT&&!['setup','draft','replay'].includes(phase)){
-  CB.hidden=false;CB.textContent=hands[HUMAN].length;
-  CB.setAttribute('aria-label','Your cards: '+hands[HUMAN].length);
+ if(ctx&&S&&vh>=0&&!['setup','draft','replay'].includes(phase)){
+  CB.hidden=false;CB.textContent=hands[vh].length;
+  CB.setAttribute('aria-label','Your cards: '+hands[vh].length);
   CB.setAttribute('aria-pressed',cardsOpen);
-  CB.classList.toggle('ready',!!FFA.bestSet(hands[HUMAN],S,HUMAN,CARDS,S.k));
+  CB.classList.toggle('ready',!!FFA.bestSet(hands[vh],S,vh,CARDS,S.k));
  }else CB.hidden=true;
 
  const LG=$('legend');
@@ -807,23 +814,23 @@ function render(){
  else LG.hidden=true;
 
  const CP=$('cards');
- if(ctx&&S&&HUMAN>=0&&!HUMAN_OUT&&!['setup','draft','replay'].includes(phase)&&(cardsOpen||((phase==='deploy'||phase==='middeploy')&&hands[HUMAN].length>=5))){
+ if(ctx&&S&&vh>=0&&!['setup','draft','replay'].includes(phase)&&(cardsOpen||((phase==='deploy'||phase==='middeploy')&&vh===HUMAN&&hands[vh].length>=5))){
   CP.hidden=false;
-  const canTrade=phase==='deploy'||phase==='middeploy';
-  const sel3=pickCards.map(i=>hands[HUMAN][i]).filter(Boolean);
+  const canTrade=(phase==='deploy'||phase==='middeploy')&&vh===HUMAN;
+  const sel3=pickCards.map(i=>hands[vh][i]).filter(Boolean);
   const valid=FFA.isSet(sel3);
   const tradeValNow=valid?FFA.setValue(sel3,CARDS,S.k):(CARDS==='fixed'?'4/6/8/10':FFA.setValue([{s:0},{s:1},{s:2}],CARDS,S.k));
-  let html='<div class="cardsrow"><span><b>Your cards</b> '+hands[HUMAN].length+'</span><span><b>Cards mode</b> '+(CARDS==='fixed'?'Fixed (4/6/8/10)':CARDS==='expo'?'Expo ('+tradeValNow+')':'Prog ('+tradeValNow+')')+'</span></div>';
-  html+='<div class="hand">'+(hands[HUMAN].length?hands[HUMAN].map((c,i)=>'<button class="card" data-i="'+i+'" aria-pressed="'+pickCards.includes(i)+'"'+(canTrade?'':' disabled')+'><span class="sym">'+SYM[c.s]+'</span><span class="ter">'+(c.t>=0?NAME(c.t)+(S.o[c.t]===HUMAN?', +2':''):'Any set')+'</span></button>').join(''):'<span class="muted">No cards yet. Capture a territory to earn one.</span>')+'</div>';
-  if(canTrade&&hands[HUMAN].length>=3)html+='<div class="bar"><button class="btn'+(valid?' primary':'')+'" id="tradeBtn"'+(valid?'':' disabled')+'>'+(valid?'Trade in for '+tradeValNow+' troops':'Select 3 cards that make a set')+'</button></div>';
+  let html='<div class="cardsrow"><span><b>'+esc(PNAME(vh))+' cards</b> '+hands[vh].length+'</span><span><b>Cards mode</b> '+(CARDS==='fixed'?'Fixed (4/6/8/10)':CARDS==='expo'?'Expo ('+tradeValNow+')':'Prog ('+tradeValNow+')')+'</span></div>';
+  html+='<div class="hand">'+(hands[vh].length?hands[vh].map((c,i)=>'<button class="card" data-i="'+i+'" aria-pressed="'+pickCards.includes(i)+'"'+(canTrade?'':' disabled')+'><span class="sym">'+SYM[c.s]+'</span><span class="ter">'+(c.t>=0?NAME(c.t)+(S.o[c.t]===vh?', +2':''):'Any set')+'</span></button>').join(''):'<span class="muted">No cards yet. Capture a territory to earn one.</span>')+'</div>';
+  if(canTrade&&hands[vh].length>=3)html+='<div class="bar"><button class="btn'+(valid?' primary':'')+'" id="tradeBtn"'+(valid?'':' disabled')+'>'+(valid?'Trade in for '+tradeValNow+' troops':'Select 3 cards that make a set')+'</button></div>';
   CP.innerHTML=html;
   CP.querySelectorAll('.card').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;pickCards=pickCards.includes(i)?pickCards.filter(x=>x!==i):pickCards.concat(i).slice(-3);render();});
   const tb=$('tradeBtn');
   if(tb)tb.onclick=()=>{
-   snap('your card trade');const r=doTrade(HUMAN,pickCards.slice());pool+=r.v;
-   say(HUMAN,'You trade '+r.cs.map(c=>c.s===3?'Wild':SYM[c.s]).join(', ')+' for '+r.v+' troops'+(r.spot>=0?' (+2 on '+NAME(r.spot)+')':'')+'.');
-   pickCards=FFA.bestSet(hands[HUMAN],S,HUMAN,CARDS,S.k)||[];
-   if(hands[HUMAN].length<5)cardsOpen=false;
+   snap('your card trade');const r=doTrade(vh,pickCards.slice());pool+=r.v;
+   say(vh,PNAME(vh)+' trades '+r.cs.map(c=>c.s===3?'Wild':SYM[c.s]).join(', ')+' for '+r.v+' troops'+(r.spot>=0?' (+2 on '+NAME(r.spot)+')':'')+'.');
+   pickCards=FFA.bestSet(hands[vh],S,vh,CARDS,S.k)||[];
+   if(hands[vh].length<5)cardsOpen=false;
    render();
   };
  }else CP.hidden=true;
@@ -839,37 +846,40 @@ function render(){
   $('adjLabel').textContent=adjust.kind==='deploy'?(phase==='place'?'Troops placed on ':'Troops deployed on ')+NAME(adjust.to)+': '+v+' of '+adjust.max:(adjust.kind==='capture'?'Troops moved into ':'Troops moved to ')+NAME(adjust.to)+': '+v+' of '+adjust.max;
  }else A.hidden=true;
 
- // 2-6 Player scoreboard
+ // 2-6 Player scoreboard (shown in turn order!)
  if(ctx&&phase!=='setup'){
-  const act=phase==='draft'?picker:phase==='capital'?capPicker:['place','deploy','middeploy','attack','fortify'].includes(phase)?HUMAN:phase==='bot'?FRAME_P:(RP&&D?D.p:-1);
+  const act=phase==='draft'?ORDER[pickerIdx]:phase==='capital'?ORDER[capIdx]:['place','deploy','middeploy','attack','fortify'].includes(phase)?HUMAN:phase==='bot'?FRAME_P:(RP&&D?D.p:-1);
+  const actPos=orderPos(act);
   let html='';
-  for(let p=0;p<NPL;p++){
-   const pi=PINFO(p),c=count(p,D),dead=!drafting&&c[0]===0;
+  const multiHuman=SEATS.slice(0,NPL).filter(x=>x==='you').length>1;
+  for(let idx=0;idx<NPL;idx++){
+   const p=ORDER[idx],pi=PINFO(p),c=count(p,D),dead=!drafting&&c[0]===0;
    const cardsN=RP&&D&&D.h?D.h[p]:(hands[p]?hands[p].length:0);
-   const incNow=dead||drafting?0:FFA.incomeN(D,p,ctx,CAPSET)+(rNow===0&&p>act?FFA.turnOrderBonus(NPL,p):0);
+   const incNow=dead||drafting?0:FFA.incomeN(D,p,ctx,CAPSET)+(rNow===0&&idx>actPos?FFA.turnOrderBonus(NPL,idx):0);
    const rankIdx=elimOrder.indexOf(p);
    const rankTxt=dead?(rankIdx>=0?'Out (#'+(NPL-rankIdx)+')':'Out'):(drafting?c[0]+' terr.':c[1]+' · '+c[0]+'t');
-   const canAlly=ALLIES_ON&&HUMAN>=0&&!HUMAN_OUT&&p!==HUMAN&&!dead&&liveGame;
-   const allied=canAlly&&FFA.isAllied(alliances,HUMAN,p);
+   const canAlly=ALLIES_ON&&vh>=0&&p!==vh&&!dead&&liveGame;
+   const allied=canAlly&&FFA.isAllied(alliances,vh,p);
    const allyHtml=canAlly?'<button class="allybtn'+(allied?' on':'')+'" data-ally="'+p+'" title="'+(allied?'Break alliance':'Form alliance')+'">'+(allied?'Ally ✓':'+Ally')+'</button>':'';
+   const whoLabel=isSeatHuman(p)?(multiHuman?pi.name+' · You':'You'):(pi.name+' · '+botShort(SEATS[p]));
    html+='<div class="pl '+pi.cls+(act===p&&!dead?' active':'')+(dead?' dead':'')+'">'
-    +'<span class="who">'+allyHtml+'<span>'+(p+1)+'. '+esc(p===HUMAN?'You':pi.name)+'</span></span>'
+    +'<span class="who">'+allyHtml+'<span>'+(idx+1)+'. '+esc(whoLabel)+'</span></span>'
     +'<span class="stat">'+(!drafting&&!dead?'<span class="mc" aria-label="'+cardsN+' cards">'+cardsN+'</span>':'')+rankTxt+'</span>'
     +(phase==='over'||dead?'':'<span class="inc">'+(act===p?'<em>Turn</em>':'')+'<span>'+(drafting?'&nbsp;':'<b>+'+incNow+'</b>/turn')+'</span></span>')
     +'</div>';
   }
   const SC=$('score');SC.innerHTML=html;
   SC.querySelectorAll('[data-ally]').forEach(b=>b.onclick=e=>{
-   e.stopPropagation();const q=+b.dataset.ally;const on=!FFA.isAllied(alliances,HUMAN,q);
-   FFA.setAllied(alliances,HUMAN,q,on);
-   say(HUMAN,on?'You formed an alliance with '+PNAME(q)+'.':'You ended your alliance with '+PNAME(q)+'.');
+   e.stopPropagation();const q=+b.dataset.ally;const on=!FFA.isAllied(alliances,vh,q);
+   FFA.setAllied(alliances,vh,q,on);
+   say(vh,on?PNAME(vh)+' formed an alliance with '+PNAME(q)+'.':PNAME(vh)+' ended alliance with '+PNAME(q)+'.');
    render();
   });
  }else $('score').innerHTML='';
 
  const rb=$('roundBox');if(rb){rb.hidden=!(ctx&&phase!=='setup');$('roundN').textContent=rNow+1;}
  showTags(D,rNow,ptNow);
- const cc=$('capCall');if(cc)cc.hidden=!(phase==='capital'&&capPicker===HUMAN&&!HUMAN_OUT&&CAPOF[HUMAN]<0);
+ const cc=$('capCall');if(cc)cc.hidden=!(phase==='capital'&&isSeatHuman(ORDER[capIdx])&&CAPOF[ORDER[capIdx]]<0);
 
  $('lossLine').textContent=lossText();
  const L=$('log');L.innerHTML='';
@@ -886,29 +896,45 @@ function render(){
  fitMap();
 }
 
-// ----- Controls, Presets & Preferences -----
+// ----- Controls, Per-Seat Roster, Presets & Preferences -----
 const PREF_KEY='sandboxPrefsFfa1';
-const PREF_SEL=['Preset','Map','Players','Mode','Cards','Portals','Deal','Blizz','Allies','Timer','Seat','Bot'];
+const PREF_SEL=['Preset','Map','Players','Order','Mode','Cards','Portals','Deal','Blizz','Allies','Timer','Seat0','Seat1','Seat2','Seat3','Seat4','Seat5'];
 let theme='auto';
 function loadPrefs(){try{const p=JSON.parse(localStorage.getItem(PREF_KEY)||'{}');return p&&typeof p==='object'?p:{};}catch(e){return{};}}
 function savePrefs(){try{const p={names:showNames,bonuses:showBonus,theme,speed:botSpeed};for(const k of PREF_SEL)if($('opt'+k))p[k]=$('opt'+k).value;localStorage.setItem(PREF_KEY,JSON.stringify(p));}catch(e){}}
 function pickOpt(id,v){const e=$(id);if(e&&v!=null&&[...e.options].some(o=>o.value===String(v)&&!o.disabled)){e.value=String(v);return true;}return false;}
 function setTheme(t){theme=t==='dark'||t==='light'?t:'auto';if(theme==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',theme);const T=$('tTheme');if(T)T.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===theme));}
 
-function syncSeatOptions(){
- const n=+$('optPlayers').value,S=$('optSeat'),cur=S.value;
- S.innerHTML='<option value="random">Random seat</option>';
- for(let i=0;i<n;i++){const o=document.createElement('option');o.value=String(i);o.textContent=(i+1)+(['st','nd','rd'][i]||'th')+' ('+FFA.PLAYERS[i].name+')';S.appendChild(o);}
- const w=document.createElement('option');w.value='none';w.textContent='Watch (all bots)';S.appendChild(w);
- if([...S.options].some(o=>o.value===cur))S.value=cur;else S.value='random';
+function fillSeatSelects(){
+ const defBot=(BOT_LIST[0]&&BOT_LIST[0].key)||'basic';
+ for(let i=0;i<6;i++){
+  const selEl=$('optSeat'+i);if(!selEl)continue;
+  const cur=selEl.value;
+  selEl.innerHTML='<option value="you">You</option>'+BOT_LIST.map(b=>'<option value="'+esc(b.key)+'">'+esc(b.name)+'</option>').join('');
+  if([...selEl.options].some(o=>o.value===cur))selEl.value=cur;
+  else selEl.value=i===0?'you':defBot;
+ }
+}
+function syncSeatVisibility(){
+ const n=+$('optPlayers').value;
+ document.querySelectorAll('#seatGrid [data-slot]').forEach(el=>{el.hidden=(+el.dataset.slot)>=n;});
+ for(let i=0;i<6;i++)if($('optSeat'+i))SEATS[i]=$('optSeat'+i).value;
+}
+function setAllSeats(mode){
+ const defBot=(BOT_LIST[0]&&BOT_LIST[0].key)||'basic';
+ for(let i=0;i<6;i++){
+  const selEl=$('optSeat'+i);if(!selEl)continue;
+  selEl.value=(mode==='you'&&i===0)?'you':defBot;
+ }
+ syncSeatVisibility();savePrefs();if(phase==='setup')render();
 }
 
 async function applyPreset(id){
  const pr=FFA.PRESETS[id];if(!pr)return;
- pickOpt('optMap',pr.map);pickOpt('optPlayers',pr.players);syncSeatOptions();
+ pickOpt('optMap',pr.map);pickOpt('optPlayers',pr.players);syncSeatVisibility();
  pickOpt('optMode',pr.mode);pickOpt('optCards',pr.cards);pickOpt('optPortals',pr.portals);
  pickOpt('optDeal',pr.deal);pickOpt('optBlizz',pr.blizz);pickOpt('optAllies',pr.alliances);
- pickOpt('optTimer',pr.timer);pickOpt('optBot',pr.bot);
+ pickOpt('optTimer',pr.timer);
  savePrefs();
  if(phase==='setup'){try{await ensureMap(pr.map);setMap(pr.map);render();}catch(e){console.error(e);}}
 }
@@ -918,9 +944,11 @@ $('optMap').onchange=async()=>{
  $('optPreset').value='custom';const m=$('optMap').value;savePrefs();
  if(phase==='setup'){try{await ensureMap(m);if($('optMap').value===m){setMap(m);render();}}catch(e){console.error(e);}}
 };
-$('optPlayers').onchange=()=>{$('optPreset').value='custom';syncSeatOptions();savePrefs();};
-for(const k of ['Mode','Cards','Portals','Deal','Blizz','Allies','Timer','Bot'])$('opt'+k).onchange=()=>{$('optPreset').value='custom';savePrefs();};
-$('optSeat').onchange=savePrefs;
+$('optPlayers').onchange=()=>{$('optPreset').value='custom';syncSeatVisibility();savePrefs();if(phase==='setup')render();};
+for(const k of ['Order','Mode','Cards','Portals','Deal','Blizz','Allies','Timer'])$('opt'+k).onchange=()=>{$('optPreset').value='custom';savePrefs();};
+for(let i=0;i<6;i++)if($('optSeat'+i))$('optSeat'+i).onchange=()=>{syncSeatVisibility();savePrefs();if(phase==='setup')render();};
+if($('btnYouBots'))$('btnYouBots').onclick=()=>setAllSeats('you');
+if($('btnAllBots'))$('btnAllBots').onclick=()=>setAllSeats('bots');
 
 function togglePanel(id,btnId,force){const p=$(id),open=force!==undefined?force:p.hidden;p.hidden=!open;if(btnId)$(btnId).setAttribute('aria-expanded',open);}
 $('menuBtn').onclick=()=>togglePanel('menu','menuBtn');
@@ -949,7 +977,7 @@ document.addEventListener('keydown',e=>{
   if(!$('menu').hidden)togglePanel('menu','menuBtn',false);
   else if(!$('diaryPanel').hidden)togglePanel('diaryPanel',null,false);
   else if(!$('logPanel').hidden)togglePanel('logPanel','logBtn',false);
-  else if(cardsOpen&&!(hands[HUMAN]&&hands[HUMAN].length>=5)){cardsOpen=false;$('cards').hidden=true;$('cardsBtn').setAttribute('aria-pressed',false);}
+  else if(cardsOpen&&!(viewHuman()>=0&&hands[viewHuman()]&&hands[viewHuman()].length>=5)){cardsOpen=false;$('cards').hidden=true;$('cardsBtn').setAttribute('aria-pressed',false);}
   return;
  }
  if(phase!=='replay'||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;
@@ -966,7 +994,7 @@ document.addEventListener('pointerdown',e=>{
  if(!$('diaryPanel').hidden&&out('diaryPanel')){togglePanel('diaryPanel',null,false);shut=true;}
  if(!$('logPanel').hidden&&out('logPanel','logBtn')&&logCovers()){togglePanel('logPanel','logBtn',false);shut=true;}
  if(shut)mapMute=performance.now()+600;
- if(cardsOpen&&!(hands[HUMAN]&&hands[HUMAN].length>=5)&&out('cards','cardsBtn')){cardsOpen=false;$('cards').hidden=true;$('cardsBtn').setAttribute('aria-pressed',false);}
+ if(cardsOpen&&!(viewHuman()>=0&&hands[viewHuman()]&&hands[viewHuman()].length>=5)&&out('cards','cardsBtn')){cardsOpen=false;$('cards').hidden=true;$('cardsBtn').setAttribute('aria-pressed',false);}
 },true);
 document.addEventListener('click',e=>{if(performance.now()<mapMute&&e.composedPath().includes(svg)){e.stopPropagation();e.preventDefault();}mapMute=0;},true);
 
@@ -995,10 +1023,10 @@ function tick(){
  const R=$('ribbon');if(R){R.hidden=false;R.style.width=((1-tLeft/turnMs)*100).toFixed(2)+'%';}
  if(tLeft<=0){
   stopTurnTimer();
-  if(tWho===HUMAN&&!HUMAN_OUT){
-   if(phase==='draft'&&free.size){const i=[...free][0];S.o[i]=HUMAN;S.t[i]=1;free.delete(i);say(HUMAN,'Time up: auto-picked '+NAME(i)+'.');picker=(HUMAN+1)%NPL;draftStep();}
+  if(tWho===HUMAN&&isSeatHuman(HUMAN)){
+   if(phase==='draft'&&free.size){const i=[...free][0];S.o[i]=HUMAN;S.t[i]=1;free.delete(i);say(HUMAN,'Time up: auto-picked '+NAME(i)+'.');pickerIdx=(pickerIdx+1)%NPL;draftStep();}
    else if(phase==='place'){if(pool>0){const own=ctx.live.filter(i=>S.o[i]===HUMAN);if(own.length){S.t[own[0]]+=pool;pool=0;}}confirmPlace();}
-   else if(phase==='capital'&&CAPOF[HUMAN]<0){CAPOF[HUMAN]=FFA.basicCapPick(S,HUMAN,ctx);capPicker=(HUMAN+1)%NPL;capStep();}
+   else if(phase==='capital'&&CAPOF[HUMAN]<0){CAPOF[HUMAN]=FFA.basicCapPick(S,HUMAN,ctx);capIdx=(capIdx+1)%NPL;capStep();}
    else if(phase==='deploy'||phase==='middeploy'){if(pool>0){const own=ctx.live.filter(i=>S.o[i]===HUMAN);if(own.length){S.t[own[0]]+=pool;pool=0;}}endTurn();}
    else if(phase==='attack'||phase==='fortify')endTurn();
   }return;
@@ -1034,30 +1062,35 @@ function dbFlush(){
  (async()=>{while(dbQ.size){const[id,x]=dbQ.entries().next().value;dbQ.delete(id);try{await DB.doc('games/'+id).set(x.g);await DB.doc('logs/'+id).set({id,log:x.log});markSynced(id,x.g.updated);}catch(e){dbState='error';}}dbBusy=false;})();
 }
 function saveGame(){
- if(!GAME||HUMAN<0)return;
+ if(!GAME||!anyHuman())return;
  GAME.updated=new Date().toISOString();GAME.rounds=ROUND+1;GAME.turns=turnNo+1;
  let L=logText();if(L.length>200000)L=L.slice(0,200000)+'\n[truncated]';
  const g=JSON.parse(JSON.stringify(GAME));lsPut(g,L);
  if(DB){dbQ.set(g.id,{g,log:L});dbFlush();}
 }
 function startDiary(pair){
- if(HUMAN<0){GAME=null;return;}
+ const humans=ORDER.filter(p=>isSeatHuman(p));
+ if(humans.length!==1){GAME=null;return;} // only record single-human games in battle diary
+ const hSeat=humans[0];
  GAME={
   id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),
   started:new Date().toISOString(),updated:'',
-  preset:PRESET,map:MAP,mapName:MAP_NAMES[MAP]||MAP,players:NPL,humanSeat:HUMAN+1,
+  preset:PRESET,map:MAP,mapName:MAP_NAMES[MAP]||MAP,players:NPL,
+  seats:SEATS.slice(0,NPL),order:ORDER.slice(),humanColor:PINFO(hSeat).name,humanTurnPos:orderPos(hSeat)+1,
   mode:MODE,cards:CARDS,portals:PORTAL_MODE,placement:DEAL,alliances:ALLIES_ON,
   blizzards:pair.map(k=>NAME(KEYS.indexOf(k))),timer:turnMs?turnMs/1000+'s':'off',
-  bot:BOT,result:'na',rank:null,bounties:0,winnerSeat:null,endedBy:null,rounds:1,turns:0
+  result:'na',rank:null,bounties:0,winnerSeat:null,endedBy:null,rounds:1,turns:0
  };
  saveGame();
 }
 function endDiary(w,how){
  if(!GAME||GAME.result!=='na')return;
- GAME.result=w===HUMAN?'win':'loss';GAME.endedBy=how;GAME.winnerSeat=w+1;
- GAME.bounties=bounties[HUMAN]||0;
- const idx=elimOrder.indexOf(HUMAN);
- GAME.rank=w===HUMAN?1:(idx>=0?NPL-idx:2);
+ const hSeat=ORDER.find(p=>isSeatHuman(p));
+ if(hSeat===undefined)return;
+ GAME.result=w===hSeat?'win':'loss';GAME.endedBy=how;GAME.winnerSeat=orderPos(w)+1;
+ GAME.bounties=bounties[hSeat]||0;
+ const idx=elimOrder.indexOf(hSeat);
+ GAME.rank=w===hSeat?1:(idx>=0?NPL-idx:2);
  saveGame();
 }
 (async()=>{
@@ -1074,8 +1107,9 @@ function stopPlay(){clearTimeout(timer);stopTurnTimer();setPause(false,true);fra
 function quitGame(){REPLAY=[];RPPLAY=false;stopReplayTimer();stopPlay();GAME=null;phase='setup';ctx=null;S=null;portals=null;log=[];hl=null;sel=-1;tgt=-1;adjust=null;render();}
 function endByMenu(win,restart){
  if(GAME&&GAME.result==='na'&&ctx&&phase!=='setup'&&phase!=='over'){
+  const hSeat=ORDER.find(p=>isSeatHuman(p));
   say(-1,win?'You claim victory.':'You resign.');
-  endDiary(win?HUMAN:((HUMAN+1)%NPL),win?'claimed':'resigned');
+  endDiary(win?hSeat:ORDER.find(p=>p!==hSeat),win?'claimed':'resigned');
  }
  stopPlay();if(restart)newGame();else quitGame();
 }
@@ -1129,13 +1163,13 @@ async function init(){
  MAP_LIST=await mRes.json();
  const bDoc=await bRes.json();
  if(bDoc.default)BOOT_DEF=Object.assign({},BOOT_DEF,bDoc.default);
- BOT_LIST=bDoc.bots||[{key:'basic',name:'Basic FFA Bot'}];
+ BOT_LIST=bDoc.bots||[{key:'basic',name:'Basic FFA Bot',shortName:'Basic'}];
+ BOT_META={};for(const b of BOT_LIST)BOT_META[b.key]=b;
 
  MAP_META={};MAP_NAMES={};
  const msel=$('optMap');msel.innerHTML='';
  for(const m of MAP_LIST){MAP_META[m.id]=m;MAP_NAMES[m.id]=m.name;const o=document.createElement('option');o.value=m.id;o.textContent=m.name;msel.appendChild(o);}
- const bsel=$('optBot');bsel.innerHTML='';
- for(const b of BOT_LIST){const o=document.createElement('option');o.value=b.key;o.textContent=b.name;bsel.appendChild(o);}
+ fillSeatSelects();
 
  const P=loadPrefs();
  setTheme(P.theme);
@@ -1143,19 +1177,18 @@ async function init(){
  showNames=!!P.names;showBonus=!!P.bonuses;
  $('tNames').setAttribute('aria-pressed',showNames);$('tBonus').setAttribute('aria-pressed',showBonus);
 
- // Apply saved prefs or default WC S1 2026 Jules Verne preset
  const hasPrefs=!!P.Map;
  if(hasPrefs){
   pickOpt('optPreset',P.Preset||'custom');
   pickOpt('optMap',P.Map);
   pickOpt('optPlayers',P.Players);
-  syncSeatOptions();
-  for(const k of ['Mode','Cards','Portals','Deal','Blizz','Allies','Timer','Seat','Bot'])pickOpt('opt'+k,P[k]);
+  for(const k of ['Order','Mode','Cards','Portals','Deal','Blizz','Allies','Timer'])pickOpt('opt'+k,P[k]);
+  for(let i=0;i<6;i++)pickOpt('optSeat'+i,P['Seat'+i]);
  }else{
   pickOpt('optPreset',BOOT_DEF.preset);
   pickOpt('optMap',BOOT_DEF.map);
   pickOpt('optPlayers',BOOT_DEF.players);
-  syncSeatOptions();
+  pickOpt('optOrder',BOOT_DEF.order);
   pickOpt('optMode',BOOT_DEF.mode);
   pickOpt('optCards',BOOT_DEF.cards);
   pickOpt('optPortals',BOOT_DEF.portals);
@@ -1163,9 +1196,10 @@ async function init(){
   pickOpt('optBlizz',BOOT_DEF.blizz);
   pickOpt('optAllies',BOOT_DEF.alliances);
   pickOpt('optTimer',BOOT_DEF.timer);
-  pickOpt('optSeat',BOOT_DEF.seat);
-  pickOpt('optBot',BOOT_DEF.bot);
+  const defSeats=BOOT_DEF.seats||['you','basic','basic','basic','basic','basic'];
+  for(let i=0;i<6;i++)pickOpt('optSeat'+i,defSeats[i]);
  }
+ syncSeatVisibility();
 
  const m=$('optMap').value||'mi';
  await ensureMap(m);setMap(m);render();

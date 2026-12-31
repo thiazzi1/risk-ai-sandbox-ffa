@@ -134,6 +134,14 @@ assert.strictEqual(ps0.open, true);
 assert.deepStrictEqual(ps0.nodes, r2Nodes, 'Portals must open in the exact Round 2 preview locations');
 assert.strictEqual(ctx0.adj[r2Nodes[0]].includes(r2Nodes[1]), true, 'Re-opened portals must restore adjacency');
 
+// Pluggable bot registry test
+assert.strictEqual(FFA.getBot('basic').key, 'basic');
+assert.strictEqual(typeof FFA.getBot('basic').playTurn, 'function');
+assert.strictEqual(FFA.getBot('unknown_key').key, 'basic', 'Unknown bot key should safely fall back to basic');
+FFA.registerBot('test_dummy', { key: 'test_dummy', name: 'Dummy Bot', shortName: 'Dummy', playTurn: () => {} });
+assert.strictEqual(FFA.getBot('test_dummy').key, 'test_dummy');
+delete FFA.BOTS.test_dummy;
+
 console.log('All unit tests PASSED!');
 
 // ==================== 2. 6-Player Full Simulation Stress Test ====================

@@ -16,7 +16,7 @@ Matches Friends of Risk **Risk FFA World Championship Season 1 2026, Round 8 Gam
 - **Alliances:** On (optional Off)
 - **Turn timer:** 60 seconds (Regular; also 90s / Off)
 - **Dice rolls:** Balanced Blitz
-- **Bot AI:** `Basic FFA Bot` (supports playing as any seat 1–6 or **Watch (all bots)**)
+- **Who’s playing (per-seat roster):** Assign `You` or any registered FFA bot (`Basic FFA Bot`, plus additional bots via `FFA.registerBot` / `bots.json`) independently to each of the 2–6 color slots (Blue–Orange), with one-click **You + bots** / **All bots (watch)** presets and **Random** or **Fixed (Blue first)** turn order.
 
 ## Running Tests Locally
 Run unit tests and 60 full 6-player simulated games on Jules Verne (`#13,049`):

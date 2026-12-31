@@ -10,13 +10,14 @@
     "blizz": "0",
     "timer": "60",
     "alliances": "on",
-    "seat": "random",
-    "bot": "basic"
+    "order": "random",
+    "seats": ["you", "basic", "basic", "basic", "basic", "basic"]
   },
   "bots": [
     {
       "key": "basic",
       "name": "Basic FFA Bot",
+      "shortName": "Basic",
       "ver": "Basic FFA heuristic bot (supports 2-6 players, 70% Domination, World Domination, Capital Conquest, Fixed/Progressive/Exponential cards, Unstable/Stable Portals, mid-turn elimination trades, and Alliances)"
     }
   ],
