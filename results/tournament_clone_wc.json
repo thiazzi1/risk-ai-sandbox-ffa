@@ -1,0 +1,3572 @@
+{
+  "seasonsDone": 21,
+  "totalGames": 3738,
+  "totalStalemates": 359,
+  "elapsedMs": 881296,
+  "seedVal": 503738,
+  "species": {
+    "neutral": {
+      "key": "neutral",
+      "name": "SMG Neutral Bot",
+      "shortName": "Neutral",
+      "tier": "Tier 0 · Control Baselines",
+      "r72": 0,
+      "qf36": 0,
+      "sf18": 0,
+      "finals": 0,
+      "champs": 0,
+      "maxInOneFinal": 0,
+      "finalsWithMultiCopy": 0,
+      "games": 630,
+      "wins": 0,
+      "ptsSum": 2247,
+      "stalemates": 44,
+      "bounties": 0,
+      "byCopies": {
+        "1": {
+          "tables": 508,
+          "seats": 508,
+          "wins": 0,
+          "ptsSum": 1725,
+          "stalemates": 36
+        },
+        "2": {
+          "tables": 61,
+          "seats": 122,
+          "wins": 0,
+          "ptsSum": 522,
+          "stalemates": 4
+        },
+        "3": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    "stinky": {
+      "key": "stinky",
+      "name": "Stinky (Lux)",
+      "shortName": "Stinky",
+      "tier": "Tier 0 · Control Baselines",
+      "r72": 5,
+      "qf36": 1,
+      "sf18": 0,
+      "finals": 0,
+      "champs": 0,
+      "maxInOneFinal": 0,
+      "finalsWithMultiCopy": 0,
+      "games": 649,
+      "wins": 0,
+      "ptsSum": 2892,
+      "stalemates": 38,
+      "bounties": 53,
+      "byCopies": {
+        "1": {
+          "tables": 497,
+          "seats": 497,
+          "wins": 0,
+          "ptsSum": 2114,
+          "stalemates": 32
+        },
+        "2": {
+          "tables": 67,
+          "seats": 134,
+          "wins": 0,
+          "ptsSum": 690,
+          "stalemates": 3
+        },
+        "3": {
+          "tables": 6,
+          "seats": 18,
+          "wins": 0,
+          "ptsSum": 88,
+          "stalemates": 0
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    "basic": {
+      "key": "basic",
+      "name": "Basic FFA Bot",
+      "shortName": "Basic",
+      "tier": "Tier 0 · Control Baselines",
+      "r72": 99,
+      "qf36": 35,
+      "sf18": 8,
+      "finals": 0,
+      "champs": 0,
+      "maxInOneFinal": 0,
+      "finalsWithMultiCopy": 0,
+      "games": 1099,
+      "wins": 248,
+      "ptsSum": 7649,
+      "stalemates": 59,
+      "bounties": 1380,
+      "byCopies": {
+        "1": {
+          "tables": 882,
+          "seats": 882,
+          "wins": 199,
+          "ptsSum": 6155,
+          "stalemates": 55
+        },
+        "2": {
+          "tables": 104,
+          "seats": 208,
+          "wins": 48,
+          "ptsSum": 1428,
+          "stalemates": 2
+        },
+        "3": {
+          "tables": 3,
+          "seats": 9,
+          "wins": 1,
+          "ptsSum": 66,
+          "stalemates": 0
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    "angry": {
+      "key": "angry",
+      "name": "Angry (Lux)",
+      "shortName": "Angry",
+      "tier": "Tier 1 · Archetypes & SMG",
+      "r72": 4,
+      "qf36": 0,
+      "sf18": 0,
+      "finals": 0,
+      "champs": 0,
+      "maxInOneFinal": 0,
+      "finalsWithMultiCopy": 0,
+      "games": 642,
+      "wins": 13,
+      "ptsSum": 2523,
+      "stalemates": 32,
+      "bounties": 109,
+      "byCopies": {
+        "1": {
+          "tables": 522,
+          "seats": 522,
+          "wins": 8,
+          "ptsSum": 1967,
+          "stalemates": 28
+        },
+        "2": {
+          "tables": 57,
+          "seats": 114,
+          "wins": 5,
+          "ptsSum": 524,
+          "stalemates": 2
+        },
+        "3": {
+          "tables": 2,
+          "seats": 6,
+          "wins": 0,
+          "ptsSum": 32,
+          "stalemates": 0
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    "communist": {
+      "key": "communist",
+      "name": "Communist (Lux)",
+      "shortName": "Commie",
+      "tier": "Tier 1 · Archetypes & SMG",
+      "r72": 142,
+      "qf36": 117,
+      "sf18": 78,
+      "finals": 28,
+      "champs": 0,
+      "maxInOneFinal": 3,
+      "finalsWithMultiCopy": 9,
+      "games": 2004,
+      "wins": 107,
+      "ptsSum": 16053,
+      "stalemates": 356,
+      "bounties": 645,
+      "byCopies": {
+        "1": {
+          "tables": 1116,
+          "seats": 1116,
+          "wins": 70,
+          "ptsSum": 9357,
+          "stalemates": 139
+        },
+        "2": {
+          "tables": 337,
+          "seats": 674,
+          "wins": 27,
+          "ptsSum": 5138,
+          "stalemates": 77
+        },
+        "3": {
+          "tables": 62,
+          "seats": 186,
+          "wins": 9,
+          "ptsSum": 1356,
+          "stalemates": 17
+        },
+        "4": {
+          "tables": 7,
+          "seats": 28,
+          "wins": 1,
+          "ptsSum": 202,
+          "stalemates": 3
+        }
+      }
+    },
+    "shaft": {
+      "key": "shaft",
+      "name": "Shaft / Turtle (Lux)",
+      "shortName": "Shaft",
+      "tier": "Tier 1 · Archetypes & SMG",
+      "r72": 97,
+      "qf36": 63,
+      "sf18": 48,
+      "finals": 25,
+      "champs": 2,
+      "maxInOneFinal": 3,
+      "finalsWithMultiCopy": 6,
+      "games": 1515,
+      "wins": 13,
+      "ptsSum": 12111,
+      "stalemates": 215,
+      "bounties": 284,
+      "byCopies": {
+        "1": {
+          "tables": 1069,
+          "seats": 1069,
+          "wins": 9,
+          "ptsSum": 8761,
+          "stalemates": 144
+        },
+        "2": {
+          "tables": 199,
+          "seats": 398,
+          "wins": 4,
+          "ptsSum": 3022,
+          "stalemates": 34
+        },
+        "3": {
+          "tables": 16,
+          "seats": 48,
+          "wins": 0,
+          "ptsSum": 328,
+          "stalemates": 1
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    "smg": {
+      "key": "smg",
+      "name": "SMG Expert AI (Emulated)",
+      "shortName": "SMG Exp",
+      "tier": "Tier 1 · Archetypes & SMG",
+      "r72": 27,
+      "qf36": 3,
+      "sf18": 0,
+      "finals": 0,
+      "champs": 0,
+      "maxInOneFinal": 0,
+      "finalsWithMultiCopy": 0,
+      "games": 723,
+      "wins": 30,
+      "ptsSum": 4443,
+      "stalemates": 46,
+      "bounties": 239,
+      "byCopies": {
+        "1": {
+          "tables": 572,
+          "seats": 572,
+          "wins": 16,
+          "ptsSum": 3462,
+          "stalemates": 42
+        },
+        "2": {
+          "tables": 62,
+          "seats": 124,
+          "wins": 13,
+          "ptsSum": 815,
+          "stalemates": 2
+        },
+        "3": {
+          "tables": 9,
+          "seats": 27,
+          "wins": 1,
+          "ptsSum": 166,
+          "stalemates": 0
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    "bort": {
+      "key": "bort",
+      "name": "Bort (Lux)",
+      "shortName": "Bort",
+      "tier": "Tier 2 · Classic Heuristics",
+      "r72": 129,
+      "qf36": 91,
+      "sf18": 52,
+      "finals": 9,
+      "champs": 1,
+      "maxInOneFinal": 2,
+      "finalsWithMultiCopy": 1,
+      "games": 1643,
+      "wins": 220,
+      "ptsSum": 12792,
+      "stalemates": 234,
+      "bounties": 1142,
+      "byCopies": {
+        "1": {
+          "tables": 1120,
+          "seats": 1120,
+          "wins": 171,
+          "ptsSum": 8989,
+          "stalemates": 145
+        },
+        "2": {
+          "tables": 221,
+          "seats": 442,
+          "wins": 42,
+          "ptsSum": 3233,
+          "stalemates": 37
+        },
+        "3": {
+          "tables": 27,
+          "seats": 81,
+          "wins": 7,
+          "ptsSum": 570,
+          "stalemates": 5
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    "quo": {
+      "key": "quo",
+      "name": "Quo (Lux)",
+      "shortName": "Quo",
+      "tier": "Tier 2 · Classic Heuristics",
+      "r72": 102,
+      "qf36": 56,
+      "sf18": 24,
+      "finals": 4,
+      "champs": 1,
+      "maxInOneFinal": 1,
+      "finalsWithMultiCopy": 0,
+      "games": 1280,
+      "wins": 114,
+      "ptsSum": 9516,
+      "stalemates": 104,
+      "bounties": 1075,
+      "byCopies": {
+        "1": {
+          "tables": 1003,
+          "seats": 1003,
+          "wins": 96,
+          "ptsSum": 7557,
+          "stalemates": 83
+        },
+        "2": {
+          "tables": 128,
+          "seats": 256,
+          "wins": 17,
+          "ptsSum": 1833,
+          "stalemates": 9
+        },
+        "3": {
+          "tables": 7,
+          "seats": 21,
+          "wins": 1,
+          "ptsSum": 126,
+          "stalemates": 1
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    "killbot": {
+      "key": "killbot",
+      "name": "Killbot (Lux)",
+      "shortName": "Killbot",
+      "tier": "Tier 2 · Classic Heuristics",
+      "r72": 125,
+      "qf36": 66,
+      "sf18": 29,
+      "finals": 9,
+      "champs": 2,
+      "maxInOneFinal": 2,
+      "finalsWithMultiCopy": 1,
+      "games": 1439,
+      "wins": 377,
+      "ptsSum": 10542,
+      "stalemates": 71,
+      "bounties": 2202,
+      "byCopies": {
+        "1": {
+          "tables": 1036,
+          "seats": 1036,
+          "wins": 279,
+          "ptsSum": 7678,
+          "stalemates": 55
+        },
+        "2": {
+          "tables": 176,
+          "seats": 352,
+          "wins": 90,
+          "ptsSum": 2504,
+          "stalemates": 5
+        },
+        "3": {
+          "tables": 17,
+          "seats": 51,
+          "wins": 8,
+          "ptsSum": 360,
+          "stalemates": 2
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    "yura": {
+      "key": "yura",
+      "name": "Yura AIHard",
+      "shortName": "AIHard",
+      "tier": "Tier 2 · Classic Heuristics",
+      "r72": 95,
+      "qf36": 37,
+      "sf18": 9,
+      "finals": 2,
+      "champs": 0,
+      "maxInOneFinal": 1,
+      "finalsWithMultiCopy": 0,
+      "games": 1111,
+      "wins": 274,
+      "ptsSum": 7707,
+      "stalemates": 86,
+      "bounties": 1110,
+      "byCopies": {
+        "1": {
+          "tables": 856,
+          "seats": 856,
+          "wins": 222,
+          "ptsSum": 5942,
+          "stalemates": 68
+        },
+        "2": {
+          "tables": 114,
+          "seats": 228,
+          "wins": 47,
+          "ptsSum": 1587,
+          "stalemates": 9
+        },
+        "3": {
+          "tables": 9,
+          "seats": 27,
+          "wins": 5,
+          "ptsSum": 178,
+          "stalemates": 0
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    "totalrisk": {
+      "key": "totalrisk",
+      "name": "TotalRisk (Sonesson)",
+      "shortName": "TotalRisk",
+      "tier": "Tier 2 · Classic Heuristics",
+      "r72": 33,
+      "qf36": 3,
+      "sf18": 0,
+      "finals": 0,
+      "champs": 0,
+      "maxInOneFinal": 0,
+      "finalsWithMultiCopy": 0,
+      "games": 741,
+      "wins": 73,
+      "ptsSum": 4264,
+      "stalemates": 41,
+      "bounties": 408,
+      "byCopies": {
+        "1": {
+          "tables": 599,
+          "seats": 599,
+          "wins": 58,
+          "ptsSum": 3418,
+          "stalemates": 37
+        },
+        "2": {
+          "tables": 62,
+          "seats": 124,
+          "wins": 14,
+          "ptsSum": 730,
+          "stalemates": 2
+        },
+        "3": {
+          "tables": 6,
+          "seats": 18,
+          "wins": 1,
+          "ptsSum": 116,
+          "stalemates": 0
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    "aminian": {
+      "key": "aminian",
+      "name": "Aminian (BSR + Search)",
+      "shortName": "Aminian",
+      "tier": "Tier 2 · Classic Heuristics",
+      "r72": 72,
+      "qf36": 22,
+      "sf18": 6,
+      "finals": 0,
+      "champs": 0,
+      "maxInOneFinal": 0,
+      "finalsWithMultiCopy": 0,
+      "games": 958,
+      "wins": 81,
+      "ptsSum": 6619,
+      "stalemates": 68,
+      "bounties": 347,
+      "byCopies": {
+        "1": {
+          "tables": 773,
+          "seats": 773,
+          "wins": 61,
+          "ptsSum": 5320,
+          "stalemates": 61
+        },
+        "2": {
+          "tables": 85,
+          "seats": 170,
+          "wins": 18,
+          "ptsSum": 1183,
+          "stalemates": 2
+        },
+        "3": {
+          "tables": 5,
+          "seats": 15,
+          "wins": 2,
+          "ptsSum": 116,
+          "stalemates": 1
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    "aiparam": {
+      "key": "aiparam",
+      "name": "Lütolf AIParam (TD 7-Feat)",
+      "shortName": "AIParam",
+      "tier": "Tier 2 · Classic Heuristics",
+      "r72": 112,
+      "qf36": 72,
+      "sf18": 52,
+      "finals": 34,
+      "champs": 14,
+      "maxInOneFinal": 4,
+      "finalsWithMultiCopy": 12,
+      "games": 1666,
+      "wins": 393,
+      "ptsSum": 13559,
+      "stalemates": 160,
+      "bounties": 1450,
+      "byCopies": {
+        "1": {
+          "tables": 1053,
+          "seats": 1053,
+          "wins": 260,
+          "ptsSum": 8810,
+          "stalemates": 103
+        },
+        "2": {
+          "tables": 248,
+          "seats": 496,
+          "wins": 107,
+          "ptsSum": 3878,
+          "stalemates": 27
+        },
+        "3": {
+          "tables": 31,
+          "seats": 93,
+          "wins": 20,
+          "ptsSum": 703,
+          "stalemates": 1
+        },
+        "4": {
+          "tables": 6,
+          "seats": 24,
+          "wins": 6,
+          "ptsSum": 168,
+          "stalemates": 0
+        }
+      }
+    },
+    "mars": {
+      "key": "mars",
+      "name": "Olsson's MARS (Auctions)",
+      "shortName": "MARS",
+      "tier": "Tier 3 · Legends & Search",
+      "r72": 15,
+      "qf36": 0,
+      "sf18": 0,
+      "finals": 0,
+      "champs": 0,
+      "maxInOneFinal": 0,
+      "finalsWithMultiCopy": 0,
+      "games": 675,
+      "wins": 18,
+      "ptsSum": 3898,
+      "stalemates": 54,
+      "bounties": 227,
+      "byCopies": {
+        "1": {
+          "tables": 558,
+          "seats": 558,
+          "wins": 11,
+          "ptsSum": 3177,
+          "stalemates": 44
+        },
+        "2": {
+          "tables": 52,
+          "seats": 104,
+          "wins": 6,
+          "ptsSum": 635,
+          "stalemates": 5
+        },
+        "3": {
+          "tables": 3,
+          "seats": 9,
+          "wins": 1,
+          "ptsSum": 62,
+          "stalemates": 0
+        },
+        "4": {
+          "tables": 1,
+          "seats": 4,
+          "wins": 0,
+          "ptsSum": 24,
+          "stalemates": 0
+        }
+      }
+    },
+    "reaper": {
+      "key": "reaper",
+      "name": "Bertrand Reaper v6.3",
+      "shortName": "Reaper",
+      "tier": "Tier 3 · Legends & Search",
+      "r72": 138,
+      "qf36": 86,
+      "sf18": 41,
+      "finals": 11,
+      "champs": 1,
+      "maxInOneFinal": 2,
+      "finalsWithMultiCopy": 2,
+      "games": 1618,
+      "wins": 528,
+      "ptsSum": 12437,
+      "stalemates": 105,
+      "bounties": 2889,
+      "byCopies": {
+        "1": {
+          "tables": 1095,
+          "seats": 1095,
+          "wins": 394,
+          "ptsSum": 8830,
+          "stalemates": 73
+        },
+        "2": {
+          "tables": 222,
+          "seats": 444,
+          "wins": 120,
+          "ptsSum": 3083,
+          "stalemates": 16
+        },
+        "3": {
+          "tables": 25,
+          "seats": 75,
+          "wins": 13,
+          "ptsSum": 490,
+          "stalemates": 0
+        },
+        "4": {
+          "tables": 1,
+          "seats": 4,
+          "wins": 1,
+          "ptsSum": 34,
+          "stalemates": 0
+        }
+      }
+    },
+    "mpmix": {
+      "key": "mpmix",
+      "name": "Zuckerman MP-Mix",
+      "shortName": "MP-Mix",
+      "tier": "Tier 3 · Legends & Search",
+      "r72": 58,
+      "qf36": 14,
+      "sf18": 2,
+      "finals": 0,
+      "champs": 0,
+      "maxInOneFinal": 0,
+      "finalsWithMultiCopy": 0,
+      "games": 868,
+      "wins": 84,
+      "ptsSum": 6011,
+      "stalemates": 151,
+      "bounties": 589,
+      "byCopies": {
+        "1": {
+          "tables": 690,
+          "seats": 690,
+          "wins": 72,
+          "ptsSum": 4690,
+          "stalemates": 87
+        },
+        "2": {
+          "tables": 80,
+          "seats": 160,
+          "wins": 10,
+          "ptsSum": 1166,
+          "stalemates": 26
+        },
+        "3": {
+          "tables": 6,
+          "seats": 18,
+          "wins": 2,
+          "ptsSum": 155,
+          "stalemates": 4
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    "master": {
+      "key": "master",
+      "name": "daniel3303 Master Planner",
+      "shortName": "Master",
+      "tier": "Tier 3 · Legends & Search",
+      "r72": 78,
+      "qf36": 22,
+      "sf18": 5,
+      "finals": 0,
+      "champs": 0,
+      "maxInOneFinal": 0,
+      "finalsWithMultiCopy": 0,
+      "games": 972,
+      "wins": 199,
+      "ptsSum": 6421,
+      "stalemates": 75,
+      "bounties": 1119,
+      "byCopies": {
+        "1": {
+          "tables": 784,
+          "seats": 784,
+          "wins": 165,
+          "ptsSum": 5228,
+          "stalemates": 65
+        },
+        "2": {
+          "tables": 88,
+          "seats": 176,
+          "wins": 30,
+          "ptsSum": 1119,
+          "stalemates": 5
+        },
+        "3": {
+          "tables": 4,
+          "seats": 12,
+          "wins": 4,
+          "ptsSum": 74,
+          "stalemates": 0
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    "dad": {
+      "key": "dad",
+      "name": "Carr's D.A.D. (GCN)",
+      "shortName": "D.A.D.",
+      "tier": "Tier 4 · Neural Hybrids",
+      "r72": 98,
+      "qf36": 47,
+      "sf18": 19,
+      "finals": 2,
+      "champs": 0,
+      "maxInOneFinal": 1,
+      "finalsWithMultiCopy": 0,
+      "games": 1200,
+      "wins": 338,
+      "ptsSum": 8574,
+      "stalemates": 138,
+      "bounties": 1296,
+      "byCopies": {
+        "1": {
+          "tables": 932,
+          "seats": 932,
+          "wins": 288,
+          "ptsSum": 6795,
+          "stalemates": 93
+        },
+        "2": {
+          "tables": 119,
+          "seats": 238,
+          "wins": 45,
+          "ptsSum": 1568,
+          "stalemates": 18
+        },
+        "3": {
+          "tables": 10,
+          "seats": 30,
+          "wins": 5,
+          "ptsSum": 211,
+          "stalemates": 3
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      }
+    },
+    "ultimate": {
+      "key": "ultimate",
+      "name": "daniel3303 Ultimate (SMG)",
+      "shortName": "Ultimate",
+      "tier": "Tier 4 · Neural Hybrids",
+      "r72": 83,
+      "qf36": 21,
+      "sf18": 5,
+      "finals": 2,
+      "champs": 0,
+      "maxInOneFinal": 1,
+      "finalsWithMultiCopy": 0,
+      "games": 995,
+      "wins": 269,
+      "ptsSum": 6738,
+      "stalemates": 77,
+      "bounties": 1295,
+      "byCopies": {
+        "1": {
+          "tables": 794,
+          "seats": 794,
+          "wins": 217,
+          "ptsSum": 5385,
+          "stalemates": 66
+        },
+        "2": {
+          "tables": 96,
+          "seats": 192,
+          "wins": 51,
+          "ptsSum": 1289,
+          "stalemates": 4
+        },
+        "3": {
+          "tables": 3,
+          "seats": 9,
+          "wins": 1,
+          "ptsSum": 64,
+          "stalemates": 1
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      }
+    }
+  },
+  "seasonLogs": [
+    {
+      "season": 1,
+      "championId": "aiparam#8",
+      "championKey": "aiparam",
+      "championPts": 58,
+      "championWins": 3,
+      "finalStales": 0,
+      "finalists": [
+        {
+          "id": "aiparam#8",
+          "key": "aiparam",
+          "pts": 58,
+          "wins": 3
+        },
+        {
+          "id": "aiparam#1",
+          "key": "aiparam",
+          "pts": 58,
+          "wins": 3
+        },
+        {
+          "id": "aiparam#6",
+          "key": "aiparam",
+          "pts": 42,
+          "wins": 0
+        },
+        {
+          "id": "shaft#10",
+          "key": "shaft",
+          "pts": 38,
+          "wins": 0
+        },
+        {
+          "id": "quo#9",
+          "key": "quo",
+          "pts": 34,
+          "wins": 0
+        },
+        {
+          "id": "communist#2",
+          "key": "communist",
+          "pts": 22,
+          "wins": 0
+        }
+      ],
+      "maxCopiesInFinal": 3,
+      "speciesBreakdown": {
+        "aiparam": 3,
+        "communist": 1,
+        "shaft": 1,
+        "quo": 1
+      },
+      "setupCode": "wc8035:aiparam,aiparam,aiparam,shaft,quo,communist"
+    },
+    {
+      "season": 2,
+      "championId": "aiparam#7",
+      "championKey": "aiparam",
+      "championPts": 54,
+      "championWins": 2,
+      "finalStales": 0,
+      "finalists": [
+        {
+          "id": "aiparam#7",
+          "key": "aiparam",
+          "pts": 54,
+          "wins": 2
+        },
+        {
+          "id": "killbot#6",
+          "key": "killbot",
+          "pts": 44,
+          "wins": 2
+        },
+        {
+          "id": "aiparam#10",
+          "key": "aiparam",
+          "pts": 44,
+          "wins": 2
+        },
+        {
+          "id": "communist#3",
+          "key": "communist",
+          "pts": 40,
+          "wins": 0
+        },
+        {
+          "id": "bort#2",
+          "key": "bort",
+          "pts": 36,
+          "wins": 0
+        },
+        {
+          "id": "aiparam#3",
+          "key": "aiparam",
+          "pts": 34,
+          "wins": 0
+        }
+      ],
+      "maxCopiesInFinal": 3,
+      "speciesBreakdown": {
+        "aiparam": 3,
+        "communist": 1,
+        "bort": 1,
+        "killbot": 1
+      },
+      "setupCode": "wc8035:aiparam,killbot,aiparam,communist,bort,aiparam"
+    },
+    {
+      "season": 3,
+      "championId": "aiparam#2",
+      "championKey": "aiparam",
+      "championPts": 49,
+      "championWins": 2,
+      "finalStales": 1,
+      "finalists": [
+        {
+          "id": "aiparam#2",
+          "key": "aiparam",
+          "pts": 49,
+          "wins": 2
+        },
+        {
+          "id": "shaft#7",
+          "key": "shaft",
+          "pts": 49,
+          "wins": 0
+        },
+        {
+          "id": "aiparam#8",
+          "key": "aiparam",
+          "pts": 47,
+          "wins": 2
+        },
+        {
+          "id": "shaft#5",
+          "key": "shaft",
+          "pts": 43,
+          "wins": 0
+        },
+        {
+          "id": "communist#4",
+          "key": "communist",
+          "pts": 35,
+          "wins": 0
+        },
+        {
+          "id": "killbot#4",
+          "key": "killbot",
+          "pts": 29,
+          "wins": 1
+        }
+      ],
+      "maxCopiesInFinal": 2,
+      "speciesBreakdown": {
+        "aiparam": 2,
+        "killbot": 1,
+        "shaft": 2,
+        "communist": 1
+      },
+      "setupCode": "wc8035:aiparam,shaft,aiparam,shaft,communist,killbot"
+    },
+    {
+      "season": 4,
+      "championId": "aiparam#3",
+      "championKey": "aiparam",
+      "championPts": 51,
+      "championWins": 1,
+      "finalStales": 3,
+      "finalists": [
+        {
+          "id": "aiparam#3",
+          "key": "aiparam",
+          "pts": 51,
+          "wins": 1
+        },
+        {
+          "id": "aiparam#4",
+          "key": "aiparam",
+          "pts": 51,
+          "wins": 0
+        },
+        {
+          "id": "communist#1",
+          "key": "communist",
+          "pts": 49,
+          "wins": 0
+        },
+        {
+          "id": "bort#6",
+          "key": "bort",
+          "pts": 39,
+          "wins": 0
+        },
+        {
+          "id": "reaper#2",
+          "key": "reaper",
+          "pts": 38,
+          "wins": 2
+        },
+        {
+          "id": "reaper#5",
+          "key": "reaper",
+          "pts": 24,
+          "wins": 0
+        }
+      ],
+      "maxCopiesInFinal": 2,
+      "speciesBreakdown": {
+        "aiparam": 2,
+        "communist": 1,
+        "reaper": 2,
+        "bort": 1
+      },
+      "setupCode": "wc8035:aiparam,aiparam,communist,bort,reaper,reaper"
+    },
+    {
+      "season": 5,
+      "championId": "aiparam#7",
+      "championKey": "aiparam",
+      "championPts": 60,
+      "championWins": 3,
+      "finalStales": 0,
+      "finalists": [
+        {
+          "id": "aiparam#7",
+          "key": "aiparam",
+          "pts": 60,
+          "wins": 3
+        },
+        {
+          "id": "killbot#9",
+          "key": "killbot",
+          "pts": 42,
+          "wins": 2
+        },
+        {
+          "id": "shaft#5",
+          "key": "shaft",
+          "pts": 40,
+          "wins": 0
+        },
+        {
+          "id": "communist#6",
+          "key": "communist",
+          "pts": 38,
+          "wins": 0
+        },
+        {
+          "id": "yura#1",
+          "key": "yura",
+          "pts": 36,
+          "wins": 1
+        },
+        {
+          "id": "shaft#4",
+          "key": "shaft",
+          "pts": 36,
+          "wins": 0
+        }
+      ],
+      "maxCopiesInFinal": 2,
+      "speciesBreakdown": {
+        "shaft": 2,
+        "yura": 1,
+        "killbot": 1,
+        "communist": 1,
+        "aiparam": 1
+      },
+      "setupCode": "wc8035:aiparam,killbot,shaft,communist,yura,shaft"
+    },
+    {
+      "season": 6,
+      "championId": "quo#9",
+      "championKey": "quo",
+      "championPts": 54,
+      "championWins": 1,
+      "finalStales": 0,
+      "finalists": [
+        {
+          "id": "quo#9",
+          "key": "quo",
+          "pts": 54,
+          "wins": 1
+        },
+        {
+          "id": "killbot#3",
+          "key": "killbot",
+          "pts": 48,
+          "wins": 3
+        },
+        {
+          "id": "aiparam#8",
+          "key": "aiparam",
+          "pts": 42,
+          "wins": 1
+        },
+        {
+          "id": "aiparam#2",
+          "key": "aiparam",
+          "pts": 40,
+          "wins": 1
+        },
+        {
+          "id": "shaft#4",
+          "key": "shaft",
+          "pts": 40,
+          "wins": 0
+        },
+        {
+          "id": "bort#6",
+          "key": "bort",
+          "pts": 28,
+          "wins": 0
+        }
+      ],
+      "maxCopiesInFinal": 2,
+      "speciesBreakdown": {
+        "killbot": 1,
+        "shaft": 1,
+        "aiparam": 2,
+        "bort": 1,
+        "quo": 1
+      },
+      "setupCode": "wc8035:quo,killbot,aiparam,aiparam,shaft,bort"
+    },
+    {
+      "season": 7,
+      "championId": "aiparam#1",
+      "championKey": "aiparam",
+      "championPts": 52,
+      "championWins": 1,
+      "finalStales": 1,
+      "finalists": [
+        {
+          "id": "aiparam#1",
+          "key": "aiparam",
+          "pts": 52,
+          "wins": 1
+        },
+        {
+          "id": "shaft#5",
+          "key": "shaft",
+          "pts": 48,
+          "wins": 0
+        },
+        {
+          "id": "dad#2",
+          "key": "dad",
+          "pts": 46,
+          "wins": 3
+        },
+        {
+          "id": "shaft#2",
+          "key": "shaft",
+          "pts": 40,
+          "wins": 0
+        },
+        {
+          "id": "shaft#9",
+          "key": "shaft",
+          "pts": 34,
+          "wins": 0
+        },
+        {
+          "id": "ultimate#9",
+          "key": "ultimate",
+          "pts": 32,
+          "wins": 1
+        }
+      ],
+      "maxCopiesInFinal": 3,
+      "speciesBreakdown": {
+        "ultimate": 1,
+        "aiparam": 1,
+        "shaft": 3,
+        "dad": 1
+      },
+      "setupCode": "wc8035:aiparam,shaft,dad,shaft,shaft,ultimate"
+    },
+    {
+      "season": 8,
+      "championId": "reaper#10",
+      "championKey": "reaper",
+      "championPts": 54,
+      "championWins": 4,
+      "finalStales": 2,
+      "finalists": [
+        {
+          "id": "reaper#10",
+          "key": "reaper",
+          "pts": 54,
+          "wins": 4
+        },
+        {
+          "id": "shaft#10",
+          "key": "shaft",
+          "pts": 52,
+          "wins": 0
+        },
+        {
+          "id": "aiparam#4",
+          "key": "aiparam",
+          "pts": 42,
+          "wins": 0
+        },
+        {
+          "id": "communist#1",
+          "key": "communist",
+          "pts": 40,
+          "wins": 0
+        },
+        {
+          "id": "communist#6",
+          "key": "communist",
+          "pts": 36,
+          "wins": 0
+        },
+        {
+          "id": "quo#4",
+          "key": "quo",
+          "pts": 28,
+          "wins": 0
+        }
+      ],
+      "maxCopiesInFinal": 2,
+      "speciesBreakdown": {
+        "aiparam": 1,
+        "communist": 2,
+        "shaft": 1,
+        "quo": 1,
+        "reaper": 1
+      },
+      "setupCode": "wc8035:reaper,shaft,aiparam,communist,communist,quo"
+    },
+    {
+      "season": 9,
+      "championId": "killbot#2",
+      "championKey": "killbot",
+      "championPts": 66,
+      "championWins": 4,
+      "finalStales": 0,
+      "finalists": [
+        {
+          "id": "killbot#2",
+          "key": "killbot",
+          "pts": 66,
+          "wins": 4
+        },
+        {
+          "id": "aiparam#1",
+          "key": "aiparam",
+          "pts": 46,
+          "wins": 2
+        },
+        {
+          "id": "shaft#10",
+          "key": "shaft",
+          "pts": 46,
+          "wins": 0
+        },
+        {
+          "id": "shaft#1",
+          "key": "shaft",
+          "pts": 44,
+          "wins": 0
+        },
+        {
+          "id": "communist#6",
+          "key": "communist",
+          "pts": 30,
+          "wins": 0
+        },
+        {
+          "id": "aiparam#4",
+          "key": "aiparam",
+          "pts": 20,
+          "wins": 0
+        }
+      ],
+      "maxCopiesInFinal": 2,
+      "speciesBreakdown": {
+        "aiparam": 2,
+        "shaft": 2,
+        "killbot": 1,
+        "communist": 1
+      },
+      "setupCode": "wc8035:killbot,aiparam,shaft,shaft,communist,aiparam"
+    },
+    {
+      "season": 10,
+      "championId": "aiparam#2",
+      "championKey": "aiparam",
+      "championPts": 60,
+      "championWins": 4,
+      "finalStales": 0,
+      "finalists": [
+        {
+          "id": "aiparam#2",
+          "key": "aiparam",
+          "pts": 60,
+          "wins": 4
+        },
+        {
+          "id": "aiparam#9",
+          "key": "aiparam",
+          "pts": 50,
+          "wins": 2
+        },
+        {
+          "id": "communist#5",
+          "key": "communist",
+          "pts": 46,
+          "wins": 0
+        },
+        {
+          "id": "shaft#2",
+          "key": "shaft",
+          "pts": 40,
+          "wins": 0
+        },
+        {
+          "id": "shaft#10",
+          "key": "shaft",
+          "pts": 36,
+          "wins": 0
+        },
+        {
+          "id": "communist#9",
+          "key": "communist",
+          "pts": 20,
+          "wins": 0
+        }
+      ],
+      "maxCopiesInFinal": 2,
+      "speciesBreakdown": {
+        "aiparam": 2,
+        "communist": 2,
+        "shaft": 2
+      },
+      "setupCode": "wc8035:aiparam,aiparam,communist,shaft,shaft,communist"
+    },
+    {
+      "season": 11,
+      "championId": "aiparam#4",
+      "championKey": "aiparam",
+      "championPts": 56,
+      "championWins": 4,
+      "finalStales": 0,
+      "finalists": [
+        {
+          "id": "aiparam#4",
+          "key": "aiparam",
+          "pts": 56,
+          "wins": 4
+        },
+        {
+          "id": "shaft#3",
+          "key": "shaft",
+          "pts": 48,
+          "wins": 0
+        },
+        {
+          "id": "communist#4",
+          "key": "communist",
+          "pts": 42,
+          "wins": 0
+        },
+        {
+          "id": "yura#10",
+          "key": "yura",
+          "pts": 38,
+          "wins": 2
+        },
+        {
+          "id": "communist#5",
+          "key": "communist",
+          "pts": 38,
+          "wins": 0
+        },
+        {
+          "id": "bort#8",
+          "key": "bort",
+          "pts": 30,
+          "wins": 0
+        }
+      ],
+      "maxCopiesInFinal": 2,
+      "speciesBreakdown": {
+        "communist": 2,
+        "bort": 1,
+        "yura": 1,
+        "aiparam": 1,
+        "shaft": 1
+      },
+      "setupCode": "wc8035:aiparam,shaft,communist,yura,communist,bort"
+    },
+    {
+      "season": 12,
+      "championId": "aiparam#7",
+      "championKey": "aiparam",
+      "championPts": 56,
+      "championWins": 3,
+      "finalStales": 0,
+      "finalists": [
+        {
+          "id": "aiparam#7",
+          "key": "aiparam",
+          "pts": 56,
+          "wins": 3
+        },
+        {
+          "id": "communist#9",
+          "key": "communist",
+          "pts": 42,
+          "wins": 0
+        },
+        {
+          "id": "shaft#2",
+          "key": "shaft",
+          "pts": 42,
+          "wins": 0
+        },
+        {
+          "id": "aiparam#6",
+          "key": "aiparam",
+          "pts": 40,
+          "wins": 2
+        },
+        {
+          "id": "aiparam#4",
+          "key": "aiparam",
+          "pts": 36,
+          "wins": 1
+        },
+        {
+          "id": "aiparam#2",
+          "key": "aiparam",
+          "pts": 36,
+          "wins": 0
+        }
+      ],
+      "maxCopiesInFinal": 4,
+      "speciesBreakdown": {
+        "aiparam": 4,
+        "communist": 1,
+        "shaft": 1
+      },
+      "setupCode": "wc8035:aiparam,communist,shaft,aiparam,aiparam,aiparam"
+    },
+    {
+      "season": 13,
+      "championId": "bort#6",
+      "championKey": "bort",
+      "championPts": 54,
+      "championWins": 2,
+      "finalStales": 1,
+      "finalists": [
+        {
+          "id": "bort#6",
+          "key": "bort",
+          "pts": 54,
+          "wins": 2
+        },
+        {
+          "id": "shaft#1",
+          "key": "shaft",
+          "pts": 48,
+          "wins": 0
+        },
+        {
+          "id": "reaper#1",
+          "key": "reaper",
+          "pts": 40,
+          "wins": 1
+        },
+        {
+          "id": "reaper#5",
+          "key": "reaper",
+          "pts": 38,
+          "wins": 1
+        },
+        {
+          "id": "dad#5",
+          "key": "dad",
+          "pts": 36,
+          "wins": 1
+        },
+        {
+          "id": "quo#3",
+          "key": "quo",
+          "pts": 36,
+          "wins": 0
+        }
+      ],
+      "maxCopiesInFinal": 2,
+      "speciesBreakdown": {
+        "reaper": 2,
+        "quo": 1,
+        "dad": 1,
+        "shaft": 1,
+        "bort": 1
+      },
+      "setupCode": "wc8035:bort,shaft,reaper,reaper,dad,quo"
+    },
+    {
+      "season": 14,
+      "championId": "aiparam#10",
+      "championKey": "aiparam",
+      "championPts": 53,
+      "championWins": 2,
+      "finalStales": 1,
+      "finalists": [
+        {
+          "id": "aiparam#10",
+          "key": "aiparam",
+          "pts": 53,
+          "wins": 2
+        },
+        {
+          "id": "shaft#6",
+          "key": "shaft",
+          "pts": 53,
+          "wins": 0
+        },
+        {
+          "id": "communist#8",
+          "key": "communist",
+          "pts": 45,
+          "wins": 0
+        },
+        {
+          "id": "bort#1",
+          "key": "bort",
+          "pts": 37,
+          "wins": 0
+        },
+        {
+          "id": "killbot#6",
+          "key": "killbot",
+          "pts": 36,
+          "wins": 2
+        },
+        {
+          "id": "reaper#5",
+          "key": "reaper",
+          "pts": 28,
+          "wins": 1
+        }
+      ],
+      "maxCopiesInFinal": 1,
+      "speciesBreakdown": {
+        "communist": 1,
+        "killbot": 1,
+        "reaper": 1,
+        "bort": 1,
+        "aiparam": 1,
+        "shaft": 1
+      },
+      "setupCode": "wc8035:aiparam,shaft,communist,bort,killbot,reaper"
+    },
+    {
+      "season": 15,
+      "championId": "shaft#4",
+      "championKey": "shaft",
+      "championPts": 46,
+      "championWins": 1,
+      "finalStales": 1,
+      "finalists": [
+        {
+          "id": "shaft#4",
+          "key": "shaft",
+          "pts": 46,
+          "wins": 1
+        },
+        {
+          "id": "communist#1",
+          "key": "communist",
+          "pts": 46,
+          "wins": 1
+        },
+        {
+          "id": "bort#2",
+          "key": "bort",
+          "pts": 44,
+          "wins": 1
+        },
+        {
+          "id": "communist#2",
+          "key": "communist",
+          "pts": 42,
+          "wins": 0
+        },
+        {
+          "id": "bort#1",
+          "key": "bort",
+          "pts": 40,
+          "wins": 0
+        },
+        {
+          "id": "reaper#10",
+          "key": "reaper",
+          "pts": 34,
+          "wins": 2
+        }
+      ],
+      "maxCopiesInFinal": 2,
+      "speciesBreakdown": {
+        "shaft": 1,
+        "communist": 2,
+        "bort": 2,
+        "reaper": 1
+      },
+      "setupCode": "wc8035:shaft,communist,bort,communist,bort,reaper"
+    },
+    {
+      "season": 16,
+      "championId": "aiparam#10",
+      "championKey": "aiparam",
+      "championPts": 56,
+      "championWins": 2,
+      "finalStales": 2,
+      "finalists": [
+        {
+          "id": "aiparam#10",
+          "key": "aiparam",
+          "pts": 56,
+          "wins": 2
+        },
+        {
+          "id": "aiparam#5",
+          "key": "aiparam",
+          "pts": 55,
+          "wins": 1
+        },
+        {
+          "id": "communist#8",
+          "key": "communist",
+          "pts": 42,
+          "wins": 0
+        },
+        {
+          "id": "communist#7",
+          "key": "communist",
+          "pts": 41,
+          "wins": 0
+        },
+        {
+          "id": "communist#5",
+          "key": "communist",
+          "pts": 32,
+          "wins": 0
+        },
+        {
+          "id": "killbot#7",
+          "key": "killbot",
+          "pts": 26,
+          "wins": 1
+        }
+      ],
+      "maxCopiesInFinal": 3,
+      "speciesBreakdown": {
+        "aiparam": 2,
+        "killbot": 1,
+        "communist": 3
+      },
+      "setupCode": "wc8035:aiparam,aiparam,communist,communist,communist,killbot"
+    },
+    {
+      "season": 17,
+      "championId": "aiparam#3",
+      "championKey": "aiparam",
+      "championPts": 69,
+      "championWins": 5,
+      "finalStales": 1,
+      "finalists": [
+        {
+          "id": "aiparam#3",
+          "key": "aiparam",
+          "pts": 69,
+          "wins": 5
+        },
+        {
+          "id": "aiparam#8",
+          "key": "aiparam",
+          "pts": 47,
+          "wins": 0
+        },
+        {
+          "id": "shaft#1",
+          "key": "shaft",
+          "pts": 43,
+          "wins": 0
+        },
+        {
+          "id": "communist#4",
+          "key": "communist",
+          "pts": 35,
+          "wins": 0
+        },
+        {
+          "id": "reaper#8",
+          "key": "reaper",
+          "pts": 32,
+          "wins": 0
+        },
+        {
+          "id": "communist#2",
+          "key": "communist",
+          "pts": 26,
+          "wins": 0
+        }
+      ],
+      "maxCopiesInFinal": 2,
+      "speciesBreakdown": {
+        "aiparam": 2,
+        "reaper": 1,
+        "shaft": 1,
+        "communist": 2
+      },
+      "setupCode": "wc8035:aiparam,aiparam,shaft,communist,reaper,communist"
+    },
+    {
+      "season": 18,
+      "championId": "aiparam#9",
+      "championKey": "aiparam",
+      "championPts": 58,
+      "championWins": 3,
+      "finalStales": 2,
+      "finalists": [
+        {
+          "id": "aiparam#9",
+          "key": "aiparam",
+          "pts": 58,
+          "wins": 3
+        },
+        {
+          "id": "shaft#9",
+          "key": "shaft",
+          "pts": 52,
+          "wins": 0
+        },
+        {
+          "id": "communist#9",
+          "key": "communist",
+          "pts": 42,
+          "wins": 0
+        },
+        {
+          "id": "communist#5",
+          "key": "communist",
+          "pts": 38,
+          "wins": 0
+        },
+        {
+          "id": "aiparam#8",
+          "key": "aiparam",
+          "pts": 32,
+          "wins": 1
+        },
+        {
+          "id": "bort#4",
+          "key": "bort",
+          "pts": 30,
+          "wins": 0
+        }
+      ],
+      "maxCopiesInFinal": 2,
+      "speciesBreakdown": {
+        "aiparam": 2,
+        "communist": 2,
+        "shaft": 1,
+        "bort": 1
+      },
+      "setupCode": "wc8035:aiparam,shaft,communist,communist,aiparam,bort"
+    },
+    {
+      "season": 19,
+      "championId": "aiparam#6",
+      "championKey": "aiparam",
+      "championPts": 61,
+      "championWins": 4,
+      "finalStales": 1,
+      "finalists": [
+        {
+          "id": "aiparam#6",
+          "key": "aiparam",
+          "pts": 61,
+          "wins": 4
+        },
+        {
+          "id": "aiparam#8",
+          "key": "aiparam",
+          "pts": 53,
+          "wins": 1
+        },
+        {
+          "id": "shaft#9",
+          "key": "shaft",
+          "pts": 49,
+          "wins": 0
+        },
+        {
+          "id": "communist#1",
+          "key": "communist",
+          "pts": 39,
+          "wins": 0
+        },
+        {
+          "id": "communist#8",
+          "key": "communist",
+          "pts": 32,
+          "wins": 0
+        },
+        {
+          "id": "reaper#6",
+          "key": "reaper",
+          "pts": 18,
+          "wins": 0
+        }
+      ],
+      "maxCopiesInFinal": 2,
+      "speciesBreakdown": {
+        "reaper": 1,
+        "shaft": 1,
+        "aiparam": 2,
+        "communist": 2
+      },
+      "setupCode": "wc8035:aiparam,aiparam,shaft,communist,communist,reaper"
+    },
+    {
+      "season": 20,
+      "championId": "shaft#1",
+      "championKey": "shaft",
+      "championPts": 59,
+      "championWins": 0,
+      "finalStales": 1,
+      "finalists": [
+        {
+          "id": "shaft#1",
+          "key": "shaft",
+          "pts": 59,
+          "wins": 0
+        },
+        {
+          "id": "reaper#8",
+          "key": "reaper",
+          "pts": 46,
+          "wins": 3
+        },
+        {
+          "id": "ultimate#10",
+          "key": "ultimate",
+          "pts": 41,
+          "wins": 2
+        },
+        {
+          "id": "communist#2",
+          "key": "communist",
+          "pts": 40,
+          "wins": 0
+        },
+        {
+          "id": "shaft#6",
+          "key": "shaft",
+          "pts": 35,
+          "wins": 0
+        },
+        {
+          "id": "communist#10",
+          "key": "communist",
+          "pts": 31,
+          "wins": 0
+        }
+      ],
+      "maxCopiesInFinal": 2,
+      "speciesBreakdown": {
+        "reaper": 1,
+        "shaft": 2,
+        "communist": 2,
+        "ultimate": 1
+      },
+      "setupCode": "wc8035:shaft,reaper,ultimate,communist,shaft,communist"
+    },
+    {
+      "season": 21,
+      "championId": "killbot#4",
+      "championKey": "killbot",
+      "championPts": 50,
+      "championWins": 2,
+      "finalStales": 0,
+      "finalists": [
+        {
+          "id": "killbot#4",
+          "key": "killbot",
+          "pts": 50,
+          "wins": 2
+        },
+        {
+          "id": "shaft#9",
+          "key": "shaft",
+          "pts": 46,
+          "wins": 0
+        },
+        {
+          "id": "reaper#8",
+          "key": "reaper",
+          "pts": 44,
+          "wins": 3
+        },
+        {
+          "id": "aiparam#10",
+          "key": "aiparam",
+          "pts": 40,
+          "wins": 0
+        },
+        {
+          "id": "communist#8",
+          "key": "communist",
+          "pts": 38,
+          "wins": 0
+        },
+        {
+          "id": "killbot#3",
+          "key": "killbot",
+          "pts": 34,
+          "wins": 1
+        }
+      ],
+      "maxCopiesInFinal": 2,
+      "speciesBreakdown": {
+        "reaper": 1,
+        "communist": 1,
+        "killbot": 2,
+        "aiparam": 1,
+        "shaft": 1
+      },
+      "setupCode": "wc8035:killbot,shaft,reaper,aiparam,communist,killbot"
+    }
+  ],
+  "summaryRows": [
+    {
+      "key": "aiparam",
+      "name": "Lütolf AIParam (TD 7-Feat)",
+      "shortName": "AIParam",
+      "tier": "Tier 2 · Classic Heuristics",
+      "r72": 112,
+      "qf36": 72,
+      "sf18": 52,
+      "finals": 34,
+      "champs": 14,
+      "maxInOneFinal": 4,
+      "finalsWithMultiCopy": 12,
+      "games": 1666,
+      "wins": 393,
+      "ptsSum": 13559,
+      "stalemates": 160,
+      "bounties": 1450,
+      "byCopies": {
+        "1": {
+          "tables": 1053,
+          "seats": 1053,
+          "wins": 260,
+          "ptsSum": 8810,
+          "stalemates": 103
+        },
+        "2": {
+          "tables": 248,
+          "seats": 496,
+          "wins": 107,
+          "ptsSum": 3878,
+          "stalemates": 27
+        },
+        "3": {
+          "tables": 31,
+          "seats": 93,
+          "wins": 20,
+          "ptsSum": 703,
+          "stalemates": 1
+        },
+        "4": {
+          "tables": 6,
+          "seats": 24,
+          "wins": 6,
+          "ptsSum": 168,
+          "stalemates": 0
+        }
+      },
+      "winPct": 23.589435774309724,
+      "avgPts": 8.138655462184873,
+      "stalePct": 9.603841536614647,
+      "avgFinalsPerSeason": 1.619047619047619,
+      "finalistRatePct": 16.19047619047619,
+      "champPct": 66.66666666666666,
+      "r1Win": 24.691358024691358,
+      "r2Win": 21.572580645161292,
+      "r3Win": 21.50537634408602,
+      "r4Win": 25,
+      "r1Pts": 8.366571699905034,
+      "r2Pts": 7.818548387096774,
+      "r3Pts": 7.559139784946237,
+      "r4Pts": 7,
+      "r1Stale": 9.781576448243115,
+      "r2Stale": 10.887096774193548,
+      "r3Stale": 3.225806451612903,
+      "r4Stale": 0,
+      "n1": 1053,
+      "n2": 496,
+      "n3": 93,
+      "n4": 24,
+      "t2": 248,
+      "t3": 31,
+      "t4": 6
+    },
+    {
+      "key": "shaft",
+      "name": "Shaft / Turtle (Lux)",
+      "shortName": "Shaft",
+      "tier": "Tier 1 · Archetypes & SMG",
+      "r72": 97,
+      "qf36": 63,
+      "sf18": 48,
+      "finals": 25,
+      "champs": 2,
+      "maxInOneFinal": 3,
+      "finalsWithMultiCopy": 6,
+      "games": 1515,
+      "wins": 13,
+      "ptsSum": 12111,
+      "stalemates": 215,
+      "bounties": 284,
+      "byCopies": {
+        "1": {
+          "tables": 1069,
+          "seats": 1069,
+          "wins": 9,
+          "ptsSum": 8761,
+          "stalemates": 144
+        },
+        "2": {
+          "tables": 199,
+          "seats": 398,
+          "wins": 4,
+          "ptsSum": 3022,
+          "stalemates": 34
+        },
+        "3": {
+          "tables": 16,
+          "seats": 48,
+          "wins": 0,
+          "ptsSum": 328,
+          "stalemates": 1
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      },
+      "winPct": 0.8580858085808581,
+      "avgPts": 7.994059405940594,
+      "stalePct": 14.19141914191419,
+      "avgFinalsPerSeason": 1.1904761904761905,
+      "finalistRatePct": 11.904761904761903,
+      "champPct": 9.523809523809524,
+      "r1Win": 0.841908325537886,
+      "r2Win": 1.0050251256281406,
+      "r3Win": 0,
+      "r4Win": null,
+      "r1Pts": 8.195509822263798,
+      "r2Pts": 7.592964824120603,
+      "r3Pts": 6.833333333333333,
+      "r4Pts": null,
+      "r1Stale": 13.470533208606176,
+      "r2Stale": 17.08542713567839,
+      "r3Stale": 6.25,
+      "r4Stale": null,
+      "n1": 1069,
+      "n2": 398,
+      "n3": 48,
+      "n4": 0,
+      "t2": 199,
+      "t3": 16,
+      "t4": 0
+    },
+    {
+      "key": "killbot",
+      "name": "Killbot (Lux)",
+      "shortName": "Killbot",
+      "tier": "Tier 2 · Classic Heuristics",
+      "r72": 125,
+      "qf36": 66,
+      "sf18": 29,
+      "finals": 9,
+      "champs": 2,
+      "maxInOneFinal": 2,
+      "finalsWithMultiCopy": 1,
+      "games": 1439,
+      "wins": 377,
+      "ptsSum": 10542,
+      "stalemates": 71,
+      "bounties": 2202,
+      "byCopies": {
+        "1": {
+          "tables": 1036,
+          "seats": 1036,
+          "wins": 279,
+          "ptsSum": 7678,
+          "stalemates": 55
+        },
+        "2": {
+          "tables": 176,
+          "seats": 352,
+          "wins": 90,
+          "ptsSum": 2504,
+          "stalemates": 5
+        },
+        "3": {
+          "tables": 17,
+          "seats": 51,
+          "wins": 8,
+          "ptsSum": 360,
+          "stalemates": 2
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      },
+      "winPct": 26.19874913134121,
+      "avgPts": 7.3259207783182765,
+      "stalePct": 4.933981931897151,
+      "avgFinalsPerSeason": 0.42857142857142855,
+      "finalistRatePct": 4.285714285714286,
+      "champPct": 9.523809523809524,
+      "r1Win": 26.930501930501933,
+      "r2Win": 25.568181818181817,
+      "r3Win": 15.686274509803921,
+      "r4Win": null,
+      "r1Pts": 7.411196911196911,
+      "r2Pts": 7.113636363636363,
+      "r3Pts": 7.0588235294117645,
+      "r4Pts": null,
+      "r1Stale": 5.308880308880308,
+      "r2Stale": 2.840909090909091,
+      "r3Stale": 11.76470588235294,
+      "r4Stale": null,
+      "n1": 1036,
+      "n2": 352,
+      "n3": 51,
+      "n4": 0,
+      "t2": 176,
+      "t3": 17,
+      "t4": 0
+    },
+    {
+      "key": "reaper",
+      "name": "Bertrand Reaper v6.3",
+      "shortName": "Reaper",
+      "tier": "Tier 3 · Legends & Search",
+      "r72": 138,
+      "qf36": 86,
+      "sf18": 41,
+      "finals": 11,
+      "champs": 1,
+      "maxInOneFinal": 2,
+      "finalsWithMultiCopy": 2,
+      "games": 1618,
+      "wins": 528,
+      "ptsSum": 12437,
+      "stalemates": 105,
+      "bounties": 2889,
+      "byCopies": {
+        "1": {
+          "tables": 1095,
+          "seats": 1095,
+          "wins": 394,
+          "ptsSum": 8830,
+          "stalemates": 73
+        },
+        "2": {
+          "tables": 222,
+          "seats": 444,
+          "wins": 120,
+          "ptsSum": 3083,
+          "stalemates": 16
+        },
+        "3": {
+          "tables": 25,
+          "seats": 75,
+          "wins": 13,
+          "ptsSum": 490,
+          "stalemates": 0
+        },
+        "4": {
+          "tables": 1,
+          "seats": 4,
+          "wins": 1,
+          "ptsSum": 34,
+          "stalemates": 0
+        }
+      },
+      "winPct": 32.63288009888752,
+      "avgPts": 7.686650185414091,
+      "stalePct": 6.489493201483312,
+      "avgFinalsPerSeason": 0.5238095238095238,
+      "finalistRatePct": 5.238095238095238,
+      "champPct": 4.761904761904762,
+      "r1Win": 35.981735159817354,
+      "r2Win": 27.027027027027028,
+      "r3Win": 17.333333333333336,
+      "r4Win": 25,
+      "r1Pts": 8.06392694063927,
+      "r2Pts": 6.943693693693693,
+      "r3Pts": 6.533333333333333,
+      "r4Pts": 8.5,
+      "r1Stale": 6.666666666666667,
+      "r2Stale": 7.207207207207207,
+      "r3Stale": 0,
+      "r4Stale": 0,
+      "n1": 1095,
+      "n2": 444,
+      "n3": 75,
+      "n4": 4,
+      "t2": 222,
+      "t3": 25,
+      "t4": 1
+    },
+    {
+      "key": "bort",
+      "name": "Bort (Lux)",
+      "shortName": "Bort",
+      "tier": "Tier 2 · Classic Heuristics",
+      "r72": 129,
+      "qf36": 91,
+      "sf18": 52,
+      "finals": 9,
+      "champs": 1,
+      "maxInOneFinal": 2,
+      "finalsWithMultiCopy": 1,
+      "games": 1643,
+      "wins": 220,
+      "ptsSum": 12792,
+      "stalemates": 234,
+      "bounties": 1142,
+      "byCopies": {
+        "1": {
+          "tables": 1120,
+          "seats": 1120,
+          "wins": 171,
+          "ptsSum": 8989,
+          "stalemates": 145
+        },
+        "2": {
+          "tables": 221,
+          "seats": 442,
+          "wins": 42,
+          "ptsSum": 3233,
+          "stalemates": 37
+        },
+        "3": {
+          "tables": 27,
+          "seats": 81,
+          "wins": 7,
+          "ptsSum": 570,
+          "stalemates": 5
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      },
+      "winPct": 13.390139987827146,
+      "avgPts": 7.785757760194766,
+      "stalePct": 14.242239805234327,
+      "avgFinalsPerSeason": 0.42857142857142855,
+      "finalistRatePct": 4.285714285714286,
+      "champPct": 4.761904761904762,
+      "r1Win": 15.267857142857144,
+      "r2Win": 9.502262443438914,
+      "r3Win": 8.641975308641975,
+      "r4Win": null,
+      "r1Pts": 8.025892857142857,
+      "r2Pts": 7.3144796380090495,
+      "r3Pts": 7.037037037037037,
+      "r4Pts": null,
+      "r1Stale": 12.946428571428573,
+      "r2Stale": 16.7420814479638,
+      "r3Stale": 18.51851851851852,
+      "r4Stale": null,
+      "n1": 1120,
+      "n2": 442,
+      "n3": 81,
+      "n4": 0,
+      "t2": 221,
+      "t3": 27,
+      "t4": 0
+    },
+    {
+      "key": "quo",
+      "name": "Quo (Lux)",
+      "shortName": "Quo",
+      "tier": "Tier 2 · Classic Heuristics",
+      "r72": 102,
+      "qf36": 56,
+      "sf18": 24,
+      "finals": 4,
+      "champs": 1,
+      "maxInOneFinal": 1,
+      "finalsWithMultiCopy": 0,
+      "games": 1280,
+      "wins": 114,
+      "ptsSum": 9516,
+      "stalemates": 104,
+      "bounties": 1075,
+      "byCopies": {
+        "1": {
+          "tables": 1003,
+          "seats": 1003,
+          "wins": 96,
+          "ptsSum": 7557,
+          "stalemates": 83
+        },
+        "2": {
+          "tables": 128,
+          "seats": 256,
+          "wins": 17,
+          "ptsSum": 1833,
+          "stalemates": 9
+        },
+        "3": {
+          "tables": 7,
+          "seats": 21,
+          "wins": 1,
+          "ptsSum": 126,
+          "stalemates": 1
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      },
+      "winPct": 8.90625,
+      "avgPts": 7.434375,
+      "stalePct": 8.125,
+      "avgFinalsPerSeason": 0.19047619047619047,
+      "finalistRatePct": 1.9047619047619049,
+      "champPct": 4.761904761904762,
+      "r1Win": 9.571286141575275,
+      "r2Win": 6.640625,
+      "r3Win": 4.761904761904762,
+      "r4Win": null,
+      "r1Pts": 7.5343968095712865,
+      "r2Pts": 7.16015625,
+      "r3Pts": 6,
+      "r4Pts": null,
+      "r1Stale": 8.275174476570289,
+      "r2Stale": 7.03125,
+      "r3Stale": 14.285714285714285,
+      "r4Stale": null,
+      "n1": 1003,
+      "n2": 256,
+      "n3": 21,
+      "n4": 0,
+      "t2": 128,
+      "t3": 7,
+      "t4": 0
+    },
+    {
+      "key": "communist",
+      "name": "Communist (Lux)",
+      "shortName": "Commie",
+      "tier": "Tier 1 · Archetypes & SMG",
+      "r72": 142,
+      "qf36": 117,
+      "sf18": 78,
+      "finals": 28,
+      "champs": 0,
+      "maxInOneFinal": 3,
+      "finalsWithMultiCopy": 9,
+      "games": 2004,
+      "wins": 107,
+      "ptsSum": 16053,
+      "stalemates": 356,
+      "bounties": 645,
+      "byCopies": {
+        "1": {
+          "tables": 1116,
+          "seats": 1116,
+          "wins": 70,
+          "ptsSum": 9357,
+          "stalemates": 139
+        },
+        "2": {
+          "tables": 337,
+          "seats": 674,
+          "wins": 27,
+          "ptsSum": 5138,
+          "stalemates": 77
+        },
+        "3": {
+          "tables": 62,
+          "seats": 186,
+          "wins": 9,
+          "ptsSum": 1356,
+          "stalemates": 17
+        },
+        "4": {
+          "tables": 7,
+          "seats": 28,
+          "wins": 1,
+          "ptsSum": 202,
+          "stalemates": 3
+        }
+      },
+      "winPct": 5.33932135728543,
+      "avgPts": 8.010479041916168,
+      "stalePct": 17.764471057884233,
+      "avgFinalsPerSeason": 1.3333333333333333,
+      "finalistRatePct": 13.333333333333334,
+      "champPct": 0,
+      "r1Win": 6.272401433691756,
+      "r2Win": 4.005934718100891,
+      "r3Win": 4.838709677419355,
+      "r4Win": 3.571428571428571,
+      "r1Pts": 8.384408602150538,
+      "r2Pts": 7.623145400593472,
+      "r3Pts": 7.290322580645161,
+      "r4Pts": 7.214285714285714,
+      "r1Stale": 12.455197132616487,
+      "r2Stale": 22.8486646884273,
+      "r3Stale": 27.419354838709676,
+      "r4Stale": 42.857142857142854,
+      "n1": 1116,
+      "n2": 674,
+      "n3": 186,
+      "n4": 28,
+      "t2": 337,
+      "t3": 62,
+      "t4": 7
+    },
+    {
+      "key": "dad",
+      "name": "Carr's D.A.D. (GCN)",
+      "shortName": "D.A.D.",
+      "tier": "Tier 4 · Neural Hybrids",
+      "r72": 98,
+      "qf36": 47,
+      "sf18": 19,
+      "finals": 2,
+      "champs": 0,
+      "maxInOneFinal": 1,
+      "finalsWithMultiCopy": 0,
+      "games": 1200,
+      "wins": 338,
+      "ptsSum": 8574,
+      "stalemates": 138,
+      "bounties": 1296,
+      "byCopies": {
+        "1": {
+          "tables": 932,
+          "seats": 932,
+          "wins": 288,
+          "ptsSum": 6795,
+          "stalemates": 93
+        },
+        "2": {
+          "tables": 119,
+          "seats": 238,
+          "wins": 45,
+          "ptsSum": 1568,
+          "stalemates": 18
+        },
+        "3": {
+          "tables": 10,
+          "seats": 30,
+          "wins": 5,
+          "ptsSum": 211,
+          "stalemates": 3
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      },
+      "winPct": 28.166666666666668,
+      "avgPts": 7.145,
+      "stalePct": 11.5,
+      "avgFinalsPerSeason": 0.09523809523809523,
+      "finalistRatePct": 0.9523809523809524,
+      "champPct": 0,
+      "r1Win": 30.90128755364807,
+      "r2Win": 18.907563025210084,
+      "r3Win": 16.666666666666664,
+      "r4Win": null,
+      "r1Pts": 7.290772532188841,
+      "r2Pts": 6.588235294117647,
+      "r3Pts": 7.033333333333333,
+      "r4Pts": null,
+      "r1Stale": 9.97854077253219,
+      "r2Stale": 15.126050420168067,
+      "r3Stale": 30,
+      "r4Stale": null,
+      "n1": 932,
+      "n2": 238,
+      "n3": 30,
+      "n4": 0,
+      "t2": 119,
+      "t3": 10,
+      "t4": 0
+    },
+    {
+      "key": "yura",
+      "name": "Yura AIHard",
+      "shortName": "AIHard",
+      "tier": "Tier 2 · Classic Heuristics",
+      "r72": 95,
+      "qf36": 37,
+      "sf18": 9,
+      "finals": 2,
+      "champs": 0,
+      "maxInOneFinal": 1,
+      "finalsWithMultiCopy": 0,
+      "games": 1111,
+      "wins": 274,
+      "ptsSum": 7707,
+      "stalemates": 86,
+      "bounties": 1110,
+      "byCopies": {
+        "1": {
+          "tables": 856,
+          "seats": 856,
+          "wins": 222,
+          "ptsSum": 5942,
+          "stalemates": 68
+        },
+        "2": {
+          "tables": 114,
+          "seats": 228,
+          "wins": 47,
+          "ptsSum": 1587,
+          "stalemates": 9
+        },
+        "3": {
+          "tables": 9,
+          "seats": 27,
+          "wins": 5,
+          "ptsSum": 178,
+          "stalemates": 0
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      },
+      "winPct": 24.66246624662466,
+      "avgPts": 6.936993699369937,
+      "stalePct": 7.74077407740774,
+      "avgFinalsPerSeason": 0.09523809523809523,
+      "finalistRatePct": 0.9523809523809524,
+      "champPct": 0,
+      "r1Win": 25.934579439252335,
+      "r2Win": 20.614035087719298,
+      "r3Win": 18.51851851851852,
+      "r4Win": null,
+      "r1Pts": 6.941588785046729,
+      "r2Pts": 6.9605263157894735,
+      "r3Pts": 6.592592592592593,
+      "r4Pts": null,
+      "r1Stale": 7.943925233644859,
+      "r2Stale": 7.894736842105263,
+      "r3Stale": 0,
+      "r4Stale": null,
+      "n1": 856,
+      "n2": 228,
+      "n3": 27,
+      "n4": 0,
+      "t2": 114,
+      "t3": 9,
+      "t4": 0
+    },
+    {
+      "key": "ultimate",
+      "name": "daniel3303 Ultimate (SMG)",
+      "shortName": "Ultimate",
+      "tier": "Tier 4 · Neural Hybrids",
+      "r72": 83,
+      "qf36": 21,
+      "sf18": 5,
+      "finals": 2,
+      "champs": 0,
+      "maxInOneFinal": 1,
+      "finalsWithMultiCopy": 0,
+      "games": 995,
+      "wins": 269,
+      "ptsSum": 6738,
+      "stalemates": 77,
+      "bounties": 1295,
+      "byCopies": {
+        "1": {
+          "tables": 794,
+          "seats": 794,
+          "wins": 217,
+          "ptsSum": 5385,
+          "stalemates": 66
+        },
+        "2": {
+          "tables": 96,
+          "seats": 192,
+          "wins": 51,
+          "ptsSum": 1289,
+          "stalemates": 4
+        },
+        "3": {
+          "tables": 3,
+          "seats": 9,
+          "wins": 1,
+          "ptsSum": 64,
+          "stalemates": 1
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      },
+      "winPct": 27.035175879396984,
+      "avgPts": 6.771859296482412,
+      "stalePct": 7.738693467336684,
+      "avgFinalsPerSeason": 0.09523809523809523,
+      "finalistRatePct": 0.9523809523809524,
+      "champPct": 0,
+      "r1Win": 27.329974811083126,
+      "r2Win": 26.5625,
+      "r3Win": 11.11111111111111,
+      "r4Win": null,
+      "r1Pts": 6.782115869017632,
+      "r2Pts": 6.713541666666667,
+      "r3Pts": 7.111111111111111,
+      "r4Pts": null,
+      "r1Stale": 8.312342569269521,
+      "r2Stale": 4.166666666666666,
+      "r3Stale": 33.33333333333333,
+      "r4Stale": null,
+      "n1": 794,
+      "n2": 192,
+      "n3": 9,
+      "n4": 0,
+      "t2": 96,
+      "t3": 3,
+      "t4": 0
+    },
+    {
+      "key": "basic",
+      "name": "Basic FFA Bot",
+      "shortName": "Basic",
+      "tier": "Tier 0 · Control Baselines",
+      "r72": 99,
+      "qf36": 35,
+      "sf18": 8,
+      "finals": 0,
+      "champs": 0,
+      "maxInOneFinal": 0,
+      "finalsWithMultiCopy": 0,
+      "games": 1099,
+      "wins": 248,
+      "ptsSum": 7649,
+      "stalemates": 59,
+      "bounties": 1380,
+      "byCopies": {
+        "1": {
+          "tables": 882,
+          "seats": 882,
+          "wins": 199,
+          "ptsSum": 6155,
+          "stalemates": 55
+        },
+        "2": {
+          "tables": 104,
+          "seats": 208,
+          "wins": 48,
+          "ptsSum": 1428,
+          "stalemates": 2
+        },
+        "3": {
+          "tables": 3,
+          "seats": 9,
+          "wins": 1,
+          "ptsSum": 66,
+          "stalemates": 0
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      },
+      "winPct": 22.56596906278435,
+      "avgPts": 6.959963603275705,
+      "stalePct": 5.368516833484986,
+      "avgFinalsPerSeason": 0,
+      "finalistRatePct": 0,
+      "champPct": 0,
+      "r1Win": 22.56235827664399,
+      "r2Win": 23.076923076923077,
+      "r3Win": 11.11111111111111,
+      "r4Win": null,
+      "r1Pts": 6.978458049886621,
+      "r2Pts": 6.865384615384615,
+      "r3Pts": 7.333333333333333,
+      "r4Pts": null,
+      "r1Stale": 6.235827664399093,
+      "r2Stale": 1.9230769230769231,
+      "r3Stale": 0,
+      "r4Stale": null,
+      "n1": 882,
+      "n2": 208,
+      "n3": 9,
+      "n4": 0,
+      "t2": 104,
+      "t3": 3,
+      "t4": 0
+    },
+    {
+      "key": "aminian",
+      "name": "Aminian (BSR + Search)",
+      "shortName": "Aminian",
+      "tier": "Tier 2 · Classic Heuristics",
+      "r72": 72,
+      "qf36": 22,
+      "sf18": 6,
+      "finals": 0,
+      "champs": 0,
+      "maxInOneFinal": 0,
+      "finalsWithMultiCopy": 0,
+      "games": 958,
+      "wins": 81,
+      "ptsSum": 6619,
+      "stalemates": 68,
+      "bounties": 347,
+      "byCopies": {
+        "1": {
+          "tables": 773,
+          "seats": 773,
+          "wins": 61,
+          "ptsSum": 5320,
+          "stalemates": 61
+        },
+        "2": {
+          "tables": 85,
+          "seats": 170,
+          "wins": 18,
+          "ptsSum": 1183,
+          "stalemates": 2
+        },
+        "3": {
+          "tables": 5,
+          "seats": 15,
+          "wins": 2,
+          "ptsSum": 116,
+          "stalemates": 1
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      },
+      "winPct": 8.455114822546973,
+      "avgPts": 6.909185803757829,
+      "stalePct": 7.09812108559499,
+      "avgFinalsPerSeason": 0,
+      "finalistRatePct": 0,
+      "champPct": 0,
+      "r1Win": 7.891332470892626,
+      "r2Win": 10.588235294117647,
+      "r3Win": 13.333333333333334,
+      "r4Win": null,
+      "r1Pts": 6.882276843467012,
+      "r2Pts": 6.958823529411765,
+      "r3Pts": 7.733333333333333,
+      "r4Pts": null,
+      "r1Stale": 7.891332470892626,
+      "r2Stale": 2.3529411764705883,
+      "r3Stale": 20,
+      "r4Stale": null,
+      "n1": 773,
+      "n2": 170,
+      "n3": 15,
+      "n4": 0,
+      "t2": 85,
+      "t3": 5,
+      "t4": 0
+    },
+    {
+      "key": "master",
+      "name": "daniel3303 Master Planner",
+      "shortName": "Master",
+      "tier": "Tier 3 · Legends & Search",
+      "r72": 78,
+      "qf36": 22,
+      "sf18": 5,
+      "finals": 0,
+      "champs": 0,
+      "maxInOneFinal": 0,
+      "finalsWithMultiCopy": 0,
+      "games": 972,
+      "wins": 199,
+      "ptsSum": 6421,
+      "stalemates": 75,
+      "bounties": 1119,
+      "byCopies": {
+        "1": {
+          "tables": 784,
+          "seats": 784,
+          "wins": 165,
+          "ptsSum": 5228,
+          "stalemates": 65
+        },
+        "2": {
+          "tables": 88,
+          "seats": 176,
+          "wins": 30,
+          "ptsSum": 1119,
+          "stalemates": 5
+        },
+        "3": {
+          "tables": 4,
+          "seats": 12,
+          "wins": 4,
+          "ptsSum": 74,
+          "stalemates": 0
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      },
+      "winPct": 20.473251028806587,
+      "avgPts": 6.6059670781893,
+      "stalePct": 7.716049382716049,
+      "avgFinalsPerSeason": 0,
+      "finalistRatePct": 0,
+      "champPct": 0,
+      "r1Win": 21.04591836734694,
+      "r2Win": 17.045454545454543,
+      "r3Win": 33.33333333333333,
+      "r4Win": null,
+      "r1Pts": 6.668367346938775,
+      "r2Pts": 6.357954545454546,
+      "r3Pts": 6.166666666666667,
+      "r4Pts": null,
+      "r1Stale": 8.290816326530612,
+      "r2Stale": 5.681818181818182,
+      "r3Stale": 0,
+      "r4Stale": null,
+      "n1": 784,
+      "n2": 176,
+      "n3": 12,
+      "n4": 0,
+      "t2": 88,
+      "t3": 4,
+      "t4": 0
+    },
+    {
+      "key": "mpmix",
+      "name": "Zuckerman MP-Mix",
+      "shortName": "MP-Mix",
+      "tier": "Tier 3 · Legends & Search",
+      "r72": 58,
+      "qf36": 14,
+      "sf18": 2,
+      "finals": 0,
+      "champs": 0,
+      "maxInOneFinal": 0,
+      "finalsWithMultiCopy": 0,
+      "games": 868,
+      "wins": 84,
+      "ptsSum": 6011,
+      "stalemates": 151,
+      "bounties": 589,
+      "byCopies": {
+        "1": {
+          "tables": 690,
+          "seats": 690,
+          "wins": 72,
+          "ptsSum": 4690,
+          "stalemates": 87
+        },
+        "2": {
+          "tables": 80,
+          "seats": 160,
+          "wins": 10,
+          "ptsSum": 1166,
+          "stalemates": 26
+        },
+        "3": {
+          "tables": 6,
+          "seats": 18,
+          "wins": 2,
+          "ptsSum": 155,
+          "stalemates": 4
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      },
+      "winPct": 9.67741935483871,
+      "avgPts": 6.925115207373272,
+      "stalePct": 17.3963133640553,
+      "avgFinalsPerSeason": 0,
+      "finalistRatePct": 0,
+      "champPct": 0,
+      "r1Win": 10.434782608695652,
+      "r2Win": 6.25,
+      "r3Win": 11.11111111111111,
+      "r4Win": null,
+      "r1Pts": 6.797101449275362,
+      "r2Pts": 7.2875,
+      "r3Pts": 8.61111111111111,
+      "r4Pts": null,
+      "r1Stale": 12.608695652173912,
+      "r2Stale": 32.5,
+      "r3Stale": 66.66666666666666,
+      "r4Stale": null,
+      "n1": 690,
+      "n2": 160,
+      "n3": 18,
+      "n4": 0,
+      "t2": 80,
+      "t3": 6,
+      "t4": 0
+    },
+    {
+      "key": "smg",
+      "name": "SMG Expert AI (Emulated)",
+      "shortName": "SMG Exp",
+      "tier": "Tier 1 · Archetypes & SMG",
+      "r72": 27,
+      "qf36": 3,
+      "sf18": 0,
+      "finals": 0,
+      "champs": 0,
+      "maxInOneFinal": 0,
+      "finalsWithMultiCopy": 0,
+      "games": 723,
+      "wins": 30,
+      "ptsSum": 4443,
+      "stalemates": 46,
+      "bounties": 239,
+      "byCopies": {
+        "1": {
+          "tables": 572,
+          "seats": 572,
+          "wins": 16,
+          "ptsSum": 3462,
+          "stalemates": 42
+        },
+        "2": {
+          "tables": 62,
+          "seats": 124,
+          "wins": 13,
+          "ptsSum": 815,
+          "stalemates": 2
+        },
+        "3": {
+          "tables": 9,
+          "seats": 27,
+          "wins": 1,
+          "ptsSum": 166,
+          "stalemates": 0
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      },
+      "winPct": 4.149377593360995,
+      "avgPts": 6.145228215767635,
+      "stalePct": 6.36237897648686,
+      "avgFinalsPerSeason": 0,
+      "finalistRatePct": 0,
+      "champPct": 0,
+      "r1Win": 2.797202797202797,
+      "r2Win": 10.483870967741936,
+      "r3Win": 3.7037037037037033,
+      "r4Win": null,
+      "r1Pts": 6.0524475524475525,
+      "r2Pts": 6.57258064516129,
+      "r3Pts": 6.148148148148148,
+      "r4Pts": null,
+      "r1Stale": 7.3426573426573425,
+      "r2Stale": 3.225806451612903,
+      "r3Stale": 0,
+      "r4Stale": null,
+      "n1": 572,
+      "n2": 124,
+      "n3": 27,
+      "n4": 0,
+      "t2": 62,
+      "t3": 9,
+      "t4": 0
+    },
+    {
+      "key": "mars",
+      "name": "Olsson's MARS (Auctions)",
+      "shortName": "MARS",
+      "tier": "Tier 3 · Legends & Search",
+      "r72": 15,
+      "qf36": 0,
+      "sf18": 0,
+      "finals": 0,
+      "champs": 0,
+      "maxInOneFinal": 0,
+      "finalsWithMultiCopy": 0,
+      "games": 675,
+      "wins": 18,
+      "ptsSum": 3898,
+      "stalemates": 54,
+      "bounties": 227,
+      "byCopies": {
+        "1": {
+          "tables": 558,
+          "seats": 558,
+          "wins": 11,
+          "ptsSum": 3177,
+          "stalemates": 44
+        },
+        "2": {
+          "tables": 52,
+          "seats": 104,
+          "wins": 6,
+          "ptsSum": 635,
+          "stalemates": 5
+        },
+        "3": {
+          "tables": 3,
+          "seats": 9,
+          "wins": 1,
+          "ptsSum": 62,
+          "stalemates": 0
+        },
+        "4": {
+          "tables": 1,
+          "seats": 4,
+          "wins": 0,
+          "ptsSum": 24,
+          "stalemates": 0
+        }
+      },
+      "winPct": 2.666666666666667,
+      "avgPts": 5.774814814814815,
+      "stalePct": 8,
+      "avgFinalsPerSeason": 0,
+      "finalistRatePct": 0,
+      "champPct": 0,
+      "r1Win": 1.971326164874552,
+      "r2Win": 5.769230769230769,
+      "r3Win": 11.11111111111111,
+      "r4Win": 0,
+      "r1Pts": 5.693548387096774,
+      "r2Pts": 6.105769230769231,
+      "r3Pts": 6.888888888888889,
+      "r4Pts": 6,
+      "r1Stale": 7.885304659498208,
+      "r2Stale": 9.615384615384617,
+      "r3Stale": 0,
+      "r4Stale": 0,
+      "n1": 558,
+      "n2": 104,
+      "n3": 9,
+      "n4": 4,
+      "t2": 52,
+      "t3": 3,
+      "t4": 1
+    },
+    {
+      "key": "totalrisk",
+      "name": "TotalRisk (Sonesson)",
+      "shortName": "TotalRisk",
+      "tier": "Tier 2 · Classic Heuristics",
+      "r72": 33,
+      "qf36": 3,
+      "sf18": 0,
+      "finals": 0,
+      "champs": 0,
+      "maxInOneFinal": 0,
+      "finalsWithMultiCopy": 0,
+      "games": 741,
+      "wins": 73,
+      "ptsSum": 4264,
+      "stalemates": 41,
+      "bounties": 408,
+      "byCopies": {
+        "1": {
+          "tables": 599,
+          "seats": 599,
+          "wins": 58,
+          "ptsSum": 3418,
+          "stalemates": 37
+        },
+        "2": {
+          "tables": 62,
+          "seats": 124,
+          "wins": 14,
+          "ptsSum": 730,
+          "stalemates": 2
+        },
+        "3": {
+          "tables": 6,
+          "seats": 18,
+          "wins": 1,
+          "ptsSum": 116,
+          "stalemates": 0
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      },
+      "winPct": 9.851551956815115,
+      "avgPts": 5.754385964912281,
+      "stalePct": 5.53306342780027,
+      "avgFinalsPerSeason": 0,
+      "finalistRatePct": 0,
+      "champPct": 0,
+      "r1Win": 9.68280467445743,
+      "r2Win": 11.29032258064516,
+      "r3Win": 5.555555555555555,
+      "r4Win": null,
+      "r1Pts": 5.706176961602671,
+      "r2Pts": 5.887096774193548,
+      "r3Pts": 6.444444444444445,
+      "r4Pts": null,
+      "r1Stale": 6.176961602671119,
+      "r2Stale": 3.225806451612903,
+      "r3Stale": 0,
+      "r4Stale": null,
+      "n1": 599,
+      "n2": 124,
+      "n3": 18,
+      "n4": 0,
+      "t2": 62,
+      "t3": 6,
+      "t4": 0
+    },
+    {
+      "key": "stinky",
+      "name": "Stinky (Lux)",
+      "shortName": "Stinky",
+      "tier": "Tier 0 · Control Baselines",
+      "r72": 5,
+      "qf36": 1,
+      "sf18": 0,
+      "finals": 0,
+      "champs": 0,
+      "maxInOneFinal": 0,
+      "finalsWithMultiCopy": 0,
+      "games": 649,
+      "wins": 0,
+      "ptsSum": 2892,
+      "stalemates": 38,
+      "bounties": 53,
+      "byCopies": {
+        "1": {
+          "tables": 497,
+          "seats": 497,
+          "wins": 0,
+          "ptsSum": 2114,
+          "stalemates": 32
+        },
+        "2": {
+          "tables": 67,
+          "seats": 134,
+          "wins": 0,
+          "ptsSum": 690,
+          "stalemates": 3
+        },
+        "3": {
+          "tables": 6,
+          "seats": 18,
+          "wins": 0,
+          "ptsSum": 88,
+          "stalemates": 0
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      },
+      "winPct": 0,
+      "avgPts": 4.456086286594761,
+      "stalePct": 5.855161787365177,
+      "avgFinalsPerSeason": 0,
+      "finalistRatePct": 0,
+      "champPct": 0,
+      "r1Win": 0,
+      "r2Win": 0,
+      "r3Win": 0,
+      "r4Win": null,
+      "r1Pts": 4.253521126760563,
+      "r2Pts": 5.149253731343284,
+      "r3Pts": 4.888888888888889,
+      "r4Pts": null,
+      "r1Stale": 6.438631790744467,
+      "r2Stale": 4.477611940298507,
+      "r3Stale": 0,
+      "r4Stale": null,
+      "n1": 497,
+      "n2": 134,
+      "n3": 18,
+      "n4": 0,
+      "t2": 67,
+      "t3": 6,
+      "t4": 0
+    },
+    {
+      "key": "angry",
+      "name": "Angry (Lux)",
+      "shortName": "Angry",
+      "tier": "Tier 1 · Archetypes & SMG",
+      "r72": 4,
+      "qf36": 0,
+      "sf18": 0,
+      "finals": 0,
+      "champs": 0,
+      "maxInOneFinal": 0,
+      "finalsWithMultiCopy": 0,
+      "games": 642,
+      "wins": 13,
+      "ptsSum": 2523,
+      "stalemates": 32,
+      "bounties": 109,
+      "byCopies": {
+        "1": {
+          "tables": 522,
+          "seats": 522,
+          "wins": 8,
+          "ptsSum": 1967,
+          "stalemates": 28
+        },
+        "2": {
+          "tables": 57,
+          "seats": 114,
+          "wins": 5,
+          "ptsSum": 524,
+          "stalemates": 2
+        },
+        "3": {
+          "tables": 2,
+          "seats": 6,
+          "wins": 0,
+          "ptsSum": 32,
+          "stalemates": 0
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      },
+      "winPct": 2.0249221183800623,
+      "avgPts": 3.9299065420560746,
+      "stalePct": 4.984423676012461,
+      "avgFinalsPerSeason": 0,
+      "finalistRatePct": 0,
+      "champPct": 0,
+      "r1Win": 1.532567049808429,
+      "r2Win": 4.385964912280701,
+      "r3Win": 0,
+      "r4Win": null,
+      "r1Pts": 3.768199233716475,
+      "r2Pts": 4.5964912280701755,
+      "r3Pts": 5.333333333333333,
+      "r4Pts": null,
+      "r1Stale": 5.363984674329502,
+      "r2Stale": 3.508771929824561,
+      "r3Stale": 0,
+      "r4Stale": null,
+      "n1": 522,
+      "n2": 114,
+      "n3": 6,
+      "n4": 0,
+      "t2": 57,
+      "t3": 2,
+      "t4": 0
+    },
+    {
+      "key": "neutral",
+      "name": "SMG Neutral Bot",
+      "shortName": "Neutral",
+      "tier": "Tier 0 · Control Baselines",
+      "r72": 0,
+      "qf36": 0,
+      "sf18": 0,
+      "finals": 0,
+      "champs": 0,
+      "maxInOneFinal": 0,
+      "finalsWithMultiCopy": 0,
+      "games": 630,
+      "wins": 0,
+      "ptsSum": 2247,
+      "stalemates": 44,
+      "bounties": 0,
+      "byCopies": {
+        "1": {
+          "tables": 508,
+          "seats": 508,
+          "wins": 0,
+          "ptsSum": 1725,
+          "stalemates": 36
+        },
+        "2": {
+          "tables": 61,
+          "seats": 122,
+          "wins": 0,
+          "ptsSum": 522,
+          "stalemates": 4
+        },
+        "3": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        },
+        "4": {
+          "tables": 0,
+          "seats": 0,
+          "wins": 0,
+          "ptsSum": 0,
+          "stalemates": 0
+        }
+      },
+      "winPct": 0,
+      "avgPts": 3.566666666666667,
+      "stalePct": 6.984126984126984,
+      "avgFinalsPerSeason": 0,
+      "finalistRatePct": 0,
+      "champPct": 0,
+      "r1Win": 0,
+      "r2Win": 0,
+      "r3Win": null,
+      "r4Win": null,
+      "r1Pts": 3.395669291338583,
+      "r2Pts": 4.278688524590164,
+      "r3Pts": null,
+      "r4Pts": null,
+      "r1Stale": 7.086614173228346,
+      "r2Stale": 6.557377049180328,
+      "r3Stale": null,
+      "r4Stale": null,
+      "n1": 508,
+      "n2": 122,
+      "n3": 0,
+      "n4": 0,
+      "t2": 61,
+      "t3": 0,
+      "t4": 0
+    }
+  ]
+}
