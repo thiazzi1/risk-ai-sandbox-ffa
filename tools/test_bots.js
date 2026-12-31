@@ -19,6 +19,7 @@ ctxObj.BIG = vm.runInContext('BIG', ctxObj);
 
 const FFA = require(path.join(ROOT, 'js/ffa.js'));
 require(path.join(ROOT, 'js/bots.js'));
+require(path.join(ROOT, 'js/seer1.js'));
 
 const botsJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'bots.json'), 'utf8'));
 const clData = JSON.parse(fs.readFileSync(path.join(ROOT, 'maps/cl.json'), 'utf8'));
@@ -36,7 +37,7 @@ function mulberry32(seed) {
 }
 
 // 1. Verify every bot in bots.json is registered with full interface
-assert.strictEqual(botsJson.bots.length, 20, `Expected 20 bots in bots.json, found ${botsJson.bots.length}`);
+assert.strictEqual(botsJson.bots.length, 21, `Expected 21 bots in bots.json, found ${botsJson.bots.length}`);
 for (const b of botsJson.bots) {
   const impl = FFA.BOTS[b.key];
   assert(impl, `Bot "${b.key}" missing from FFA.BOTS registry`);
@@ -47,12 +48,13 @@ for (const b of botsJson.bots) {
 }
 console.log(`Registry check PASSED: all ${botsJson.bots.length} bots registered.`);
 
-// 2. Run 4 fast 6-player Classic Fixed WD (#8,035) smoke matches covering all 20 bots
+// 2. Run 5 fast 6-player Classic Fixed WD (#8,035) smoke matches covering all 21 bots
 const TABLES = [
   { name: 'Table 1 (Tier 0-1)', seats: ['neutral', 'stinky', 'angry', 'communist', 'shaft', 'smg'], seed: 101 },
   { name: 'Table 2 (Tier 2A)',  seats: ['bort', 'quo', 'killbot', 'yura', 'totalrisk', 'aminian'], seed: 202 },
   { name: 'Table 3 (Tier 2-3)', seats: ['aiparam', 'mars', 'reaper', 'mpmix', 'master', 'basic'], seed: 303 },
-  { name: 'Table 4 (Tier 3-4 Showcase)', seats: ['mars', 'reaper', 'mpmix', 'master', 'dad', 'ultimate'], seed: 404 }
+  { name: 'Table 4 (Tier 3-4 Showcase)', seats: ['mars', 'reaper', 'mpmix', 'master', 'dad', 'ultimate'], seed: 404 },
+  { name: 'Table 5 (Seer 1 vs Top 5)', seats: ['seer1', 'reaper', 'killbot', 'dad', 'ultimate', 'aiparam'], seed: 505 }
 ];
 
 const stats = {};
@@ -148,4 +150,4 @@ for (const b of botsJson.bots) {
   const attPerT = (s.attacks / s.turns).toFixed(1);
   console.log(`  ${b.key.padEnd(10)} | turns=${String(s.turns).padStart(3)} | avg=${avgMs.padStart(5)}ms | att/t=${attPerT.padStart(4)} | fort=${String(s.fortifies).padStart(2)} | trades=${String(s.trades).padStart(2)} | elims=${s.elims}`);
 }
-console.log('\nALL 20 BOTS SMOKE TEST PASSED!');
+console.log(`\nALL ${botsJson.bots.length} BOTS SMOKE TEST PASSED!`);

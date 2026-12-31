@@ -11,7 +11,7 @@
     "timer": "60",
     "alliances": "on",
     "order": "random",
-    "seats": ["you", "dad", "mars", "reaper", "mpmix", "ultimate"]
+    "seats": ["you", "seer1", "reaper", "killbot", "dad", "aiparam"]
   },
   "bots": [
     {
@@ -153,6 +153,13 @@
       "shortName": "Ultimate",
       "tier": "Tier 4 · Neural Hybrids",
       "ver": "Symmetrically de-biased deep planner + structural multi-player value net + Balanced Blitz Slider optimizer."
+    },
+    {
+      "key": "seer1",
+      "name": "Seer 1 (FFA Lookahead)",
+      "shortName": "Seer 1",
+      "tier": "Tier 5 · Seer FFA Lookahead",
+      "ver": "1-turn-ahead FFA lookahead maximizing projected troop share (win=100%, fair cards, pre-optimized macro-moves, frontier-only deploys/fortifies, 100%-win elimination sweep optimizer)."
     }
   ]
 }
