@@ -611,6 +611,15 @@ function tap(i){
  function resetPool(){sel=-1;adjust=null;let back=0;for(const i of ctx.live)if(S.o[i]===HUMAN){back+=S.t[i]-baseT[i];S.t[i]=baseT[i];}pool+=back;render();}
 
  // ----- Rendering -----
+// Room at the top of an upright phone. Opened full screen, the page runs up behind the clock, and iPhones also blur a strip below it.
+function topGap(){
+ const probe=document.createElement('div');probe.style.cssText='position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden';document.body.appendChild(probe);
+ let safe=probe.offsetHeight;probe.remove();const up=window.innerWidth<window.innerHeight;
+ const full=navigator.standalone===true||(/iPhone/.test(navigator.userAgent)&&window.innerHeight>=screen.height-4);
+ if(up&&full&&safe<20)safe=62;// some iPhones report 0 even though the page is behind the clock
+ document.documentElement.style.setProperty('--topgap',(up?(safe>=20?safe+26:10):safe)+'px');
+}
+topGap();for(const ev of['resize','orientationchange','pageshow'])window.addEventListener(ev,topGap);
 // The map has its own zoom and position, separate from the rest of the page. The drawing fills the whole stage, and the starting view
 // keeps the map clear of the player tiles and buttons. VIEW: pixels per map unit, and the map point at the stage's top left corner.
 let BASE=[0,0,380,288],VIEW={s:1,x:0,y:0,home:true,W:0,H:0},POLY=[];
