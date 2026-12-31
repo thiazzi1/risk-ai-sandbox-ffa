@@ -38,7 +38,11 @@
     H12_TACTICAL_PLUS: false, // Extra low-margin follow-ups slightly hurt Apex
     H13_MERGE_CLUSTERS: false,// Forced cluster-bridge attacks opened flanks in 6p Apex
     H5_PARK_ONLY: true,       // WINNER (#2): Kylted passive parking denial inside rival +3/+5 continents
-    H3_IN_1V1: true           // WINNER (#3): Keep mobile hub/anti-trap discipline active in 1v1 endgames
+    H3_IN_1V1: true,          // WINNER (#3): Keep mobile hub/anti-trap discipline active in 1v1 endgames
+    V21_PASSIVE_OBS: true,    // WINNER (#4): Strict inert (Neutral) & single-stack turtle (Shaft) detection in simOpponentTurn
+    V21_LEADER_SHARE: false,  // Unconditional/lead-ratio blend caused kingmaking in balanced Apex tables
+    V21_PASSIVE_LEADER: false,// Activate head-to-head leader check ONLY when >=1 passive/inert seat is present at table!
+    V21_HUB_SOFT: false       // Cap concentration term at 0.72
   };
 
   const CFG = {
@@ -51,7 +55,10 @@
     FORTIFY_TOP_K: 10,
     INCOME_BLEND: 0.25,
     HUB_MOBILITY_W: 1.25,     // Peak from 0.35 -> 0.75 -> 1.25 -> 2.00 sweep
-    SURV_RISK_W: 3.0
+    SURV_RISK_W: 3.0,
+    LEADER_BASE: 0.0,
+    LEADER_BLEND: 0.14,       // Head-to-head leader blend when >=1 passive/inert seat is observed at table
+    LEADER_TRIG: 1.25
   };
 
   // ==================== GRAPH CENTRALITY & OPPONENT MEMORY ====================
@@ -109,6 +116,9 @@
         prevTerrs: new Int16Array(nP),
         aggScore: new Float64Array(nP).fill(1.0),    // rolling expansion/brawl index
         turtleScore: new Float64Array(nP).fill(0.0), // 0..1 fraction of turns turtling
+        inertScore: new Float64Array(nP).fill(0.0),  // 0..1 fraction of turns deploying 0 & not attacking (Neutral)
+        passiveScore: new Float64Array(nP).fill(0.0),// 0..1 fraction of turns making <=1 terr change & no big push
+        spreadScore: new Float64Array(nP).fill(0.0), // 0..1 fraction of turns equalizing flat stacks (Communist)
         warDrop: new Float64Array(nP).fill(0.0),     // recent heavy troop bleed (war victim/brawler)
         turnsSeen: new Int16Array(nP)
       };
@@ -132,6 +142,7 @@
         if (curTerrs[q] <= 0) continue;
         mem.turnsSeen[q]++;
         const dTerr = Math.abs(curTerrs[q] - mem.prevTerrs[q]);
+        const dTroop = curTroops[q] - mem.prevTroops[q];
         const expectedMinTroops = mem.prevTroops[q] + 3;
         const troopBleed = Math.max(0, expectedMinTroops - curTroops[q]);
         // Update rolling metrics (EMA)
@@ -140,6 +151,12 @@
         mem.warDrop[q] = mem.warDrop[q] * 0.55 + troopBleed * 0.45;
         const isTurtleNow = (dTerr <= 1 && maxStack[q] >= curTroops[q] * 0.58 && curTerrs[q] <= 7) ? 1.0 : 0.0;
         mem.turtleScore[q] = mem.turtleScore[q] * 0.75 + isTurtleNow * 0.25;
+        const isInertNow = (dTerr === 0 && dTroop <= 0) ? 1.0 : 0.0;
+        mem.inertScore[q] = mem.inertScore[q] * 0.60 + isInertNow * 0.40;
+        const isPassiveNow = (dTerr <= 1 && dTroop >= 2) ? 1.0 : (isInertNow ? 1.0 : 0.0);
+        mem.passiveScore[q] = mem.passiveScore[q] * 0.68 + isPassiveNow * 0.32;
+        const isSpreadNow = (curTroops[q] >= 18 && curTerrs[q] >= 6 && maxStack[q] <= curTroops[q] * 0.24 && dTerr <= 1) ? 1.0 : 0.0;
+        mem.spreadScore[q] = mem.spreadScore[q] * 0.65 + isSpreadNow * 0.35;
       }
     }
 
@@ -392,14 +409,53 @@
 
     let totalEff = myEff;
     let totalInc = myNextInc;
+    let maxOppEff = 0;
     for (let q = 0; q < nP; q++) {
       if (q === p || terrs[q] <= 0) continue;
       const qCardTr = fairCardValue(simCards[q], null, S, q, terrs[q], opts, false);
-      totalEff += troops[q] + qCardTr + CFG.BONUS_PERSIST * heldBon[q];
+      const qEff = troops[q] + qCardTr + CFG.BONUS_PERSIST * heldBon[q];
+      totalEff += qEff;
+      if (qEff > maxOppEff) maxOppEff = qEff;
       if (FLAGS.H8_INCOME_SURV) totalInc += FFA.incomeN(S, q, ctx, opts.capSet);
     }
 
     let score = 100.0 * myEff / Math.max(1.0, totalEff);
+
+    // V21_PASSIVE_LEADER: activate head-to-head leader check ONLY when >=1 strictly inert (Neutral)
+    // or single-stack turtle (Shaft) seat is alive at the table (zero false positives in Apex/Top-5!).
+    if (FLAGS.V21_PASSIVE_LEADER && aliveCnt >= 3 && maxOppEff > 0) {
+      const memCur = MEM_CACHE.get(ctx);
+      let passiveSeats = 0;
+      if (memCur) {
+        for (let q = 0; q < nP; q++) {
+          if (q === p || terrs[q] <= 0) continue;
+          if ((memCur.turnsSeen[q] >= 2 && memCur.inertScore[q] >= 0.65) || (memCur.turnsSeen[q] >= 3 && memCur.turtleScore[q] >= 0.72)) {
+            passiveSeats++;
+          }
+        }
+      }
+      if (passiveSeats >= 1) {
+        const alpha = CFG.LEADER_BLEND;
+        const h2h = 100.0 * myEff / (myEff + maxOppEff);
+        score = (1.0 - alpha) * score + alpha * h2h;
+      }
+    }
+
+    // V21_LEADER_SHARE: runaway-gated head-to-head share against #1 rival!
+    // Stays near 0 on balanced tables (no kingmaking vs Seer 1/Top-5), ramps smoothly when one rival
+    // starts snowballing off feeders in mixed lobbies!
+    if (FLAGS.V21_LEADER_SHARE && aliveCnt >= 3 && maxOppEff > 0) {
+      const avgOppEff = (totalEff - myEff) / Math.max(1, aliveCnt - 1);
+      const leadRatio = maxOppEff / Math.max(1.0, avgOppEff);
+      const excess = maxOppEff >= myEff * 0.85
+        ? Math.max(0.0, Math.min(1.0, (leadRatio - CFG.LEADER_TRIG) / 0.65))
+        : 0.0;
+      const alpha = CFG.LEADER_BASE + CFG.LEADER_BLEND * excess;
+      if (alpha > 1e-4) {
+        const h2h = 100.0 * myEff / (myEff + maxOppEff);
+        score = (1.0 - alpha) * score + alpha * h2h;
+      }
+    }
 
     // H3: Single-stack mobile retaliation hub geometry bonus
     if (FLAGS.H3_HUB_RETAL && (aliveCnt >= 3 || FLAGS.H3_IN_1V1)) {
@@ -411,7 +467,8 @@
         if (S.t[i] >= 3 && !isEnemyBorder(S, i, p, ctx)) trapped += S.t[i] - 1;
       }
       if (maxI >= 0 && troops[p] > 0) {
-        const conc = maxS / troops[p]; // concentration of army in main retaliation stack
+        const rawConc = maxS / troops[p];
+        const conc = FLAGS.V21_HUB_SOFT ? Math.min(0.72, rawConc) : rawConc;
         const mob = isEnemyBorder(S, maxI, p, ctx) ? topo.hubScore[maxI] : 0;
         const trapRatio = trapped / troops[p];
         score += CFG.HUB_MOBILITY_W * (conc * (1.2 + mob * 2.0) - trapRatio * 2.5);
@@ -599,6 +656,12 @@
   // ==================== 1-TURN-AHEAD PROJECTED OPPONENT SIMULATOR ====================
 
   function simOpponentTurn(T, q, me, simCards, mem, ctx, opts, isCap, bbBattle) {
+    // V21_PASSIVE_OBS: If opponent q has been totally inert (0 deploy, 0 attacks for >=2 rounds, e.g. Neutral),
+    // skip simulating them deploying/breaking bonuses!
+    if (FLAGS.V21_PASSIVE_OBS && mem && mem.turnsSeen[q] >= 2 && mem.inertScore[q] >= 0.65) {
+      return;
+    }
+
     const nP = opts.nPlayers;
     let pool = FFA.incomeN(T, q, ctx, opts.capSet);
     const mode = opts.cards || 'fixed';
@@ -632,11 +695,11 @@
       else if (sc > secondScore) secondScore = sc;
     }
 
-    // H7: MP-MIX Coalition Awareness + Behavioral Memory
-    // If Seer 2 (`me`) is the clear runaway leader, opponents focus harder on breaking Seer 2!
-    // If opponent q has a high observed turtleScore, model q as passive so we don't waste troops over-guarding them!
+    // H7 / V21_PASSIVE_OBS: model ONLY truly inert (Neutral) or strict single-stack turtles (Shaft)
+    // as non-breakers — never falsely flagging active card-takers like Seer 1 or AIParam!
     const meIsRunaway = FLAGS.H7_OPP_MODEL_V2 && (leader === me) && (leadScore > secondScore * 1.22);
-    const qIsPassive = FLAGS.H7_OPP_MODEL_V2 && mem && mem.turnsSeen[q] >= 3 && mem.turtleScore[q] > 0.65;
+    const qIsPassive = (FLAGS.H7_OPP_MODEL_V2 && mem && mem.turnsSeen[q] >= 3 && mem.turtleScore[q] > 0.65)
+      || (FLAGS.V21_PASSIVE_OBS && mem && mem.turnsSeen[q] >= 3 && mem.turtleScore[q] >= 0.72);
 
     // Priority A: Opportunistic elimination of a weak player with cards (or last opponent)
     let elimDone = false;

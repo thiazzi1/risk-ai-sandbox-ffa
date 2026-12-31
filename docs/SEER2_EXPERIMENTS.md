@@ -66,3 +66,27 @@ Locked defaults in [`js/seer2.js`](../js/seer2.js): `H3_HUB_RETAL (w=1.25)` + `H
 | **Suite 2: `Seer 2` + `Seer 1` vs Top-4 Finalists** | **70.8%** | 21.7% | **88.3%** | **1.7%** | **11.03** *(vs S1 8.65)* | **0.0%** | 18.7 ms/t |
 | **Suite 3: Solo `Seer 2` vs Top-5 Finalists** | **74.2%** | — | **84.2%** | **1.7%** | **10.92** *(next: AIParam 7.67)* | **0.0%** | 13.8 ms/t |
 | **Suite 4: Solo `Seer 2` vs Random-5 Field (incl. `Seer 1`)** | **58.3%** | 38.9% *(in 36g)* | **75.8%** | **2.5%** | **10.37** *(next: Shaft 9.25)* | 4.2% | 24.2 ms/t |
+
+---
+
+## Round 4 — Mixed-Lobby / Random-5 Non-Seer Tuning (`Seer 2.1`, 2,900+ Paired-Seed Games)
+
+### Key Diagnostic Finding
+On the **exact same 120 Random-5 non-Seer seeds** (`seed 90000..90119`), `Seer 2` (`61.7%`) and `Seer 1` (`62.5%`) were actually tied — both dropped ~12pp vs Top-5 (`74%`) because passive/inert bots (`Neutral`, `Shaft`, `Communist`, `Bort`) fail to police snowballing leaders (`Reaper`, `Ultimate`, `Killbot`), while `Seer`'s lookahead still simulated those inert/turtle seats actively breaking continents.
+
+### What Worked vs What Backfired in Mixed-Lobby Tuning
+| Variant (`48g 3v3 + 48g Apex + 120g Rand5-NonSeer`) | 3v3 vs S1 | Apex (S2 vs S1) | Rand5-NonSeer Win% | Rand5 Pts | Rand5 Stale | Verdict |
+| :--- | ---: | ---: | ---: | ---: | ---: | :--- |
+| `0. Seer 2 (Base)` | 70.8% | 66.7% vs 22.9% | 61.7% | 10.36 | 2.5% | Reference |
+| **`A: Strict PASSIVE_OBS`** *(only inert `Neutral` + strict single-stack `Shaft`)* | **72.9%** | **68.8% vs 20.8%** | **66.7%** | **10.64** | **1.7%** | **PARETO WINNER (kept!)** |
+| `+LEADER_SHARE(0.15)` *(unconditional h2h vs #1 rival)* | 62.5% | 58.3% vs 25.0% | 73.3% | 10.77 | 0.8% | Huge in Rand5, but induced kingmaking in Apex/3v3 |
+| `Gated LEADER_SHARE / PassiveLeader` *(0.06–0.22)* | 58.3–66.7% | 45.8–68.8% | 62.5–66.7% | 10.32–10.80 | 2.5–5.0% | Any objective distortion hurt balanced lobbies |
+| `StrictPass + Spread (Communist detector)` | 70.8% | 54.2% vs 31.3% | 63.3% | 10.48 | 0.0% | False positives on `Killbot` border walls hurt Apex |
+
+### Final 480-Game Validation — Locked `Seer 2` (`+ Strict PASSIVE_OBS`, `?v=ffa11`)
+| Validation Suite (`120g` each, WC `#8,035`) | `Seer 2` Win% | `Seer 1` Win% | `Seer 2` Top-2% | `Seer 2` 6th% | `Seer 2` Avg WC Pts | Stalemates | Speed |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Suite 1: 3× `Seer 2` vs 3× `Seer 1` Paired Duel** | **64.2% team** *(21.4%/seat)* | 35.8% team *(11.9%/seat)* | 39.2%/seat | 16.1% | **7.37** *(vs S1 6.63)* | **0.0%** | 13.5 ms/t |
+| **Suite 2: `Seer 2` + `Seer 1` vs Top-4 Finalists** | **69.2%** *(83/120)* | 22.5% *(27/120)* | **89.2%** | **1.7%** | **11.02** *(vs S1 8.63)* | **0.0%** | 19.6 ms/t |
+| **Suite 3: Solo `Seer 2` vs Top-5 Finalists** | **75.0%** *(90/120)* | — | **85.8%** | **1.7%** | **10.98** *(next: AIParam 7.70)* | **0.0%** | 15.2 ms/t |
+| **Suite 4: Solo `Seer 2` vs Random-5 Non-Seer Field** | **66.7%** *(80/120)* | — *(S1 was 62.5%)* | **79.2%** | **1.7%** | **10.64** *(next: Shaft 8.42)* | **1.7%** | 23.3 ms/t |

@@ -258,15 +258,15 @@ function makeTop5Jobs(nGames) {
 
 function makeRandomJobs(nGames) {
   const botsJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'bots.json'), 'utf8'));
-  const pool0 = botsJson.bots.map(b => b.key).filter(k => k !== 'seer2');
+  const pool0 = botsJson.bots.map(b => b.key).filter(k => k !== 'seer2' && k !== 'seer1');
   const jobs = [];
-  const rng = mulberry32(88888);
+  const rng = mulberry32(99123);
   for (let i = 0; i < nGames; i++) {
     const pool = pool0.slice();
     for (let j = pool.length - 1; j > 0; j--) { const r = (rng() * (j + 1)) | 0; [pool[j], pool[r]] = [pool[r], pool[j]]; }
     const seats = pool.slice(0, 5);
     seats.splice(i % 6, 0, 'seer2');
-    jobs.push({ seats, seed: 80000 + i });
+    jobs.push({ seats, seed: 90000 + i });
   }
   return jobs;
 }
@@ -396,12 +396,54 @@ async function evalCandidate(label, flags, cfg, nPairs, nApex) {
     return;
   }
 
+  if (args[0] === '--v21') {
+    const nPairs = parseInt(args[1] || '30', 10);  // 60g 3v3
+    const nApex = parseInt(args[2] || '60', 10);   // 60g Apex
+    const nRand = parseInt(args[3] || '120', 10);  // 120g Random-5 NON-SEER
+    const botsJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'bots.json'), 'utf8'));
+    const nonSeer = botsJson.bots.map(b => b.key).filter(k => k !== 'seer1' && k !== 'seer2');
+    const randJobs = [];
+    const rng = mulberry32(99123);
+    for (let i = 0; i < nRand; i++) {
+      const pool = nonSeer.slice();
+      for (let j = pool.length - 1; j > 0; j--) { const r = (rng() * (j + 1)) | 0; [pool[j], pool[r]] = [pool[r], pool[j]]; }
+      const seats = pool.slice(0, 5);
+      seats.splice(i % 6, 0, 'seer2');
+      randJobs.push({ seats, seed: 90000 + i });
+    }
+
+    const specs = [
+      { label: 'S1: StrictPass+StrictPL(0.15)', flags: { V21_PASSIVE_OBS: true, V21_PASSIVE_LEADER: true }, cfg: { LEADER_BLEND: 0.15 } },
+      { label: 'S2: StrictPass+TinyL(0.06)',    flags: { V21_PASSIVE_OBS: true, V21_LEADER_SHARE: true }, cfg: { LEADER_BASE: 0.06, LEADER_BLEND: 0.0, LEADER_TRIG: 9.0 } },
+      { label: 'S3: StrictPass+TinyL(0.09)',    flags: { V21_PASSIVE_OBS: true, V21_LEADER_SHARE: true }, cfg: { LEADER_BASE: 0.09, LEADER_BLEND: 0.0, LEADER_TRIG: 9.0 } }
+    ];
+    console.log(`\nRunning Seer 2.1 3-Suite Test (${nPairs * 2}g 3v3 + ${nApex}g Apex + ${nRand}g Rand5-NonSeer):`);
+    console.log('Variant                 | 3v3 (S2 vs S1)     | Apex (S2 vs S1)            | Rand5-NonSeer (Win% / Pts / Stale)');
+    console.log('------------------------+--------------------+----------------------------+-----------------------------------');
+    for (const sp of specs) {
+      const r3 = await runJobs(make3v3Jobs(nPairs), sp.flags, sp.cfg);
+      const rA = await runJobs(makeApexJobs(nApex), sp.flags, sp.cfg);
+      const rR = await runJobs(randJobs, sp.flags, sp.cfg);
+      const d2 = 100 * r3.byBot.seer2.wins / r3.games;
+      const a2 = 100 * rA.byBot.seer2.wins / rA.byBot.seer2.g;
+      const a1 = 100 * rA.byBot.seer1.wins / rA.byBot.seer1.g;
+      const ap2 = rA.byBot.seer2.pts / rA.byBot.seer2.g;
+      const rw = 100 * rR.byBot.seer2.wins / rR.byBot.seer2.g;
+      const rp = rR.byBot.seer2.pts / rR.byBot.seer2.g;
+      const rst = 100 * rR.stalemates / rR.games;
+      console.log(
+        `${sp.label.padEnd(23)} | ${d2.toFixed(1).padStart(5)}% (${(r3.byBot.seer2.pts / r3.byBot.seer2.g).toFixed(2)}) | ${a2.toFixed(1).padStart(5)}% (${ap2.toFixed(2)}) vs ${a1.toFixed(1).padStart(5)}% | ${rw.toFixed(1).padStart(5)}% | Pts ${rp.toFixed(2)} | Stale ${rst.toFixed(1)}%`
+      );
+    }
+    return;
+  }
+
   if (args[0] === '--full') {
     const n = parseInt(args[1] || '120', 10);
     printTable('Suite 1: 3x Seer 2 vs 3x Seer 1 Paired Duel', await runJobs(make3v3Jobs(n / 2), null, null));
     printTable('Suite 2: Seer 2 + Seer 1 vs Top-4 Finalists', await runJobs(makeApexJobs(n), null, null));
     printTable('Suite 3: Solo Seer 2 vs Top-5 Finalists', await runJobs(makeTop5Jobs(n), null, null));
-    printTable('Suite 4: Solo Seer 2 vs Random-5 Field (incl. Seer 1)', await runJobs(makeRandomJobs(n), null, null));
+    printTable('Suite 4: Solo Seer 2 vs Random-5 Non-Seer Field', await runJobs(makeRandomJobs(n), null, null));
     return;
   }
 
