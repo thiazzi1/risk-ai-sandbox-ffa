@@ -58,7 +58,7 @@ const TABLES = [
   { name: 'Table 3 (Tier 2-3)', seats: ['aiparam', 'mars', 'reaper', 'mpmix', 'master', 'basic'], seed: 303 },
   { name: 'Table 4 (Tier 3-4 Showcase)', seats: ['mars', 'reaper', 'mpmix', 'master', 'dad', 'ultimate'], seed: 404 },
   { name: 'Table 5 (Seer 3 + Seer 2 + Seer 1 vs Top 3)', seats: ['seer3', 'seer2', 'seer1', 'reaper', 'killbot', 'dad'], seed: 505 },
-  { name: 'Table 6 (Seer 3 Diplomat + Seer 3 vs 4 Dip Peers)', seats: ['seer3dip', 'seer3', 's3_grudge', 's3_bully', 's3_table', 's3_snowballer'], seed: 606 }
+  { name: 'Table 6 (Seer 4 + Seer 3 vs 4 Dip Peers)', seats: ['seer4', 'seer3', 's3_grudge', 's3_bully', 's3_table', 's3_snowballer'], seed: 606 }
 ];
 
 const stats = {};

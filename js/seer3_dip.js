@@ -1,4 +1,4 @@
-// ================= Seer 3 Diplomat & Seer-3 Diplomacy Variants =================
+// ================= Seer 4 (formerly Seer 3 Diplomat, key seer3dip) & Seer-3 Diplomacy Variants =================
 // Implements Sterling & Claude's 5-step diplomacy architecture on top of Seer 3's exact engine:
 //   - Step 1: Shared public karma ledger (in ffa.js / bots.js / ui.js)
 //   - Step 2: Direct + second-hand karma weighting in plan selection (STEP2_KARMA_PLAN)
@@ -902,9 +902,11 @@
     }
   };
 
-  // Register Seer 3 Diplomat + the 4 Seer-3-grade Diplomacy Opponents!
+  // Register Seer 4 + the 4 Seer-3-grade Diplomacy Opponents!
   const DIP_HOOKS = makeDiplomatHooks(() => DIP_FLAGS, () => DIP_CFG);
-  SEER3.makeVariant('seer3dip', 'Seer 3 Diplomat', 'Seer 3D', DIP_HOOKS);
+  SEER3.makeVariant('seer4', 'Seer 4 (Diplomat)', 'Seer 4', DIP_HOOKS);
+  // Seer 4's name while it was being built. Old setup codes and the tools still use it.
+  SEER3.makeVariant('seer3dip', 'Seer 4 (Diplomat)', 'Seer 4', DIP_HOOKS);
   SEER3.makeVariant('s3_grudge', 'Seer 3 Grudge (L1)', 'S3-Grudge', GRUDGE_HOOKS);
   SEER3.makeVariant('s3_bully', 'Seer 3 Bully (Predator)', 'S3-Bully', BULLY_HOOKS);
   SEER3.makeVariant('s3_table', 'Seer 3 Table (L2)', 'S3-Table', TABLE_HOOKS);

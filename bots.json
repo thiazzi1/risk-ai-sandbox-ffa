@@ -11,15 +11,15 @@
     "timer": "60",
     "alliances": "on",
     "order": "random",
-    "seats": ["you", "seer3dip", "seer3", "seer2", "reaper", "killbot"]
+    "seats": ["you", "seer4", "seer3", "seer2", "reaper", "killbot"]
   },
   "bots": [
     {
-      "key": "seer3dip",
-      "name": "Seer 3 Diplomat (Karma+Rev+Slow)",
-      "shortName": "Seer 3D",
+      "key": "seer4",
+      "name": "Seer 4 (Diplomat)",
+      "shortName": "Seer 4",
       "tier": "Seer FFA Lookahead",
-      "ver": "Seer 3 upgraded with fair-play public diplomacy: shared permanent+recent karma ledger (direct & second-hand karma), expected-revenge/vendetta 1-turn opponent lookahead, controlled slow rolls (execRollOnce), and conditional tit-for-tat runaway-leader coalition & truce. 89.4% vs Top-5 (+2.5pp), 57.0% vs 42.8% in 1,000g 3v3 vs Seer 3 L0, 20.7% vs 14.3% in 1,000g Apex vs Diplomacy Peers."
+      "ver": "Seer 3 plus public diplomacy: a shared karma ledger (who hit whom, troops killed and income denied), expecting revenge when it looks a turn ahead, slow rolls limited to runaway leaders and 3-player endgames, conditional teaming up on a runaway leader, and 3-player endgame roles. Released as v=ffa17, formerly Seer 3 Diplomat (seer3dip). 1,000 paired games each: 88.6% vs Top-5 (Seer 3: 86.9%), 19.8% vs 5 diplomacy bots (Seer 3: 14.6%, equal share 16.7%)."
     },
     {
       "key": "seer3",

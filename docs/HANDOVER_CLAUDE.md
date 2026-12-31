@@ -7,6 +7,11 @@
 **Live site:** https://thiazzi1.github.io/risk-ai-sandbox-ffa/  
 **Do not touch:** `thiazzi1/risk-ai-sandbox` (the 1v1 repo — keep read-only).
 
+
+> **Naming (Sterling, 31 Dec 2026): this build is now Seer 4.** Key `seer4`, shown as "Seer 4" (`?v=ffa18`). Everything below that says "Seer 3 Diplomat" or `seer3dip` means Seer 4.
+> - `seer3dip` still works in old setup codes and in `tools/`, and runs the same bot.
+> - Treat Seer 4 as released: `DIP_FLAGS` and `DIP_CFG` as shipped in `6ecac93`. Please build new ideas as a separate bot (Seer 5) so Sterling's games and the benchmarks keep a fixed reference. `js/seer3.js` is shared, so behaviour changes there would change Seer 3 and Seer 4 too.
+
 ---
 
 ## 1. Current State — What Landed Since `e54b3c1`

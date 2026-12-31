@@ -1053,7 +1053,7 @@ function render(){
 const PREF_KEY='sandboxPrefsFfa1';
 const PREF_SEL=['Preset','Map','Players','Order','Mode','Cards','Portals','Deal','Blizz','Allies','Timer','Seat0','Seat1','Seat2','Seat3','Seat4','Seat5'];
 let theme='auto';
-function loadPrefs(){try{const p=JSON.parse(localStorage.getItem(PREF_KEY)||'{}');return p&&typeof p==='object'?p:{};}catch(e){return{};}}
+function loadPrefs(){try{const p=JSON.parse((localStorage.getItem(PREF_KEY)||'{}').replace(/"seer3dip"/g,'"seer4"'));return p&&typeof p==='object'?p:{};}catch(e){return{};}}
 function savePrefs(){try{const p={autoBlitz,names:showNames,bonuses:showBonus,theme,speed:botSpeed};for(const k of PREF_SEL)if($('opt'+k))p[k]=$('opt'+k).value;localStorage.setItem(PREF_KEY,JSON.stringify(p));}catch(e){}}
 function pickOpt(id,v){const e=$(id);if(e&&v!=null&&[...e.options].some(o=>o.value===String(v)&&!o.disabled)){e.value=String(v);return true;}return false;}
 function setTheme(t){theme=t==='dark'||t==='light'?t:'auto';if(theme==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',theme);const T=$('tTheme');if(T)T.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===theme));}
@@ -1152,7 +1152,7 @@ async function applySetupCode(raw){
  // Allow pasting a full URL containing ?code=...
  const qm=s.match(/[?&]code=([^&#\s]+)/i);
  if(qm){try{s=decodeURIComponent(qm[1]).trim();}catch(e){s=qm[1].trim();}}
- s=s.replace(/\s+/g,'').toLowerCase();
+ s=s.replace(/\s+/g,'').toLowerCase().replace(/\bseer3dip\b/g,'seer4');// its old name
  const ci=s.indexOf(':');
  const head=ci>=0?s.slice(0,ci):s;
  const tail=ci>=0?s.slice(ci+1):'';
