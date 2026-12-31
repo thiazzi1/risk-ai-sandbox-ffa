@@ -1,0 +1,113 @@
+{
+  "default": {
+    "map": "sw",
+    "mode": "caps",
+    "bot": "nnbc12"
+  },
+  "models": [
+    {
+      "key": "nnbc12",
+      "name": "Kappa SW11g",
+      "map": "sw",
+      "hdr": "weights/sw-caps.json",
+      "bin": "weights/sw-caps.bin",
+      "c1": true,
+      "openMix": [1, 2, 0, 0],
+      "placeTop": true,
+      "finish": true,
+      "slow": true,
+      "ver": "Kappa SW11g (Capital Conquest, Simple World: SW11g round 20, trained on the game result alone, with stop-part-way rolls; gated at 62.2% / 60.9% vs SW10\u2019s best over 2,000 games each)"
+    },
+    {
+      "key": "nnb3",
+      "name": "Kappa B3",
+      "map": "br",
+      "hdr": "weights/br-caps.json",
+      "bin": "weights/br-caps.bin",
+      "c1": true,
+      "openMix": [1, 2, 0, 0],
+      "placeTop": true,
+      "finish": true,
+      "slow": true,
+      "ver": "Kappa B3 (Capital Conquest, Brazil: Kappa SW11g round 20 moved onto Brazil, 40 rounds of self-play with the full Simple World recipe, then 80 rounds on the game result alone; gated at 68.3% / 68.0% vs transfer over 2,000 games each; stop-part-way rolls)"
+    },
+    {
+      "key": "nnca2",
+      "name": "Kappa CA2",
+      "map": "ca",
+      "hdr": "weights/ca-caps.json",
+      "bin": "weights/ca-caps.bin",
+      "c1": true,
+      "openMix": [1, 2, 0, 0],
+      "placeTop": true,
+      "finish": true,
+      "slow": true,
+      "ver": "Kappa CA2 (Capital Conquest, Castle: Kappa B3 r80 moved onto Castle, 90 rounds of stage-1 self-play with shaping rewards, then 40 rounds on the game result alone; gated at 62.7% / 63.2% vs port over 2,000 games each; stop-part-way rolls)"
+    },
+    {
+      "key": "nnfr2",
+      "name": "Kappa FR2",
+      "map": "fr",
+      "hdr": "weights/fr-caps.json",
+      "bin": "weights/fr-caps.bin",
+      "c1": true,
+      "openMix": [1, 2, 0, 0],
+      "placeTop": true,
+      "finish": true,
+      "slow": true,
+      "ver": "Kappa FR2 (Capital Conquest, France: Kappa CA2 r40 moved onto France, 70 rounds of stage-1 self-play with shaping rewards, then 20 rounds on the game result alone; gated at 57.7% / 57.5% vs port over 2,000 games each; stop-part-way rolls)"
+    },
+    {
+      "key": "jv2-dom",
+      "name": "Alpha JV2",
+      "map": "mi",
+      "hdr": "weights/jv2-dom.json",
+      "bin": "weights/jv2-dom.bin",
+      "placeTop": true,
+      "finish": true,
+      "noSlow": true,
+      "ver": "Alpha JV2 (World Domination, Jules Verne: copy of Seer 6 Lite, a light pass over Sterling\u2019s moves, 5 rounds from his positions, then 60 rounds of self-play with stack-access inputs; 78% vs the Seer 6 Lite copy and 51.9% vs Alpha JV1 over 2,000 games each; no slow rolls or whittles)"
+    },
+    {
+      "key": "jv-dom",
+      "name": "Alpha JV1",
+      "map": "mi",
+      "hdr": "weights/jv-dom.json",
+      "bin": "weights/jv-dom.bin",
+      "placeTop": true,
+      "finish": true,
+      "slow": true,
+      "ver": "Alpha JV1 (World Domination, Jules Verne: Alpha SM8 moved onto Jules Verne, 180 rounds of self-play on the game result alone, then 100 with an income-lead reward; best round 70: 77.1% vs the SM8 port and 54.5% vs the result-only version over 4,000 games each; whittles)"
+    },
+    {
+      "key": "nnsm8",
+      "name": "Alpha SM8",
+      "map": "sm",
+      "hdr": "weights/sm-dom.json",
+      "bin": "weights/sm-dom.bin",
+      "openMix": [2, 3, 0],
+      "placeTop": true,
+      "finish": true,
+      "slow": true,
+      "ver": "Alpha SM8 (World Domination, Supermax, from Alpha SM6 with a bonus reward of 0.05 a troop at each side\u2019s 2nd turn, round 7 of 10: 52% vs Alpha SM6 over 2,000 games)"
+    },
+    {
+      "key": "nn5",
+      "name": "Alpha SW5",
+      "map": "sw",
+      "hdr": "weights/sw-dom.json",
+      "bin": "weights/sw-dom.bin",
+      "ver": "Alpha SW5 (World Domination, Simple World; Grok self-play from Alpha SW4, blizzard-focused practice, gated round 60: 57.6% vs Alpha SW4 over 4,000 games)"
+    },
+    {
+      "key": "gemmr1",
+      "name": "Zero MR1",
+      "map": "mr",
+      "hdr": "weights/mr-dom.json",
+      "bin": "weights/mr-dom.bin",
+      "int8": true,
+      "noEval": true,
+      "ver": "Zero MR1 (World Domination, Mini-Risk; from random weights, Gemini's run R7, round 400, 19,200 games)"
+    }
+  ]
+}
