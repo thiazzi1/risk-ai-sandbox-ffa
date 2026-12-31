@@ -1,14 +1,20 @@
 [
   {
-    "id": "sw",
-    "name": "Simple World",
-    "file": "maps/sw.json",
+    "id": "cl",
+    "name": "Classic",
+    "file": "maps/cl.json",
     "heuristics": true
   },
   {
     "id": "mi",
     "name": "Jules Verne",
     "file": "maps/mi.json",
+    "heuristics": true
+  },
+  {
+    "id": "sw",
+    "name": "Simple World",
+    "file": "maps/sw.json",
     "heuristics": true
   },
   {

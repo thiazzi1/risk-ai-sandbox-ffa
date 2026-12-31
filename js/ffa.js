@@ -36,9 +36,9 @@
     },
     wc26_classic: {
       id: 'wc26_classic',
-      name: 'WC 2026 — Standard Fixed WD (6p)',
+      name: 'WC 2026 — Classic Fixed WD (6p)',
       forId: 8035,
-      map: 'sw',
+      map: 'cl',
       players: 6,
       mode: 'dom',
       blizz: '0',

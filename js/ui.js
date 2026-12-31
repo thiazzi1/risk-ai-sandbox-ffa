@@ -93,7 +93,7 @@ function buildSW(){
 function buildBig(M){
  const P=k=>N[k];
  for(const c in M.out)for(const p of M.out[c]){const o=el('polygon',{points:p,fill:'none','stroke-width':11,'stroke-linejoin':'round'});o.style.stroke='var(--ink)';o.style.pointerEvents='none';svg.appendChild(o);}
- M.keys.forEach((k,i)=>{const g=el('g',{'stroke-width':2.5,'stroke-linejoin':'round'});g.style.cursor='pointer';g.style.stroke='var(--ink)';g.appendChild(el('polygon',{points:M.shapes[k].p}));svg.appendChild(g);shapes[i]=g;g.addEventListener('click',()=>tap(i));});
+ M.keys.forEach((k,i)=>{const g=el('g',{'stroke-width':2.5,'stroke-linejoin':'round'});g.style.cursor='pointer';g.style.stroke='var(--ink)';const ps=Array.isArray(M.shapes[k].p)?M.shapes[k].p:[M.shapes[k].p];ps.forEach(p=>g.appendChild(el('polygon',{points:p})));svg.appendChild(g);shapes[i]=g;g.addEventListener('click',()=>tap(i));});
  for(const p in M.lanes){const[a,b]=p.split('-').map(s=>M.pre+s);const pth=el('path',{d:M.lanes[p],fill:'none','stroke-width':4,'stroke-dasharray':'14 10','stroke-linecap':'round'});pth.style.stroke='var(--muted)';pth.style.pointerEvents='none';svg.appendChild(pth);edges.push([M.keys.indexOf(a),M.keys.indexOf(b),pth]);}
  portalLinkGroup=el('g',{});portalLinkGroup.style.pointerEvents='none';svg.appendChild(portalLinkGroup);
  addLine(7.8);
@@ -595,13 +595,11 @@ function resetPool(){sel=-1;adjust=null;let back=0;for(const i of ctx.live)if(S.
 
 // ----- Rendering -----
 function fitMap(){
- const H=svg.parentNode.clientHeight,W=svg.parentNode.clientWidth,vb=svg.viewBox.baseVal;
- let top=null,mh=0;
- if(ctx&&phase!=='setup'&&vb&&vb.width&&H>0){
-  mh=Math.min(H-12,(W-12)*vb.height/vb.width);const mid=(H-mh)/2,P=$('score');
-  if((W+mh*vb.width/vb.height)/2>P.offsetLeft+4){const need=P.offsetTop+P.offsetHeight+6,t=Math.min(need,H-mh-6);if(t>mid+1)top=t;}
- }
- svg.style.top=top===null?'':top+'px';svg.style.height=top===null?'':mh+'px';
+ const H=svg.parentNode.clientHeight,W=svg.parentNode.clientWidth,P=$('score');
+ let rw=0;
+ if(ctx&&phase!=='setup'&&P&&P.offsetWidth>0&&W-P.offsetWidth>=360)rw=P.offsetWidth+8;
+ svg.style.top='';svg.style.height='';
+ svg.style.width=rw?Math.max(240,W-rw-10)+'px':'';
 }
 window.addEventListener('resize',fitMap);
 const B_DOCK=document.querySelector('.dock');
@@ -846,27 +844,38 @@ function render(){
   $('adjLabel').textContent=adjust.kind==='deploy'?(phase==='place'?'Troops placed on ':'Troops deployed on ')+NAME(adjust.to)+': '+v+' of '+adjust.max:(adjust.kind==='capture'?'Troops moved into ':'Troops moved to ')+NAME(adjust.to)+': '+v+' of '+adjust.max;
  }else A.hidden=true;
 
- // 2-6 Player scoreboard (shown in turn order!)
+ // 2-6 Player compact right-edge pill HUD (shown in turn order)
  if(ctx&&phase!=='setup'){
   const act=phase==='draft'?ORDER[pickerIdx]:phase==='capital'?ORDER[capIdx]:['place','deploy','middeploy','attack','fortify'].includes(phase)?HUMAN:phase==='bot'?FRAME_P:(RP&&D?D.p:-1);
   const actPos=orderPos(act);
+  const icoTr='<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="2.6" r="1.9"/><path d="M2.6 11c.2-2.7 1.5-4.3 3.4-4.3s3.2 1.6 3.4 4.3z"/></svg>';
+  const icoTe='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1a3.4 3.4 0 0 0-3.4 3.4C2.6 7 6 11 6 11s3.4-4 3.4-6.6A3.4 3.4 0 0 0 6 1zm0 4.7a1.3 1.3 0 1 1 0-2.6 1.3 1.3 0 0 1 0 2.6z"/></svg>';
   let html='';
-  const multiHuman=SEATS.slice(0,NPL).filter(x=>x==='you').length>1;
   for(let idx=0;idx<NPL;idx++){
    const p=ORDER[idx],pi=PINFO(p),c=count(p,D),dead=!drafting&&c[0]===0;
    const cardsN=RP&&D&&D.h?D.h[p]:(hands[p]?hands[p].length:0);
    const incNow=dead||drafting?0:FFA.incomeN(D,p,ctx,CAPSET)+(rNow===0&&idx>actPos?FFA.turnOrderBonus(NPL,idx):0);
    const rankIdx=elimOrder.indexOf(p);
-   const rankTxt=dead?(rankIdx>=0?'Out (#'+(NPL-rankIdx)+')':'Out'):(drafting?c[0]+' terr.':c[1]+' · '+c[0]+'t');
+   const isYou=isSeatHuman(p);
+   const tagTxt=isYou?'YOU':botShort(SEATS[p]);
    const canAlly=ALLIES_ON&&vh>=0&&p!==vh&&!dead&&liveGame;
    const allied=canAlly&&FFA.isAllied(alliances,vh,p);
-   const allyHtml=canAlly?'<button class="allybtn'+(allied?' on':'')+'" data-ally="'+p+'" title="'+(allied?'Break alliance':'Form alliance')+'">'+(allied?'Ally ✓':'+Ally')+'</button>':'';
-   const whoLabel=isSeatHuman(p)?(multiHuman?pi.name+' · You':'You'):(pi.name+' · '+botShort(SEATS[p]));
-   html+='<div class="pl '+pi.cls+(act===p&&!dead?' active':'')+(dead?' dead':'')+'">'
-    +'<span class="who">'+allyHtml+'<span>'+(idx+1)+'. '+esc(whoLabel)+'</span></span>'
-    +'<span class="stat">'+(!drafting&&!dead?'<span class="mc" aria-label="'+cardsN+' cards">'+cardsN+'</span>':'')+rankTxt+'</span>'
-    +(phase==='over'||dead?'':'<span class="inc">'+(act===p?'<em>Turn</em>':'')+'<span>'+(drafting?'&nbsp;':'<b>+'+incNow+'</b>/turn')+'</span></span>')
-    +'</div>';
+   const allyHtml=canAlly?'<button class="allybtn'+(allied?' on':'')+'" data-ally="'+p+'" title="'+(allied?'Break alliance with '+pi.name:'Form alliance with '+pi.name)+'">'+(allied?'✓':'+Ally')+'</button>':'';
+   const fullTitle=(idx+1)+'. '+PNAME(p)+(dead?' — Out':(' — '+c[1]+' troops, '+c[0]+' territories, '+cardsN+' cards'+(drafting?'':', +'+incNow+'/turn')));
+   html+='<div class="pl '+pi.cls+(act===p&&!dead?' active':'')+(dead?' dead':'')+(isYou?' isyou':'')+'" title="'+esc(fullTitle)+'">';
+   if(dead){
+    html+='<span class="pdead">'+(rankIdx>=0?'Out #'+ (NPL-rankIdx):'Out')+'</span>'
+     +'<span class="pbadge">'+(idx+1)+'<span class="ptag">'+esc(tagTxt)+'</span></span>';
+   }else{
+    html+=allyHtml
+     +'<span class="pstats">'
+     +'<span class="prow" aria-label="'+c[1]+' troops">'+icoTr+'<span>'+c[1]+'</span></span>'
+     +'<span class="prow sub" aria-label="'+c[0]+' territories">'+icoTe+'<span>'+c[0]+'</span></span>'
+     +'</span>'
+     +(drafting?'':('<span class="pmeta"><span class="mc" aria-label="'+cardsN+' cards">'+cardsN+'</span><span class="pinc">+'+incNow+'</span></span>'))
+     +'<span class="pbadge">'+(idx+1)+'<span class="ptag">'+esc(tagTxt)+'</span></span>';
+   }
+   html+='</div>';
   }
   const SC=$('score');SC.innerHTML=html;
   SC.querySelectorAll('[data-ally]').forEach(b=>b.onclick=e=>{

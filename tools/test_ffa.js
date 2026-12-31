@@ -304,4 +304,78 @@ console.log(`Total eliminations: ${totalElims} (${(totalElims / NUM_GAMES).toFix
 assert.strictEqual(stalled, 0, 'All 60 simulated games should finish within 120 rounds');
 assert(totalPortalAttacks > 0, 'Unstable portals should be used in attacks');
 assert(totalTrades > 0, 'Fixed card trades should occur');
+
+// ==================== 3. Classic Map Graph & 20-Game 6p Fixed WD Test ====================
+console.log('\n--- Classic Map Verification & 20-Game 6p Fixed WD Test ---');
+const clData = JSON.parse(fs.readFileSync(path.join(ROOT, 'maps/cl.json'), 'utf8'));
+ctxObj.registerMapData(clData);
+const clCtx = ctxObj.bigCtx(ctxObj.BIG.cl, []);
+assert.strictEqual(clCtx.live.length, 42, 'Classic map must have 42 territories');
+assert.deepStrictEqual(clData.bonus, { 'North America': 5, 'South America': 2, 'Europe': 5, 'Africa': 3, 'Asia': 7, 'Australia': 2 });
+assert.strictEqual(clData.links.length, 83, 'Classic map must have 83 connections');
+// Verify graph is fully connected and symmetric, including Alaska <-> Kamchatka wrap
+const akIdx = clData.keys.indexOf('cl_AK'), kmIdx = clData.keys.indexOf('cl_KM');
+assert(clCtx.adj[akIdx].includes(kmIdx) && clCtx.adj[kmIdx].includes(akIdx), 'Alaska <-> Kamchatka wrap must be connected');
+const seen = new Set([0]);
+const q = [0];
+while (q.length) {
+  const u = q.shift();
+  for (const v of clCtx.adj[u]) {
+    assert(clCtx.adj[v].includes(u), `Asymmetric edge ${u}-${v}`);
+    if (!seen.has(v)) { seen.add(v); q.push(v); }
+  }
+}
+assert.strictEqual(seen.size, 42, 'Classic map graph must be a single connected component');
+
+// Simulate 20 full 6-player Classic Fixed World Domination games
+let clStalled = 0, clRounds = 0;
+for (let g = 0; g < 20; g++) {
+  const rng = mulberry32(5000 + g * 3571);
+  const ctx = ctxObj.bigCtx(ctxObj.BIG.cl, []);
+  ctx.baseAdj = ctx.adj.map(a => a.slice());
+  const portals = FFA.initPortals(ctx, 'off', rng, null);
+  const alliances = FFA.makeAlliances(6);
+  const S = { o: new Int8Array(42).fill(-1), t: new Int16Array(42), c: new Int8Array(6), k: 0, cap: 0, mv: 0 };
+  FFA.autoSetup(S, 6, ctx, clData.start, rng);
+  let deck = ctx.live.map((t, n) => ({ t, s: n % 3 }));
+  deck.push({ t: -1, s: 3 }, { t: -1, s: 3 });
+  for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+  let discard = [];
+  const hands = Array.from({ length: 6 }, () => []);
+  const drawCard = p => { if (!deck.length) { deck = discard; discard = []; } if (deck.length) { hands[p].push(deck.pop()); S.c[p] = hands[p].length; } };
+  const doTrade = (p, idx) => {
+    const cs = idx.map(i => hands[p][i]);
+    const spot = FFA.bonusSpot(cs, S, p);
+    const v = FFA.setValue(cs, 'fixed', S.k);
+    hands[p] = hands[p].filter((_, i) => !idx.includes(i));
+    discard.push(...cs);
+    S.k++; S.c[p] = hands[p].length;
+    if (spot >= 0) S.t[spot] += 2;
+    return { v, spot, cs };
+  };
+  const onEliminate = (killer, victim) => {
+    const stolen = hands[victim].length;
+    if (stolen > 0) { hands[killer].push(...hands[victim]); hands[victim] = []; S.c[killer] = hands[killer].length; S.c[victim] = 0; }
+    return stolen;
+  };
+  let win = null, round = 0;
+  while (!win && round < 140) {
+    for (let p = 0; p < 6; p++) {
+      if (!FFA.isAlive(S, p, ctx)) continue;
+      S.mv = p; S.cap = 0;
+      const opts = { nPlayers: 6, mode: 'dom', cards: 'fixed', roundIdx: round, portals, hands, alliances, alliancesOn: true, extra: round === 0 ? FFA.turnOrderBonus(6, p) : 0, rng, capSet: null };
+      const checkWin = () => FFA.checkWinner(S, 6, ctx, opts);
+      FFA.basicBotTurn(S, p, ctx, opts, { bbBattle: ctxObj.bbBattle, attack: ctxObj.attack, doTrade, onEliminate, checkWin, isCap: () => false });
+      win = checkWin();
+      if (win) break;
+      if (S.cap) drawCard(p);
+    }
+    if (!win) round++;
+  }
+  if (!win) clStalled++;
+  else clRounds += round + 1;
+}
+console.log(`Classic 6p Fixed WD: ${20 - clStalled}/20 finished (avg ${(clRounds / Math.max(1, 20 - clStalled)).toFixed(1)} rounds)`);
+assert.strictEqual(clStalled, 0, 'All 20 Classic 6-player games should finish cleanly');
+
 console.log('\nALL FFA TESTS PASSED!');

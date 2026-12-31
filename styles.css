@@ -222,18 +222,26 @@ ol.log li.flag{color:var(--gold);font-weight:500}
 .netchip{border-color:var(--gold);font-size:14px;line-height:1.15;height:auto;min-height:38px;max-width:calc(100vw - 192px)}
 .dock.net .bar{min-height:40px}/* the bar is empty while the other player moves; the map keeps its size */
 
-/* FFA 6-player colors, compact roster, portal & 70% badges, alliances */
-.pl.p0{color:var(--p0)}.pl.p1{color:var(--p1)}.pl.p2{color:var(--p2)}.pl.p3{color:var(--p3)}.pl.p4{color:var(--p4)}.pl.p5{color:var(--p5)}
-.pl.p0 .inc em{color:var(--p0)}.pl.p1 .inc em{color:var(--p1)}.pl.p2 .inc em{color:var(--p2)}.pl.p3 .inc em{color:var(--p3)}.pl.p4 .inc em{color:var(--p4)}.pl.p5 .inc em{color:var(--p5)}
-.players.ffa{gap:4px;max-height:calc(100% - 76px);overflow:auto;pointer-events:auto}
-.players.ffa .pl{padding:3px 8px;border-radius:8px;max-width:176px;min-width:136px;opacity:.75;transition:opacity .15s}
-.players.ffa .pl.active{opacity:1;border-width:2px;box-shadow:0 1px 6px rgba(0,0,0,.18)}
-.players.ffa .pl.dead{opacity:.38;text-decoration:line-through}
-.players.ffa .pl .who{font-size:15px;display:flex;align-items:center;gap:5px;justify-content:flex-end;width:100%}
-.players.ffa .pl .stat{font-size:12px;line-height:1.25}
-.players.ffa .pl .inc{font-size:12px;line-height:1.25}
-.players.ffa .mc{width:13px;height:17px;margin-right:5px;font-size:11px}
-.allybtn{pointer-events:auto;border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:999px;font:600 10px/1 var(--body);padding:2px 6px;cursor:pointer;margin-right:auto}
+/* FFA 6-player colors, compact right-edge pills, portal & 70% badges, alliances */
+.pl.p0{color:var(--p0);--pc:var(--t0)}.pl.p1{color:var(--p1);--pc:var(--t1)}.pl.p2{color:var(--p2);--pc:var(--t2)}.pl.p3{color:var(--p3);--pc:var(--t3)}.pl.p4{color:var(--p4);--pc:var(--t4)}.pl.p5{color:var(--p5);--pc:var(--t5)}
+.players.ffa{right:0;top:8px;gap:5px;max-height:calc(100% - 62px);overflow:visible;pointer-events:none;align-items:flex-end}
+.players.ffa .pl{pointer-events:auto;position:relative;display:flex;flex-direction:row;align-items:center;gap:6px;padding:3px 6px 3px 10px;border-radius:999px 0 0 999px;border:1.5px solid var(--rule);border-right:0;background:color-mix(in srgb,var(--surface) 92%,transparent);min-width:0;max-width:none;width:auto;opacity:.82;transition:transform .15s,opacity .15s,box-shadow .15s;text-align:left}
+.players.ffa .pl.active{opacity:1;border-color:var(--pc);box-shadow:-2px 2px 10px rgba(0,0,0,.18),inset 3px 0 0 var(--pc);transform:translateX(-4px);padding-right:10px}
+.players.ffa .pl.dead{opacity:.42;padding:2px 6px 2px 9px}
+.players.ffa .pl.dead .pbadge{width:24px;height:24px;font-size:12px}
+.players.ffa .pstats{display:flex;flex-direction:column;gap:1px;min-width:34px;font-family:var(--display);color:var(--ink)}
+.players.ffa .prow{display:flex;align-items:center;gap:3px;font-size:13px;line-height:1.15;font-weight:600;white-space:nowrap}
+.players.ffa .prow.sub{font-size:11.5px;font-weight:500;color:var(--muted)}
+.players.ffa .prow svg{width:11px;height:11px;flex:none;fill:currentColor;opacity:.8}
+.players.ffa .pmeta{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:24px}
+.players.ffa .mc{width:14px;height:17px;margin:0;font-size:10.5px;line-height:15px}
+.players.ffa .pinc{font:600 11px/1 var(--display);color:var(--muted);white-space:nowrap}
+.players.ffa .pl.active .pinc{color:var(--ink)}
+.players.ffa .pbadge{position:relative;flex:none;width:32px;height:32px;border-radius:50%;background:var(--pc);color:#fff;display:flex;align-items:center;justify-content:center;font:700 15px/1 var(--display);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35);margin-bottom:4px}
+.players.ffa .ptag{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:0 5px;font:700 9px/13px var(--body);white-space:nowrap;max-width:52px;overflow:hidden;text-overflow:ellipsis;letter-spacing:.02em;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.players.ffa .pl.isyou .ptag{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.players.ffa .pdead{font:600 11px/1.2 var(--display);color:var(--muted);white-space:nowrap;text-decoration:line-through}
+.allybtn{pointer-events:auto;border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:999px;font:600 9.5px/1 var(--body);padding:3px 5px;cursor:pointer;white-space:nowrap}
 .allybtn.on{background:var(--p2);color:#fff;border-color:var(--p2)}
 .tag{gap:6px;padding:0 10px;font-size:14px;color:var(--muted);white-space:nowrap}
 .tag[data-st="open"]{border-color:var(--portal-open);color:var(--portal-open)}
@@ -252,5 +260,5 @@ ol.log li.flag{color:var(--gold);font-weight:500}
 .seatgrid label i{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
 .seatgrid select{padding:7px 9px;min-height:38px;font-size:14px}
 .seatgrid label.p0{color:var(--p0)}.seatgrid label.p1{color:var(--p1)}.seatgrid label.p2{color:var(--p2)}.seatgrid label.p3{color:var(--p3)}.seatgrid label.p4{color:var(--p4)}.seatgrid label.p5{color:var(--p5)}
-@media (max-width:640px){.players.ffa .pl{min-width:118px;max-width:146px;padding:2px 6px}.players.ffa .pl .who{font-size:14px}.players.ffa .pl .stat,.players.ffa .pl .inc{font-size:11px}}
+@media (max-width:640px){.players.ffa{gap:4px}.players.ffa .pl{padding:2px 5px 2px 8px;gap:4px}.players.ffa .pbadge{width:26px;height:26px;font-size:13px}.players.ffa .pstats{min-width:28px}.players.ffa .prow{font-size:12px}.players.ffa .prow.sub{font-size:10.5px}}
 
