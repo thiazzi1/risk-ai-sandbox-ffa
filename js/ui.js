@@ -194,7 +194,7 @@ function undo(){
 }
 
 function ffaOpts(){
- return{nPlayers:NPL,mode:MODE,cards:CARDS,target70:TARGET70,capSet:CAPSET,roundIdx:ROUND,portals,hands,alliances,alliancesOn:ALLIES_ON,ledger,rng:Math.random};
+ return{nPlayers:NPL,mode:MODE,cards:CARDS,target70:TARGET70,capSet:CAPSET,roundIdx:ROUND,portals,hands,alliances,alliancesOn:ALLIES_ON,ledger,order:ORDER,rng:Math.random};
 }
 function checkWinNow(){return FFA.checkWinner(S,NPL,ctx,ffaOpts());}
 
@@ -269,6 +269,7 @@ async function newGame(){
 
  SEATS=[];
  for(let i=0;i<6;i++)SEATS.push($('optSeat'+i)?$('optSeat'+i).value:(i===0?'you':'basic'));
+ if(window.NETFFA)for(const k of SEATS.slice(0,NPL))NETFFA.ready(k).catch(()=>{});
  ORDER=Array.from({length:NPL},(_,i)=>i);
  if(ORDER_MODE==='random')shuffle(ORDER);
 
@@ -385,6 +386,7 @@ function nextAlivePlayer(afterP){
 }
 
 function advanceTurn(prevP){
+ FFA.watchTurnEnd(ledger,prevP,S,ctx);
  const win=checkWinNow();
  if(win){finish(win.winner,win.how);return;}
  const nxt=nextAlivePlayer(prevP);
@@ -416,7 +418,12 @@ function beginTurn(p){
 
  // Bot turn (dispatched to the bot configured for seat p)
  FRAME_P=p;phase='bot';frames=[];fi=-1;saveGame();startTurnTimer(p);render();
- timer=setTimeout(()=>{
+ const S0=S;
+ timer=setTimeout(function go(){
+  if(window.NETFFA&&!NETFFA.isReady(SEATS[p])){// a neural bot's file is still downloading
+   NETFFA.ready(SEATS[p]).then(()=>{if(S===S0&&phase==='bot'&&FRAME_P===p)timer=setTimeout(go,0);}).catch(()=>{if(S===S0&&phase==='bot'&&FRAME_P===p){say(p,'Could not download '+PNAME(p)+'. Trying again.');render();timer=setTimeout(go,4000);}});
+   return;
+  }
   const pName=PNAME(p);
   const rec=(type,f,w,x,y,won,meta)=>{
    let m;
@@ -441,7 +448,10 @@ function beginTurn(p){
   S.mv=p;S.cap=0;
   const opts=Object.assign(ffaOpts(),{extra,botKey:SEATS[p]});
   botFor(p).playTurn(S,p,ctx,opts,{
-   bbBattle,attack,rollOnce:FFA.rollDiceOnce,doTrade,onEliminate,checkWin:checkWinNow,isCap,rec
+   bbBattle,doTrade,
+   attack:(S1,f,w,rng)=>{const k=FFA.watchStart(ledger,S1,ctx,f,w),won=attack(S1,f,w,rng);FFA.watchEnd(k);return won;},
+   rollOnce:(S1,f,w,cap,rng)=>{const k=FFA.watchStart(ledger,S1,ctx,f,w),r=FFA.rollDiceOnce(S1,f,w,cap,rng);FFA.watchEnd(k);return r;},
+   onEliminate,checkWin:checkWinNow,isCap,rec
   });
   stepFrame();
  },25);
@@ -572,7 +582,7 @@ function tap(i){
   const boardTot0=ledger?FFA.boardTotalTroops(S,ctx):0;
   const defInc0=(ledger&&prevOwner>=0)?FFA.incomeN(S,prevOwner,ctx,CAPSET):0;
   if(reserve>0)S.t[f]=commit+1;
-  const won=attack(S,f,t,Math.random);
+  const seen=FFA.watchStart(ledger,S,ctx,f,t),won=attack(S,f,t,Math.random);FFA.watchEnd(seen);
   if(reserve>0)S.t[f]+=reserve;
   if(ledger&&prevOwner>=0){
    const bKilled=won?d0:Math.max(0,d0-S.t[t]);
@@ -603,10 +613,11 @@ function tap(i){
   const ad=Math.min(3,S.t[f]-1),dd=Math.min(isCap(t)?3:2,S.t[t]),die=()=>1+((Math.random()*6)|0);
   const A=Array.from({length:ad},die).sort((x,y)=>y-x),D=Array.from({length:dd},die).sort((x,y)=>y-x);
   let la=0,ld=0;for(let k=0;k<Math.min(ad,dd);k++){if(A[k]>D[k])ld++;else la++;}
+  const seen=FFA.watchStart(ledger,S,ctx,f,t);
   S.t[f]-=la;S.t[t]-=ld;S.lost[HUMAN]+=la;if(prevOwner>=0)S.lost[prevOwner]+=ld;
   const res=(la?'attacker loses '+la:'')+(la&&ld?', ':'')+(ld?'defender loses '+ld:'');
   if(S.t[t]<=0){
-   const a=S.t[f]-1;S.o[t]=HUMAN;S.t[t]=a;S.t[f]=1;tgt=-1;
+   const a=S.t[f]-1;S.o[t]=HUMAN;S.t[t]=a;S.t[f]=1;tgt=-1;FFA.watchEnd(seen);
    if(ledger&&prevOwner>=0){
     const defInc1=FFA.isAlive(S,prevOwner,ctx)?FFA.incomeN(S,prevOwner,ctx,CAPSET):0;
     FFA.recordAttackKarma(ledger,HUMAN,prevOwner,ld,Math.max(0,defInc0-defInc1),boardTot0,true);
@@ -618,6 +629,7 @@ function tap(i){
    }
    handleHumanCapture(f,t,ad);
   }else{
+   FFA.watchEnd(seen);
    if(ledger&&prevOwner>=0){
     FFA.recordAttackKarma(ledger,HUMAN,prevOwner,ld,0,boardTot0,true);
    }

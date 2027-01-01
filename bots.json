@@ -15,6 +15,13 @@
   },
   "bots": [
     {
+      "key": "alpha1",
+      "name": "Alpha 1 (Neural net)",
+      "shortName": "Alpha 1",
+      "tier": "Neural net",
+      "ver": "The first neural net for free for all: 1.45M numbers, no lookahead. Learned to copy Seer 4 from 8,000 games, then 30 rounds of improvement, half against itself and half against the bots. Against Seer 4: 90.5% of 3v3 games, and 71.7% alone against five of them (equal share 16.7%). Trained on Classic with fixed cards; on other maps it plays as Seer 4. Downloads about 3 MB the first time."
+    },
+    {
       "key": "seer4",
       "name": "Seer 4 (Diplomat)",
       "shortName": "Seer 4",

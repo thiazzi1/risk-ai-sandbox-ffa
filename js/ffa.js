@@ -774,8 +774,29 @@
       recentBreaks: new Float64Array(nn),  // decayed recent breaks A -> B
       rawTroops: new Int32Array(nn),       // cumulative raw troops of B killed by A
       rawInc: new Int32Array(nn),          // cumulative raw income of B denied by A
-      turnsActed: new Int16Array(n)        // turns started by each player
+      turnsActed: new Int16Array(n),       // turns started by each player
+      // What the neural net watches (public too): troops killed and bonuses broken, fading 20% a turn, and each player's style
+      seen: { hit: new Float64Array(nn), brk: new Float64Array(nn), sty: new Float64Array(n * 4), kills: 0, caps: 0, att: 0 }
     };
+  }
+
+  // Wrap every battle and slow roll: const k = watchStart(...); <the battle>; watchEnd(k). Call watchTurnEnd when a player's turn is over.
+  function watchStart(L, S, ctx, f, w) {
+    if (!L || !L.seen) return null;
+    const p = S.o[f], d = S.o[w]; let lost = 0;
+    for (const c of ctx.conts) if (c.bonus && c.m.length && c.m.includes(w) && c.m.every(i => S.o[i] === d)) lost += c.bonus;
+    return { L, S, w, p, d, t: S.t[w], lost };
+  }
+  function watchEnd(k) {
+    if (!k || k.d < 0 || k.p < 0) return;
+    const won = k.S.o[k.w] === k.p, s = k.L.seen, i = k.p * k.L.n + k.d, kills = k.t - (won ? 0 : k.S.t[k.w]);
+    s.hit[i] += kills; s.kills += kills; s.att++; if (won) { s.caps++; s.brk[i] += k.lost; }
+  }
+  function watchTurnEnd(L, p, S, ctx) {
+    if (!L || !L.seen || p < 0) return;
+    const s = L.seen; let big = 0, tot = 0;
+    for (const i of ctx.live) if (S.o[i] === p) { tot += S.t[i]; big = Math.max(big, S.t[i]); }
+    [s.kills, s.caps, s.att ? 0 : 1, tot ? big / tot : 0].forEach((v, j) => { s.sty[p * 4 + j] = 0.7 * s.sty[p * 4 + j] + 0.3 * v; });
   }
 
   function cloneLedger(L) {
@@ -791,6 +812,7 @@
       lastTurnSlow: Int16Array.from(L.lastTurnSlow),
       breaks: Int32Array.from(L.breaks),
       recentBreaks: Float64Array.from(L.recentBreaks),
+      seen: L.seen ? Object.assign({}, L.seen, { hit: L.seen.hit.slice(), brk: L.seen.brk.slice(), sty: L.seen.sty.slice() }) : undefined,
       rawTroops: Int32Array.from(L.rawTroops),
       rawInc: Int32Array.from(L.rawInc),
       turnsActed: Int16Array.from(L.turnsActed)
@@ -801,6 +823,7 @@
     if (!L || actor < 0 || actor >= L.n) return;
     const n = L.n;
     L.turnsActed[actor]++;
+    if (L.seen) { const s = L.seen; s.kills = s.caps = s.att = 0; for (let b = 0; b < n; b++) { s.hit[actor * n + b] *= 0.8; s.brk[actor * n + b] *= 0.8; } }
     const base = actor * n;
     for (let b = 0; b < n; b++) {
       const idx = base + b;
@@ -964,6 +987,7 @@
     createLedger,
     cloneLedger,
     beginTurnKarma,
+    watchStart, watchEnd, watchTurnEnd,
     recordAttackKarma,
     karmaDirectPerm,
     karmaDirectRecent,

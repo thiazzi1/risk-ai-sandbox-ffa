@@ -24,6 +24,7 @@ require(path.join(ROOT, 'js/seer1.js'));
 require(path.join(ROOT, 'js/seer2.js'));
 require(path.join(ROOT, 'js/seer3.js'));
 require(path.join(ROOT, 'js/seer3_dip.js'));
+require(path.join(ROOT, 'js/net_ffa.js'));
 
 const botsJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'bots.json'), 'utf8'));
 const clData = JSON.parse(fs.readFileSync(path.join(ROOT, 'maps/cl.json'), 'utf8'));
@@ -41,7 +42,7 @@ function mulberry32(seed) {
 }
 
 // 1. Verify every bot in bots.json is registered with full interface
-assert.strictEqual(botsJson.bots.length, 33, `Expected 33 bots in bots.json, found ${botsJson.bots.length}`);
+assert.strictEqual(botsJson.bots.length, 34, `Expected 34 bots in bots.json, found ${botsJson.bots.length}`);
 for (const b of botsJson.bots) {
   const impl = FFA.BOTS[b.key];
   assert(impl, `Bot "${b.key}" missing from FFA.BOTS registry`);
