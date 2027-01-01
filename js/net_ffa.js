@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   const NODE = typeof module !== 'undefined' && module.exports;
-  const FFA = NODE ? require('./ffa.js') : root.FFA, BOTS = NODE ? require('./bots.js') : root.FFA_BOTS;
+  const FFA = NODE ? require('./ffa.js') : root.FFA, BOTS = NODE ? require('./bots.js') : root.FFA_BOTS, FIN = NODE ? require('./finisher.js') : root.FINISHER;
   const NP = 6, K = { trade: 0, deploy: 1, attack: 2, movein: 3, fortify: 4 };
 
   // ---------- small maths ----------
@@ -167,13 +167,16 @@
     const H = opts.hands, n = opts.nPlayers, rng = opts.rng || Math.random, rec = deps.rec || (() => {}), G = opts.ledger, isCap = deps.isCap || (() => false), pos = Array.from({ length: n }, (_, q) => opts.order && opts.order.indexOf(q) >= 0 ? opts.order.indexOf(q) : q);
     const ask = (kind, x) => net.act(record(net, kind, p, S, opts, x, pos)).a, rollOnce = deps.rollOnce || FFA.rollDiceOnce; let R = FFA.incomeN(S, p, ctx, opts.capSet) + (opts.extra || 0), b;
     const best = () => bestSet(H[p], S, p, opts.cards, S.k), trade = s => { const r = deps.doTrade(p, s); rec('trade', r.spot, -1, r.v, 0, true, r); R += r.v; };
-    const deploy = () => { for (let k = 0; R > 0; k++) { const [i, c] = ask(K.deploy, { R }), m = k >= 11 ? R : chunk(c, R); S.t[i] += m; R -= m; rec('deploy', i, -1, m); } };
-    while (H[p].length >= 5 && (b = best())) trade(b); while ((b = best())) { if (ask(K.trade, { R })[0] !== 1) break; trade(b); } deploy();
-    for (let k = 0; k < 120 && canAttack(S, p, ctx); k++) {
-      const [f, w, one] = ask(K.attack, {}); if (f < 0) break; const ow = S.o[w], d0 = S.t[w], t0 = G ? FFA.boardTotalTroops(S, ctx) : 0, i0 = G ? FFA.incomeN(S, ow, ctx, opts.capSet) : 0; let won, res = 0, least = 3, rr = null, commit = S.t[f] - 1;
-      if (one === 1) { rr = rollOnce(S, f, w, isCap(w), rng); won = rr.won; least = rr.ad; } else { const mA = S.t[f] - 1; commit = BOTS.optimalBlitzCommit(mA, S.t[w], isCap(w), deps.bbBattle); res = mA - commit; S.t[f] = commit + 1; won = deps.attack(S, f, w, rng); S.t[f] += res; }
+    // The finisher: if the whole game can be won this turn for certain, take it, now. No stalling.
+    const bb = deps.bbBattle; let plan = null; const look = r => plan || (plan = FIN.surePlan(S, p, r, ctx, bb));
+    const deploy = () => { if (look(R)) { let todo = plan.deploys; plan.deploys = []; if (!todo.length) todo = [[plan.steps[0].f, R]]; for (const [i, n] of todo) { const m = Math.min(n, R); if (m > 0) { S.t[i] += m; R -= m; rec('deploy', i, -1, m); } } } for (let k = 0; R > 0; k++) { const [i, c] = ask(K.deploy, { R }), m = k >= 11 ? R : chunk(c, R); S.t[i] += m; R -= m; rec('deploy', i, -1, m); } };
+    while (H[p].length >= 5 && (b = best())) trade(b); while (!look(R) && (b = best())) { if (!FIN.surePlan(S, p, R + FFA.setValue(b.map(i => H[p][i]), opts.cards, S.k), ctx, bb) && ask(K.trade, { R })[0] !== 1) break; trade(b); } deploy();
+    for (let k = 0; k < (plan ? 300 : 120) && canAttack(S, p, ctx); k++) {
+      const step = look(0) ? plan.steps.shift() : null, [f, w, one] = step ? [step.f, step.w, 0] : ask(K.attack, {}); if (f < 0) break; const ow = S.o[w], d0 = S.t[w], t0 = G ? FFA.boardTotalTroops(S, ctx) : 0, i0 = G ? FFA.incomeN(S, ow, ctx, opts.capSet) : 0; let won, res = 0, least = 3, rr = null, commit = S.t[f] - 1;
+      if (one === 1) { rr = rollOnce(S, f, w, isCap(w), rng); won = rr.won; least = rr.ad; } else { const mA = S.t[f] - 1; commit = step ? Math.min(mA, step.commit) : BOTS.optimalBlitzCommit(mA, S.t[w], isCap(w), deps.bbBattle); res = mA - commit; S.t[f] = commit + 1; won = deps.attack(S, f, w, rng); S.t[f] += res; }
       if (G) FFA.recordAttackKarma(G, p, ow, won ? d0 : Math.max(0, d0 - S.t[w]), Math.max(0, i0 - (FFA.isAlive(S, ow, ctx) ? FFA.incomeN(S, ow, ctx, opts.capSet) : 0)), t0, one === 1);
-      if (won) { S.cap = 1; const surv = S.t[w], a = surv + res, mn = Math.min(least, surv); S.t[w] = a; S.t[f] = 1; if (a > mn) { const m = moveAmt(ask(K.movein, { a, mn, f, w })[0], a, mn); S.t[w] = m; S.t[f] = 1 + a - m; } }
+      if (!won && step) plan = null;
+      if (won) { S.cap = 1; const surv = S.t[w], a = surv + res, mn = Math.min(least, surv); S.t[w] = a; S.t[f] = 1; if (step) { const later = plan.steps.filter(x => x.f === f).reduce((t, x) => t + x.commit + Math.max(0, x.send - FIN.certain(S.t[x.w], bb).s), 0), m = Math.max(mn, Math.min(a, a - later)); S.t[w] = m; S.t[f] = 1 + a - m; } else if (a > mn) { const m = moveAmt(ask(K.movein, { a, mn, f, w })[0], a, mn); S.t[w] = m; S.t[f] = 1 + a - m; } }
       const via = { portal: FFA.isPortalLink(ctx, opts.portals, f, w) }; if (rr) rec('roll', f, w, rr.la, rr.ld, won, Object.assign(via, { A: rr.A, D: rr.D })); else rec('attack', f, w, commit, d0, won, via);
       if (won && !FFA.isAlive(S, ow, ctx)) { const st = deps.onEliminate(p, ow); rec('elim', f, w, ow, st, true); if (deps.checkWin()) return; if (H[p].length >= 5) { while (H[p].length >= 5 && (b = best())) trade(b); deploy(); } }
     }

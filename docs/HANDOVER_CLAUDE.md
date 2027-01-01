@@ -16,6 +16,7 @@
 > **Alpha 1, the first neural net (1 Jan 2027, `?v=ffa20`).** Key `alpha1`, code `js/net_ffa.js`, file `weights/alpha1.bin`. It is round 30 of the RunPod run that copied Seer 4 and then improved by self-play.
 > - It needs the "who hit whom" watcher in `js/ffa.js`. Any tool that runs games must call `FFA.watchStart` / `watchEnd` around every battle and slow roll, and `FFA.watchTurnEnd` after every turn, as `js/ui.js` does. Without them it plays with part of its view blank.
 > - Classic with fixed cards only. On other maps it plays as Seer 4.
+> - `js/finisher.js` (v=ffa21): `FINISHER.surePlan(S, p, pool, ctx, bbBattle)` says whether the whole game can be won this turn for certain, counting only worst-case survivors. Alpha 1 must take it. Any bot can use it.
 > - Please don't change `ffa.js` rules or ledger numbers (fade rates, scales) without retraining: the net learned with these.
 > - Don't put it in benchmarks as an opponent to tune against yet. Alpha 2 (round 50) follows.
 
