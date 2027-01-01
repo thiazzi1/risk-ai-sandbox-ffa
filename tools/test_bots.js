@@ -19,6 +19,7 @@ ctxObj.BIG = vm.runInContext('BIG', ctxObj);
 
 const FFA = require(path.join(ROOT, 'js/ffa.js'));
 require(path.join(ROOT, 'js/bots.js'));
+require(path.join(ROOT, 'js/sparring_bots.js'));
 require(path.join(ROOT, 'js/seer1.js'));
 require(path.join(ROOT, 'js/seer2.js'));
 require(path.join(ROOT, 'js/seer3.js'));
@@ -40,7 +41,7 @@ function mulberry32(seed) {
 }
 
 // 1. Verify every bot in bots.json is registered with full interface
-assert.strictEqual(botsJson.bots.length, 28, `Expected 28 bots in bots.json, found ${botsJson.bots.length}`);
+assert.strictEqual(botsJson.bots.length, 33, `Expected 33 bots in bots.json, found ${botsJson.bots.length}`);
 for (const b of botsJson.bots) {
   const impl = FFA.BOTS[b.key];
   assert(impl, `Bot "${b.key}" missing from FFA.BOTS registry`);
@@ -51,14 +52,15 @@ for (const b of botsJson.bots) {
 }
 console.log(`Registry check PASSED: all ${botsJson.bots.length} bots registered.`);
 
-// 2. Run 6 fast 6-player Classic Fixed WD (#8,035) smoke matches covering all 28 bots
+// 2. Run 7 fast 6-player Classic Fixed WD (#8,035) smoke matches covering all 33 bots
 const TABLES = [
   { name: 'Table 1 (Tier 0-1)', seats: ['neutral', 'stinky', 'angry', 'communist', 'shaft', 'smg'], seed: 101 },
   { name: 'Table 2 (Tier 2A)',  seats: ['bort', 'quo', 'killbot', 'yura', 'totalrisk', 'aminian'], seed: 202 },
   { name: 'Table 3 (Tier 2-3)', seats: ['aiparam', 'mars', 'reaper', 'mpmix', 'master', 'basic'], seed: 303 },
   { name: 'Table 4 (Tier 3-4 Showcase)', seats: ['mars', 'reaper', 'mpmix', 'master', 'dad', 'ultimate'], seed: 404 },
   { name: 'Table 5 (Seer 3 + Seer 2 + Seer 1 vs Top 3)', seats: ['seer3', 'seer2', 'seer1', 'reaper', 'killbot', 'dad'], seed: 505 },
-  { name: 'Table 6 (Seer 4 + Seer 3 vs 4 Dip Peers)', seats: ['seer4', 'seer3', 's3_grudge', 's3_bully', 's3_table', 's3_snowballer'], seed: 606 }
+  { name: 'Table 6 (Seer 4 + Seer 3 vs 4 Dip Peers)', seats: ['seer4', 'seer3', 's3_grudge', 's3_bully', 's3_table', 's3_snowballer'], seed: 606 },
+  { name: 'Table 7 (5 Training Sparring Bots + Reaper)', seats: ['blitz', 'mcts_rollout', 'nomad', 'coalition', 'fortress', 'reaper'], seed: 707 }
 ];
 
 const stats = {};

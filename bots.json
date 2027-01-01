@@ -71,6 +71,41 @@
       "ver": "Seer 3 predatory variant: probes neighbors and farms whoever doesn't hit back, while backing off from players who retaliate."
     },
     {
+      "key": "blitz",
+      "name": "Blitz Tempo (Beam+Breaker)",
+      "shortName": "Blitz",
+      "tier": "Training Sparring Pool",
+      "ver": "High-tempo independent architecture: depth-4 capture-chain beam search + Dijkstra rival continent breaker + early card cashing + 12/21 territory tempo pushes. 70.8% vs Top-5 (~1494 Elo), 2.9ms/t."
+    },
+    {
+      "key": "mcts_rollout",
+      "name": "Monte Carlo Tactician (2R UCT)",
+      "shortName": "MCTS-2R",
+      "tier": "Training Sparring Pool",
+      "ver": "Stochastic 2-round UCB1 / Successive-Halving rollout search evaluating diverse macro-plans with sampled Balanced Blitz battles & nonlinear G=2 terminal scoring. 66.7% vs Top-5 (~1450 Elo), 0.0% stale, 10.0ms/t."
+    },
+    {
+      "key": "coalition",
+      "name": "Vindictive Diplomat (Ledger+Slow)",
+      "shortName": "Vindict",
+      "tier": "Training Sparring Pool",
+      "ver": "Independent non-Seer ledger diplomat: 6x6 threat/grudge matrix, war-vulture non-interference, calibrated bloody-nose retaliation, and execRollOnce slow-roll leader chipping. 64.2% vs Top-5 (~1439 Elo), 0.6ms/t."
+    },
+    {
+      "key": "nomad",
+      "name": "Nomad Shark (Bounty Hub)",
+      "shortName": "Nomad",
+      "tier": "Training Sparring Pool",
+      "ver": "Zero-continent roving super-stack bounty hunter: skips contested early bonuses, parks 76% of troops on central 3-hop hubs (Middle East/Ukraine/China/Siam), hunts 4-5 card eliminations & double-cashes. 55.8% vs Top-5 (~1377 Elo), 0.5ms/t."
+    },
+    {
+      "key": "fortress",
+      "name": "Iron Fortress (Super-Cont)",
+      "shortName": "Fortress",
+      "tier": "Training Sparring Pool",
+      "ver": "Super-continent ROI payback optimizer & min-cut multi-gate perimeter garrison builder: targets NA+SA / EU+AF / SA+AF, balances walls across threatened borders, takes exterior cards, breaks out when dominant. 26.7% vs Top-5 (~1158 Elo), 0.5ms/t."
+    },
+    {
       "key": "dad",
       "name": "Carr's D.A.D. (GCN)",
       "shortName": "D.A.D.",

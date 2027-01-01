@@ -103,5 +103,23 @@ node tools/run_dip_ablations.js shard s3_dip5 500 6000000 /tmp/out.json seer3dip
 node tools/run_dip_ablations.js merge /tmp/base_a.json,/tmp/base_b.json /tmp/test_a.json,/tmp/test_b.json
 ```
 
-- Always bump `?v=ffaXX` in `index.html` after editing JS/CSS (`?v=ffa17` is current).
+- Always bump `?v=ffaXX` in `index.html` after editing JS/CSS (`?v=ffa19` is current).
 - Benchmark suites in `tools/run_dip_ablations.js`: `top5`, `rand5`, `s3_dip5`, `s3_apex`, `duel3v3`, `s3_mix2`, `s3_mix3`, `s3_mix6`.
+
+---
+
+## 6. New Training Sparring Pool (`js/sparring_bots.js`, `?v=ffa19`)
+
+Added **5 genuinely distinct, independent bot architectures** (zero dependency on `seer1`/`seer2`/`seer3`, fast `0.5–10 ms/turn`, fair-play strict, `0.6%` stalemate rate in an all-sparring 6p Arena) specifically to give your NN training pool high-skill behavioral diversity between `Reaper` (`1108`) and `Seer 2/3` (`1580–1708`):
+
+| Bot Key | Name | Core Algorithm & Style | Solo vs Top-5 (`N=120`) | Ballpark Elo (`Basic=1000`) | Speed | Distinct Signature |
+|---|---|---|---:|---:|---:|---|
+| **`blitz`** | Blitz Tempo | Depth-4 beam search + Dijkstra bonus breaker + fast tempo | **70.8%** | **~1494** | 2.9 ms/t | `4.55` atk/t, `3.28` elims/g, early trades |
+| **`mcts_rollout`** | Monte Carlo Tactician | 2-round stochastic UCB1 / Successive-Halving rollouts | **66.7%** | **~1450** | 10.0 ms/t | `0.0%` stale, `2.48` atk/t, `40%` cont% |
+| **`coalition`** | Vindictive Diplomat | Non-Seer karma-ledger matrix + war-vulture + slow-rolls | **64.2%** | **~1439** | 0.6 ms/t | `4.8–17.0` slow rolls/g (`execRollOnce`), reciprocity |
+| **`nomad`** | Nomad Shark | Zero-continent roving central-hub super-stack bounty hunter | **55.8%** | **~1377** | 0.5 ms/t | `2–14%` cont%, `76%` single-stack concentration |
+| **`fortress`** | Iron Fortress | Super-continent ROI payback + min-cut multi-gate walls | **26.7%** | **~1158** | 0.5 ms/t | `35–36%` cont% (#1 in Arena), exterior card-taker |
+
+- Registered in `bots.json`, `index.html`, `tools/run_tournament.js`, and verified across all **33 bots** via `node tools/test_bots.js`.
+- Standalone benchmark script: `node tools/bench_sparring.js 120 180`.
+

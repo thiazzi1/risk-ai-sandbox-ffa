@@ -49,8 +49,11 @@ if (!isMainThread) {
 
   const FFA = require(path.join(ROOT, 'js/ffa.js'));
   require(path.join(ROOT, 'js/bots.js'));
+  require(path.join(ROOT, 'js/sparring_bots.js'));
   require(path.join(ROOT, 'js/seer1.js'));
   require(path.join(ROOT, 'js/seer2.js'));
+  require(path.join(ROOT, 'js/seer3.js'));
+  require(path.join(ROOT, 'js/seer3_dip.js'));
 
   const clData = JSON.parse(fs.readFileSync(path.join(ROOT, 'maps/cl.json'), 'utf8'));
   ctxObj.registerMapData(clData);
