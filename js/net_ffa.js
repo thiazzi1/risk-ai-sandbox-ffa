@@ -184,7 +184,7 @@
   }
 
   // ---------- registering ----------
-  const NETS = { alpha1: { name: 'Alpha 1 (Neural net)', short: 'Alpha 1', file: 'weights/alpha1.bin' } }, loaded = {}, pending = {};
+  const NETS = { alpha1: { name: 'Alpha 1 (Neural net)', short: 'Alpha 1', file: 'weights/alpha1.bin' }, alpha2: { name: 'Alpha 2 (Neural net)', short: 'Alpha 2', file: 'weights/alpha2.bin' } }, loaded = {}, pending = {};
   function ready(key) {                                 // resolves when the net's file is here; true for every other bot
     if (!NETS[key] || loaded[key]) return Promise.resolve(true);
     return pending[key] || (pending[key] = fetch(NETS[key].file).then(r => { if (!r.ok) throw new Error(NETS[key].file + ': HTTP ' + r.status); return r.arrayBuffer(); }).then(b => { loaded[key] = new Net(b); return true; }).catch(e => { delete pending[key]; throw e; }));

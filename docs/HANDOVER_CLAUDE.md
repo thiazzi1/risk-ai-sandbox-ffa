@@ -18,7 +18,7 @@
 > - Classic with fixed cards only. On other maps it plays as Seer 4.
 > - `js/finisher.js` (v=ffa21): `FINISHER.surePlan(S, p, pool, ctx, bbBattle)` says whether the whole game can be won this turn for certain, counting only worst-case survivors. Alpha 1 must take it. Any bot can use it.
 > - Please don't change `ffa.js` rules or ledger numbers (fade rates, scales) without retraining: the net learned with these.
-> - Don't put it in benchmarks as an opponent to tune against yet. Alpha 2 (round 50) follows.
+> - **Alpha 2** (`alpha2`, v=ffa22) is round 40 of the same run, which was stopped there because it had levelled off. It is no stronger than Alpha 1. Both tend to turtle on one stack and let the strongest Alpha win; that is the next run's job.
 
 ---
 

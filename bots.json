@@ -22,6 +22,13 @@
       "ver": "The first neural net for free for all: 1.45M numbers, no lookahead. Learned to copy Seer 4 from 8,000 games, then 30 rounds of improvement, half against itself and half against the bots. A finisher takes the whole game the moment it can be won for certain. Against Seer 4: 90.5% of 3v3 games, and 71.7% alone against five of them (equal share 16.7%). Trained on Classic with fixed cards; on other maps it plays as Seer 4. Downloads about 3 MB the first time."
     },
     {
+      "key": "alpha2",
+      "name": "Alpha 2 (Neural net)",
+      "shortName": "Alpha 2",
+      "tier": "Neural net",
+      "ver": "Alpha 1 with 10 more rounds, a reward that shrinks the longer a win takes, a 200-round cap, and the finisher in training. No stronger than Alpha 1 against Seer 4: 86.1% of 3v3 games and 68.8% alone against five of them (equal share 16.7%). The run stopped here because it had levelled off. Classic with fixed cards; on other maps it plays as Seer 4. Downloads about 3 MB the first time."
+    },
+    {
       "key": "seer4",
       "name": "Seer 4 (Diplomat)",
       "shortName": "Seer 4",

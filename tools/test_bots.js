@@ -42,7 +42,7 @@ function mulberry32(seed) {
 }
 
 // 1. Verify every bot in bots.json is registered with full interface
-assert.strictEqual(botsJson.bots.length, 34, `Expected 34 bots in bots.json, found ${botsJson.bots.length}`);
+assert.strictEqual(botsJson.bots.length, 35, `Expected 35 bots in bots.json, found ${botsJson.bots.length}`);
 for (const b of botsJson.bots) {
   const impl = FFA.BOTS[b.key];
   assert(impl, `Bot "${b.key}" missing from FFA.BOTS registry`);
@@ -62,7 +62,8 @@ const TABLES = [
   { name: 'Table 5 (Seer 3 + Seer 2 + Seer 1 vs Top 3)', seats: ['seer3', 'seer2', 'seer1', 'reaper', 'killbot', 'dad'], seed: 505 },
   { name: 'Table 6 (Seer 4 + Seer 3 vs 4 Dip Peers)', seats: ['seer4', 'seer3', 's3_grudge', 's3_bully', 's3_table', 's3_snowballer'], seed: 606 },
   { name: 'Table 7 (5 Training Sparring Bots + Reaper)', seats: ['blitz', 'mcts_rollout', 'nomad', 'coalition', 'fortress', 'reaper'], seed: 707 },
-  { name: 'Table 8 (Alpha 1 vs Seer 4 + Reaper)', seats: ['alpha1', 'seer4', 'seer4', 'seer3', 'reaper', 'blitz'], seed: 808 }
+  { name: 'Table 8 (Alpha 1 vs Seer 4 + Reaper)', seats: ['alpha1', 'seer4', 'seer4', 'seer3', 'reaper', 'blitz'], seed: 808 },
+  { name: 'Table 9 (Alpha 2 vs Seer 4 + Blitz)', seats: ['seer4', 'alpha2', 'seer4', 'seer3', 'reaper', 'blitz'], seed: 909 }
 ];
 
 const stats = {};
