@@ -29,6 +29,13 @@
       "ver": "Alpha 1 with 10 more rounds, a reward that shrinks the longer a win takes, a 200-round cap, and the finisher in training. No stronger than Alpha 1 against Seer 4: 86.1% of 3v3 games and 68.8% alone against five of them (equal share 16.7%). The run stopped here because it had levelled off. Classic with fixed cards; on other maps it plays as Seer 4. Downloads about 3 MB the first time."
     },
     {
+      "key": "seer5",
+      "name": "Seer 5 (Exploiter)",
+      "shortName": "Seer 5",
+      "tier": "Seer FFA Lookahead",
+      "ver": "Seer 4 upgraded via 9 rounds of paired ablations against Alpha 1 (strict fair play, public board + ledger only): R1-R14 anti-bleed single-stack opening & full fortify consolidation, World's Deadliest Trap active bonus pact, stack-scaled collaborative turtle slow-rolling, surgical 1-troop free-pop & 1/2/3-hop multi-continent raids on undefended roaming borders, scale-aware snowball deficit evaluation, and exact FINISHER 100%-certain sweeps. Against Alpha 1: 18.8% paired / 15.6% overall across 96 3v3 games (3.7x-4.5x Seer 4's 4.2%), 5.0% in 1v5 (3x Seer 4's 1.7%), and 88.3% vs Top-5 (11.47 pts)."
+    },
+    {
       "key": "seer4",
       "name": "Seer 4 (Diplomat)",
       "shortName": "Seer 4",

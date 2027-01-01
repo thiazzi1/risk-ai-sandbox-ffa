@@ -131,3 +131,21 @@ Added **5 genuinely distinct, independent bot architectures** (zero dependency o
 - Registered in `bots.json`, `index.html`, `tools/run_tournament.js`, and verified across all **33 bots** via `node tools/test_bots.js`.
 - Standalone benchmark script: `node tools/bench_sparring.js 120 180`.
 
+---
+
+## 7. Seer 5 Anti-Alpha-1 Exploiter (`js/seer5.js`, `?v=ffa23`)
+
+Built and iteratively ablated **`Seer 5` (`seer5`, "Seer 5 (Exploiter)")** strictly under fair play (public board + `opts.ledger`, zero `botKey` or hidden-hand reads; `Seer 3` & `Seer 4` verified bit-exact unchanged via strictly opt-in hooks in `js/seer3.js`). Full ablation tables are in `docs/SEER5_EXPLOITER_RESULTS.md`.
+
+### Validated Results (WC #8,035 Classic Fixed 6p, true min-3, full `FFA.watchStart`/`watchEnd`/`watchTurnEnd`)
+- **`3v3` vs `Alpha 1` (`N=48` paired vs `Seer 4`):** **`18.8 ± 11.0%`** vs `Seer 4`'s `4.2 ± 5.7%` (**`+14.6 ± 10.0pp`, `+1.09pt`**, `6.64` vs `5.55` WC pts, `42.3 ms/t`).
+- **`3v3` vs `Alpha 1` (`N=48` fresh held-out seeds):** **`12.5 ± 9.4%`** (`6.17` pts, `6.3%` stale, `Alpha 1` turtle wins cut to `23%`). **Combined `N=96`: `15.6 ± 7.3%` (~3.7× `Seer 4`)**.
+- **`1v5` vs `5× Alpha 1` (`N=60` paired):** **`5.0 ± 5.5%`** vs `Seer 4`'s `1.7 ± 3.2%` (`+3.3 ± 6.5pp`, `3.3%` stale).
+- **`Top-5` general strength (`N=60` paired):** **`88.3 ± 8.1%`** (`11.47` pts, `+0.13pt` over `Seer 4`'s `11.33`, `22.5 ms/t`).
+
+### Useful Signals for Future Neural Net Training (Alpha 3+)
+- **What hurt `Alpha 1` most:** (1) `F9_SUPER_DISCIPLINE` (matching `Alpha 1`'s R1–R14 single-stack buildup & fortify consolidation), (2) `F6 + F10 + F13` (1/2/3-hop surgical single-stack raids popping 1–3 undefended 1-troop continents behind `Alpha 1`'s `86%` super-stack + scale-aware snowball deficit), (3) `F4 + F11` World's Deadliest Trap bonus pact + moderate collaborative slow-rolling (`~5–7` rolls/game) of `a0` turtles.
+- **What backfired (don't over-weight):** assuming `Alpha 1` turtles are permanently inert (`forceInert`, `-4.2pp` — `Alpha 1` wakes up immediately on exposed borders), disabling DeepSets (`+16.7pp` stalemates), hard anti-suicide elimination blocks (`42–54%` stalemates), aggressive multi-continent thin-board sweeps (`F14`, `-25pp` — bled troops to `a0` turtles), and excessive slow-rolling (`13–16/g`, `-16.7pp`).
+- Benchmark harness: `tools/bench_seer5.js` (multi-core paired `1v5`/`2v4`/`3v3`/`mix`/`top5` with full `FFA.watch*` hooks).
+
+

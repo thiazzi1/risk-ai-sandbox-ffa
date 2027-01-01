@@ -1746,7 +1746,7 @@
 
   // ==================== LEAF EVALUATION ====================
 
-  function evalTroopShare(S, p, simCards, myKnownHand, earnedCardForKnownHand, ctx, opts) {
+  function evalTroopShare(S, p, simCards, myKnownHand, earnedCardForKnownHand, ctx, opts, dip) {
     const nP = opts.nPlayers;
     const terrs = new Int16Array(nP);
     const troops = new Int32Array(nP);
@@ -1790,19 +1790,22 @@
       if (all) heldBon[first] += ct.bonus;
     }
 
+    const ov = (dip && dip.evalOverride) ? dip.evalOverride(S, p, troops, terrs, heldBon, aliveCnt, ctx, opts) : null;
+    const bonP = (ov && ov.bonusPersist !== undefined) ? ov.bonusPersist : CFG.BONUS_PERSIST;
+
     const myNextInc = FFA.incomeN(S, p, ctx, opts.capSet);
     const myCardTr = fairCardValue(simCards[p], myKnownHand, S, p, terrs[p], opts, !!myKnownHand && earnedCardForKnownHand);
-    const myEff = troops[p] + myNextInc + myCardTr + CFG.BONUS_PERSIST * heldBon[p];
+    const myEff = troops[p] + myNextInc + myCardTr + bonP * heldBon[p];
 
     let totalEff = myEff;
     let totalInc = myNextInc;
     let maxOppEff = 0;
-    const G = CFG.POWER_G;
+    const G = (ov && ov.powerG !== undefined) ? ov.powerG : CFG.POWER_G;
     let powSum = G !== 1.0 ? Math.pow(Math.max(1e-6, myEff), G) : 0;
     for (let q = 0; q < nP; q++) {
       if (q === p || terrs[q] <= 0) continue;
       const qCardTr = fairCardValue(simCards[q], null, S, q, terrs[q], opts, false);
-      const qEff = troops[q] + qCardTr + CFG.BONUS_PERSIST * heldBon[q];
+      const qEff = troops[q] + qCardTr + bonP * heldBon[q];
       totalEff += qEff;
       if (G !== 1.0) powSum += Math.pow(Math.max(1e-6, qEff), G);
       if (qEff > maxOppEff) maxOppEff = qEff;
@@ -1863,7 +1866,8 @@
         const conc = FLAGS.V21_HUB_SOFT ? Math.min(0.72, rawConc) : rawConc;
         const mob = isEnemyBorder(S, maxI, p, ctx) ? topo.hubScore[maxI] : 0;
         const trapRatio = trapped / troops[p];
-        score += CFG.HUB_MOBILITY_W * (conc * (1.2 + mob * 2.0) - trapRatio * 2.5);
+        const hubW = (ov && ov.hubMobilityW !== undefined) ? ov.hubMobilityW : CFG.HUB_MOBILITY_W;
+        score += hubW * (conc * (1.2 + mob * 2.0) - trapRatio * 2.5);
       }
     }
 
@@ -1939,10 +1943,15 @@
       score *= 1 - CFG.DANGER_W * dg * Math.min(1, 0.5 + 0.1 * simCards[p]);
     }
 
+    if (dip && dip.evalStateAdj) {
+      score += dip.evalStateAdj(S, p, simCards, troops, terrs, heldBon, aliveCnt, ctx, opts);
+    }
+
     const anaScore = Math.min(99.5, score);
 
     // STAGE 2: 5,505-param DeepSets-PL Value Core + 384-op Exact Plackett-Luce Expected FoR
-    if (FLAGS.S3_DEEPSETS && DS_W) {
+    const nnAlpha = (ov && ov.nnBlend !== undefined) ? ov.nnBlend : CFG.NN_BLEND;
+    if (FLAGS.S3_DEEPSETS && DS_W && nnAlpha > 0) {
       const aliveMask = extractFeatures(S, p, simCards, myKnownHand, ctx, opts, FEAT_SEAT, FEAT_GLOB);
       if (deepsetsForward(FEAT_SEAT, FEAT_GLOB, aliveMask, DS_LOGITS)) {
         const fw = CFG.FOR_WEIGHTS;
@@ -1964,8 +1973,7 @@
         }
         const normFoR = Math.max(0.0, Math.min(100.0, 100.0 * (expFor - minW) / spanW));
         const nnScore = Math.min(99.5, 0.65 * (100.0 * DS_WIN_P[p]) + 0.35 * normFoR);
-        const alpha = CFG.NN_BLEND;
-        return Math.min(99.5, (1.0 - alpha) * anaScore + alpha * nnScore);
+        return Math.min(99.5, (1.0 - nnAlpha) * anaScore + nnAlpha * nnScore);
       }
     }
 
@@ -2149,11 +2157,13 @@
 
     // Optional diplomacy opponent model (Step 3 expected revenge / vendetta & Step 5 coalition)
     const oppDip = (dip && dip.oppBias) ? dip.oppBias(T, q, me, planMeta, ctx, opts, mem, hmm) : null;
+    const qIsInert = !!(oppDip && oppDip.forceInert);
+    const qPass = qIsPassive || qIsInert;
 
     // Priority A: Opportunistic elimination of a weak player with cards (or last opponent)
     let elimDone = false;
     let bestVictim = -1, bestEntry = -1, bestVScore = -1e9;
-    if (!qIsPassive) {
+    if (!qPass) {
       for (let v = 0; v < nP; v++) {
         if (v === q || terrs[v] <= 0 || terrs[v] > 5) continue;
         if (aliveCnt > 2 && simCards[v] < 2 && troops[v] > 5) continue;
@@ -2214,7 +2224,7 @@
     }
 
     // Priority B: Break an exposed rival-held continent (with SES-capped HMM Brawler / Step 3 Revenge / Step 5 Coalition!)
-    if (!deployed && !qIsPassive) {
+    if (!deployed && !qPass) {
       const cmeta = getContMeta(T, q, ctx);
       const baseBreakOdds = hmmBrawlerConf >= 0.30 ? 0.68 : 0.78;
       let bestBreak = null, bestBSc = 0;
@@ -2284,7 +2294,7 @@
     }
 
     // Priority B2 (Step 3 Revenge Model): If ego badly wronged q, model q throwing stack/chips at ego!
-    if (!deployed && !qIsPassive && oppDip && oppDip.vendettaMe && aliveCnt >= 3) {
+    if (!deployed && !qPass && oppDip && oppDip.vendettaMe && aliveCnt >= 3) {
       let bestF = -1, bestW = -1, bestSc = -1e9;
       for (const f of fronts) {
         for (const w of ctx.adj[f]) {
@@ -2313,7 +2323,7 @@
     }
 
     // Priority C: Complete an easy unowned continent
-    if (!deployed && !qIsPassive) {
+    if (!deployed && !qPass) {
       const cmeta = getContMeta(T, q, ctx);
       let bestCont = null, bestCSc = -1e9;
       for (const cm of cmeta) {
@@ -2354,30 +2364,39 @@
 
     // Priority D: Standard frontier deploy
     if (!deployed && pool > 0) {
-      const gates = ownedThreatGates(T, q, ctx);
-      let bestSpot = fronts[0], bestSc = -1e9;
-      for (const f of fronts) {
-        let sc = T.t[f] * 0.5;
-        if (gates.has(f)) sc += 20 + Math.max(0, maxAdjEnemy(T, f, q, ctx) - T.t[f]) * 2.5;
-        for (const w of ctx.adj[f]) {
-          const ow = T.o[w];
-          if (ow >= 0 && ow !== q) {
-            if (T.t[w] <= 2) sc += 4;
-            if (ow === leader) sc += (meIsRunaway && ow === me) ? 4 : 2;
-            if (oppDip) {
-              if (ow === me) sc += oppDip.revOnMe * 6.0 - (oppDip.truceMe ? 5.0 : 0);
-              if (ow === oppDip.coalTarget) sc += 6.0;
+      if (qIsInert) {
+        let bestSpot = fronts[0], bestT = -1;
+        for (const f of fronts) if (T.t[f] > bestT) { bestT = T.t[f]; bestSpot = f; }
+        T.t[bestSpot] += pool;
+        pool = 0;
+      } else {
+        const gates = ownedThreatGates(T, q, ctx);
+        let bestSpot = fronts[0], bestSc = -1e9;
+        for (const f of fronts) {
+          let sc = T.t[f] * 0.5;
+          if (gates.has(f)) sc += 20 + Math.max(0, maxAdjEnemy(T, f, q, ctx) - T.t[f]) * 2.5;
+          for (const w of ctx.adj[f]) {
+            const ow = T.o[w];
+            if (ow >= 0 && ow !== q) {
+              if (T.t[w] <= 2) sc += 4;
+              if (ow === leader) sc += (meIsRunaway && ow === me) ? 4 : 2;
+              if (oppDip) {
+                if (ow === me) sc += oppDip.revOnMe * 6.0 - (oppDip.truceMe ? 5.0 : 0);
+                if (ow === oppDip.coalTarget) sc += 6.0;
+              }
             }
           }
+          if (sc > bestSc) { bestSc = sc; bestSpot = f; }
         }
-        if (sc > bestSc) { bestSc = sc; bestSpot = f; }
+        T.t[bestSpot] += pool;
+        pool = 0;
       }
-      T.t[bestSpot] += pool;
-      pool = 0;
     }
 
     // Safe card / endgame push / Step 5 coalition chip
-    const maxExtra = qIsPassive ? 1 : (aliveCnt === 2 ? 10 : (aliveCnt === 3 ? 4 : (elimDone ? 1 : 2)));
+    const maxExtra = qIsInert ? 0
+      : (oppDip && typeof oppDip.maxExtra === 'number' ? oppDip.maxExtra
+        : (qIsPassive ? 1 : (aliveCnt === 2 ? 10 : (aliveCnt === 3 ? 4 : (elimDone ? 1 : 2)))));
     for (let step = 0; step < maxExtra; step++) {
       let bf = -1, bw = -1, bestSc = -1e9;
       for (const f of ctx.live) {
@@ -2410,7 +2429,7 @@
     }
 
     // Step 5 Coalition partner slow-roll simulation against runaway leader
-    if (!qIsPassive && oppDip && oppDip.coalTarget >= 0 && oppDip.coalTarget !== q && oppDip.coalPartner) {
+    if (!qPass && oppDip && oppDip.coalTarget >= 0 && oppDip.coalTarget !== q && oppDip.coalPartner) {
       let sf = -1, sw = -1, sBest = 0;
       for (const f of ctx.live) {
         if (T.o[f] !== q || T.t[f] < 9) continue;
@@ -2464,7 +2483,7 @@
       if (wq) return wq.winner === p ? 100.0 : 0.0;
     }
 
-    return evalTroopShare(T, p, simCards, myKnownHandAfter, earnedCap, ctx, opts);
+    return evalTroopShare(T, p, simCards, myKnownHandAfter, earnedCap, ctx, opts, dip);
   }
 
   // ==================== MATHEMATICAL SUB-OPTIMIZERS ====================
@@ -3975,6 +3994,7 @@
       const sig = pl.deploys.map(x => x[0] + ':' + x[1]).join(',') + '|' + pl.attacks.map(x => x[0] + '>' + x[1] + (x[2] === 'SLOW' ? 'S' + (x[3] || 3) : (x[2] ? 'm' : '')) + (x[2] !== 'SLOW' && x[3] ? 'c' + x[3] : '')).join(';');
       if (!seenSig.has(sig)) { seenSig.add(sig); uniq.push(pl); }
     }
+    if (dip && dip.filterPlans) return dip.filterPlans(uniq, S, p, pool, ctx, opts);
     return uniq;
   }
 
@@ -4488,6 +4508,10 @@
       }
     }
 
+    if (dip && dip.addFortCands) {
+      dip.addFortCands(S, p, fronts, gates, addCand, reachableFrontiers, ctx, opts);
+    }
+
     if (!cands.length) return null;
 
     cands.sort((a, b) => b[3] - a[3]);
@@ -4545,7 +4569,10 @@
         const usesWild = cs.some(c => c.s === 3);
 
         let wantTrade = false;
-        if (hand.length >= 4 && (opts.cards !== 'fixed' || tv >= 8)) {
+        if (dip && dip.checkFinisher && !dip.checkFinisher(S, p, baseInc + extra, ctx, opts, deps)
+          && dip.checkFinisher(S, p, baseInc + extra + tv, ctx, opts, deps)) {
+          wantTrade = true;
+        } else if (hand.length >= 4 && (opts.cards !== 'fixed' || tv >= 8)) {
           wantTrade = true;
         } else if (opts.cards === 'fixed' && tv >= 10 && (!FLAGS.H1_CARD_OPT || !usesWild || hand.length >= 4)) {
           wantTrade = true;
@@ -4584,6 +4611,7 @@
     const myHandNow = opts.hands && opts.hands[p] ? opts.hands[p] : null;
 
     // --- PHASE 2: WINNING SWEEP OR BEST CURATED PLAN ---
+    if (dip && dip.runFinisher && dip.runFinisher(S, p, totalPool, ctx, opts, deps)) return;
     const sweep = findWinningSweep(S, p, totalPool, ctx, opts, deps);
     let chosenPlan = null;
     let chosenEntry = null;
@@ -4727,6 +4755,7 @@
       if (winNow) return;
 
       if (extraStep === 0) {
+        if (dip && dip.runFinisher && dip.runFinisher(S, p, 0, ctx, opts, deps)) return;
         const swLive = findWinningSweep(S, p, 0, ctx, opts, deps);
         if (swLive && swLive.cumProb >= CFG.WIN_SWEEP_P) {
           for (const [f, w, lm] of swLive.attacks) {
