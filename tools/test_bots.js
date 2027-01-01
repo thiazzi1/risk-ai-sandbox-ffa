@@ -61,7 +61,8 @@ const TABLES = [
   { name: 'Table 4 (Tier 3-4 Showcase)', seats: ['mars', 'reaper', 'mpmix', 'master', 'dad', 'ultimate'], seed: 404 },
   { name: 'Table 5 (Seer 3 + Seer 2 + Seer 1 vs Top 3)', seats: ['seer3', 'seer2', 'seer1', 'reaper', 'killbot', 'dad'], seed: 505 },
   { name: 'Table 6 (Seer 4 + Seer 3 vs 4 Dip Peers)', seats: ['seer4', 'seer3', 's3_grudge', 's3_bully', 's3_table', 's3_snowballer'], seed: 606 },
-  { name: 'Table 7 (5 Training Sparring Bots + Reaper)', seats: ['blitz', 'mcts_rollout', 'nomad', 'coalition', 'fortress', 'reaper'], seed: 707 }
+  { name: 'Table 7 (5 Training Sparring Bots + Reaper)', seats: ['blitz', 'mcts_rollout', 'nomad', 'coalition', 'fortress', 'reaper'], seed: 707 },
+  { name: 'Table 8 (Alpha 1 vs Seer 4 + Reaper)', seats: ['alpha1', 'seer4', 'seer4', 'seer3', 'reaper', 'blitz'], seed: 808 }
 ];
 
 const stats = {};
@@ -122,12 +123,14 @@ for (const tbl of TABLES) {
         extra: round === 0 ? FFA.turnOrderBonus(6, p) : 0, rng, capSet: null, botKey: key
       };
       const checkWin = () => FFA.checkWinner(S, 6, ctx, opts);
+      const watched = fn => (S1, f, w, ...x) => { const k = FFA.watchStart(ledger, S1, ctx, f, w), y = fn(S1, f, w, ...x); FFA.watchEnd(k); return y; };   // what Alpha 1 watches
       const t0 = performance.now();
       bot.playTurn(S, p, ctx, opts, {
-        bbBattle: ctxObj.bbBattle, attack: ctxObj.attack, rollOnce: FFA.rollDiceOnce,
+        bbBattle: ctxObj.bbBattle, attack: watched(ctxObj.attack), rollOnce: watched(FFA.rollDiceOnce),
         doTrade, onEliminate, checkWin, isCap: () => false, rec
       });
       st.ms += (performance.now() - t0);
+      FFA.watchTurnEnd(ledger, p, S, ctx);
       st.turns++;
 
       // Behavioral sanity checks
