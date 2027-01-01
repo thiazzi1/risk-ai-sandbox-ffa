@@ -758,6 +758,90 @@
     return tot;
   }
 
+  // Public Risk: GD emote vocabulary (purely public / allied signals, zero hidden info)
+  const EMOTES = {
+    alliance_req:    { icon: '🤝', label: 'Alliance?' },
+    alliance_accept: { icon: '🤝', label: 'Allied' },
+    alliance_break:  { icon: '💔', label: 'Break alliance' },
+    fist_bump:       { icon: '🤜', label: 'Good neighbor' },
+    attack_target:   { icon: '🎯', label: 'Attack' },
+    thumbs_up:       { icon: '👍', label: 'Yes' },
+    thumbs_down:     { icon: '👎', label: 'No' },
+    frown:           { icon: '😠', label: 'Warning' },
+    furious:         { icon: '🤬', label: 'Final warning' },
+    gg:              { icon: '🏳️', label: 'Good game' },
+    victory:         { icon: '🏆', label: 'Stop leader!' },
+    cards:           { icon: '🃏', label: 'Card block' },
+    attack_me:       { icon: '🛡️', label: 'Take card here' },
+    dab:             { icon: '😎', label: '69!' }
+  };
+
+  function createSocial(n) {
+    const nn = n * n;
+    return {
+      unprovoked: new Float64Array(nn),      // decayed unprovoked harm A -> B (had easier alt or broke bonus)
+      forced: new Float64Array(nn),          // decayed forced-card harm A -> B (no easier non-bonus alt)
+      unprovokedBreaks: new Float64Array(nn),// decayed bonus breaks where A had an easier alt
+      forcedBreaks: new Float64Array(nn),    // decayed bonus breaks when A was truly boxed in
+      passiveStreak: new Int16Array(n),      // consecutive turns player p made 0 attacks
+      activeStreak: new Int16Array(n),       // consecutive turns player p attacked
+      lastAttacked: new Int8Array(n).fill(-1), // last victim p attacked
+      fedBlocked: new Float64Array(nn),      // decayed count of A attacking a card-blocked player B (leaking cards)
+      frozenRounds: 0,                       // consecutive rounds with no bonus break or elimination
+      roundEvents: 0,                        // breaks + elims in current round
+      curRound: 0,
+      turnHadAtk: 0,
+      emotes: [],                            // recent public/allied emotes: { round, from, to, type, target }
+      dabbed69: new Uint8Array(n)            // whether player already dabbed on a 69 stack this game
+    };
+  }
+
+  function cloneSocial(sc) {
+    if (!sc) return undefined;
+    return {
+      unprovoked: Float64Array.from(sc.unprovoked),
+      forced: Float64Array.from(sc.forced),
+      unprovokedBreaks: Float64Array.from(sc.unprovokedBreaks),
+      forcedBreaks: Float64Array.from(sc.forcedBreaks),
+      passiveStreak: Int16Array.from(sc.passiveStreak),
+      activeStreak: Int16Array.from(sc.activeStreak),
+      lastAttacked: Int8Array.from(sc.lastAttacked),
+      fedBlocked: Float64Array.from(sc.fedBlocked),
+      frozenRounds: sc.frozenRounds,
+      roundEvents: sc.roundEvents,
+      curRound: sc.curRound,
+      turnHadAtk: sc.turnHadAtk,
+      emotes: sc.emotes.slice(),
+      dabbed69: Uint8Array.from(sc.dabbed69)
+    };
+  }
+
+  function emitEmote(L, round, from, to, type, target) {
+    if (!L || !L.social || !EMOTES[type]) return null;
+    const ev = { round: round || 0, from, to: to === undefined ? -1 : to, type, target: target === undefined ? -1 : target };
+    // Avoid exact duplicate spam on same round
+    const list = L.social.emotes;
+    for (let i = list.length - 1; i >= Math.max(0, list.length - 12); i--) {
+      const e = list[i];
+      if (e.round === ev.round && e.from === ev.from && e.to === ev.to && e.type === ev.type && e.target === ev.target) return null;
+    }
+    list.push(ev);
+    if (list.length > 80) list.splice(0, list.length - 80);
+    return ev;
+  }
+
+  function recentEmotes(L, round, maxAge) {
+    if (!L || !L.social) return [];
+    const cut = (round || 0) - (maxAge || 4);
+    const out = [];
+    const list = L.social.emotes;
+    for (let i = list.length - 1; i >= 0; i--) {
+      if (list[i].round < cut) break;
+      out.push(list[i]);
+    }
+    return out;
+  }
+
   function createLedger(nPlayers) {
     const n = Math.max(2, nPlayers || 6);
     const nn = n * n;
@@ -776,8 +860,24 @@
       rawInc: new Int32Array(nn),          // cumulative raw income of B denied by A
       turnsActed: new Int16Array(n),       // turns started by each player
       // What the neural net watches (public too): troops killed and bonuses broken, fading 20% a turn, and each player's style
-      seen: { hit: new Float64Array(nn), brk: new Float64Array(nn), sty: new Float64Array(n * 4), kills: 0, caps: 0, att: 0 }
+      seen: { hit: new Float64Array(nn), brk: new Float64Array(nn), sty: new Float64Array(n * 4), kills: 0, caps: 0, att: 0 },
+      // Public social intent & emote record (additive, zero effect on Alpha 1/2 or Seer 1-6)
+      social: createSocial(n)
     };
+  }
+
+  // Helper: is player `v` currently card-blocked / boxed-in (no adjacent enemy territory with <= 3 troops)?
+  function isPlayerBoxedIn(S, v, ctx) {
+    let anyOwned = false;
+    for (const i of ctx.live) {
+      if (S.o[i] !== v) continue;
+      anyOwned = true;
+      if (S.t[i] < 2) continue;
+      for (const nb of ctx.adj[i]) {
+        if (S.o[nb] >= 0 && S.o[nb] !== v && S.t[nb] <= 3) return false;
+      }
+    }
+    return anyOwned;
   }
 
   // Wrap every battle and slow roll: const k = watchStart(...); <the battle>; watchEnd(k). Call watchTurnEnd when a player's turn is over.
@@ -785,18 +885,71 @@
     if (!L || !L.seen) return null;
     const p = S.o[f], d = S.o[w]; let lost = 0;
     for (const c of ctx.conts) if (c.bonus && c.m.length && c.m.includes(w) && c.m.every(i => S.o[i] === d)) lost += c.bonus;
-    return { L, S, w, p, d, t: S.t[w], lost };
+    // Public intent check (did actor p have an easier non-bonus alternative besides hitting d?)
+    let hadEasierAlt = false, victimWasBoxed = false, totBoard = 0;
+    if (L.social && p >= 0 && d >= 0 && p !== d) {
+      const targetD = S.t[w];
+      const maxEasy = Math.max(2, targetD);
+      for (const i of ctx.live) {
+        totBoard += S.t[i];
+        if (S.o[i] !== p || S.t[i] < 2 || hadEasierAlt) continue;
+        for (const u of ctx.adj[i]) {
+          const ou = S.o[u];
+          if (ou < 0 || ou === p || (ou === d && lost === 0)) continue;
+          if (S.t[u] > maxEasy) continue;
+          let uBrk = false;
+          for (const c of ctx.conts) if (c.bonus && c.m.length && c.m.includes(u) && c.m.every(x => S.o[x] === ou)) { uBrk = true; break; }
+          if (!uBrk) { hadEasierAlt = true; break; }
+        }
+      }
+      victimWasBoxed = isPlayerBoxedIn(S, d, ctx);
+    }
+    return { L, S, ctx, w, p, d, t: S.t[w], lost, hadEasierAlt, victimWasBoxed, totBoard };
   }
   function watchEnd(k) {
     if (!k || k.d < 0 || k.p < 0) return;
-    const won = k.S.o[k.w] === k.p, s = k.L.seen, i = k.p * k.L.n + k.d, kills = k.t - (won ? 0 : k.S.t[k.w]);
+    const won = k.S.o[k.w] === k.p, s = k.L.seen, n = k.L.n, i = k.p * n + k.d, kills = k.t - (won ? 0 : k.S.t[k.w]);
     s.hit[i] += kills; s.kills += kills; s.att++; if (won) { s.caps++; s.brk[i] += k.lost; }
+    const sc = k.L.social;
+    if (sc && k.p !== k.d) {
+      sc.turnHadAtk = 1;
+      sc.lastAttacked[k.p] = k.d;
+      const norm = Math.max(20, k.totBoard || 1);
+      const delta = (Math.max(0, kills) + (won ? k.lost : 0)) / norm;
+      const forcedCard = (!k.hadEasierAlt && k.lost === 0 && k.t <= 2);
+      if (forcedCard) {
+        sc.forced[i] += delta;
+      } else {
+        sc.unprovoked[i] += delta * (k.hadEasierAlt ? 1.15 : 0.85);
+      }
+      if (won && k.lost >= 2) {
+        sc.roundEvents++;
+        if (k.hadEasierAlt) sc.unprovokedBreaks[i] += 1;
+        else sc.forcedBreaks[i] += 1;
+      }
+      if (won && k.ctx && !isAlive(k.S, k.d, k.ctx)) sc.roundEvents += 2;
+      // Did actor leak a cheap capture to a previously card-blocked player?
+      if (k.victimWasBoxed && k.ctx && isAlive(k.S, k.d, k.ctx) && !isPlayerBoxedIn(k.S, k.d, k.ctx)) {
+        sc.fedBlocked[i] += 1;
+      }
+    }
   }
   function watchTurnEnd(L, p, S, ctx) {
     if (!L || !L.seen || p < 0) return;
     const s = L.seen; let big = 0, tot = 0;
     for (const i of ctx.live) if (S.o[i] === p) { tot += S.t[i]; big = Math.max(big, S.t[i]); }
     [s.kills, s.caps, s.att ? 0 : 1, tot ? big / tot : 0].forEach((v, j) => { s.sty[p * 4 + j] = 0.7 * s.sty[p * 4 + j] + 0.3 * v; });
+    const sc = L.social;
+    if (sc && p < L.n) {
+      if (s.att === 0 && !sc.turnHadAtk) {
+        sc.passiveStreak[p]++;
+        sc.activeStreak[p] = 0;
+      } else {
+        sc.passiveStreak[p] = 0;
+        sc.activeStreak[p]++;
+      }
+      sc.turnHadAtk = 0;
+    }
   }
 
   function cloneLedger(L) {
@@ -813,13 +966,14 @@
       breaks: Int32Array.from(L.breaks),
       recentBreaks: Float64Array.from(L.recentBreaks),
       seen: L.seen ? Object.assign({}, L.seen, { hit: L.seen.hit.slice(), brk: L.seen.brk.slice(), sty: L.seen.sty.slice() }) : undefined,
+      social: cloneSocial(L.social),
       rawTroops: Int32Array.from(L.rawTroops),
       rawInc: Int32Array.from(L.rawInc),
       turnsActed: Int16Array.from(L.turnsActed)
     };
   }
 
-  function beginTurnKarma(L, actor) {
+  function beginTurnKarma(L, actor, roundIdx) {
     if (!L || actor < 0 || actor >= L.n) return;
     const n = L.n;
     L.turnsActed[actor]++;
@@ -832,6 +986,26 @@
       L.recentBreaks[idx] *= 0.65;
       L.lastTurn[idx] = 0;
       L.lastTurnSlow[idx] = 0;
+    }
+    const sc = L.social;
+    if (sc) {
+      sc.turnHadAtk = 0;
+      for (let b = 0; b < n; b++) {
+        const idx = base + b;
+        sc.unprovoked[idx] *= 0.74;
+        sc.forced[idx] *= 0.65;
+        sc.unprovokedBreaks[idx] *= 0.72;
+        sc.forcedBreaks[idx] *= 0.60;
+        sc.fedBlocked[idx] *= 0.75;
+      }
+      // Track global frozen-board streak across rounds
+      const rNow = (typeof roundIdx === 'number') ? roundIdx : Math.floor((L.turnsActed[actor] - 1));
+      if (rNow > sc.curRound) {
+        if (sc.roundEvents === 0) sc.frozenRounds++;
+        else sc.frozenRounds = 0;
+        sc.roundEvents = 0;
+        sc.curRound = rNow;
+      }
     }
   }
 
@@ -857,6 +1031,7 @@
     if (kI >= 2) {
       L.breaks[idx] += 1;
       L.recentBreaks[idx] += 1;
+      if (L.social) L.social.roundEvents++;
     }
   }
 
@@ -989,6 +1164,7 @@
     beginTurnKarma,
     watchStart, watchEnd, watchTurnEnd,
     recordAttackKarma,
+    EMOTES, emitEmote, recentEmotes, isPlayerBoxedIn,
     karmaDirectPerm,
     karmaDirectRecent,
     karmaRivalWork,

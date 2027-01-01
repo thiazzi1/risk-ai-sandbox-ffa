@@ -24,7 +24,20 @@ const PSHORT=p=>isSeatHuman(p)?'You ('+PINFO(p).name+')':PINFO(p).name+' ('+botS
 const orderPos=p=>{const k=ORDER.indexOf(p);return k>=0?k:p;};
 
 // Game state
-let ctx=null,S=null,portals=null,alliances=null,ledger=null,liveSet=new Set();
+let ctx=null,S=null,portals=null,alliances=null,ledger=null,lastEmote=[],liveSet=new Set();
+const EMOTE_META={
+ fist_bump:{ico:'🤜',label:'Good neighbor'},thumbs_up:{ico:'👍',label:'Agreed'},thumbs_down:{ico:'👎',label:'Disapprove'},
+ frown:{ico:'😠',label:'Warning'},furious:{ico:'🤬',label:'Escalating'},attack_target:{ico:'🎯',label:'Attack target'},
+ victory:{ico:'🏆',label:'Stop leader'},cards:{ico:'🃏',label:'Card block'},attack_me:{ico:'🛡️',label:'Trade card here'},
+ gg:{ico:'🤝',label:'GG'},dab:{ico:'😎',label:'69!'},
+ alliance_req:{ico:'🤝',label:'Alliance offer'},alliance_accept:{ico:'✅',label:'Alliance accepted'},alliance_break:{ico:'💔',label:'Alliance ended'}
+};
+function fmtEmote(e){
+ const m=EMOTE_META[e.type]||{ico:'💬',label:e.type};
+ const tgt=e.target>=0&&e.target<NPL?' ('+PNAME(e.target)+')':'';
+ const toStr=e.to>=0&&e.to<NPL&&e.to!==e.target?' to '+PNAME(e.to):'';
+ return PNAME(e.from)+' '+m.ico+' '+m.label+toStr+tgt+'.';
+}
 let deck=[],discard=[],hands=[],pickCards=[],hist=[],fortBase=null,baseT=null;
 let phase='setup',CUR=0,HUMAN=-1,ROUND=0,turnNo=0,free=null,pickerIdx=0,placeIdx=0,pool=0,sel=-1,tgt=-1,adjust=null,fortified=false,capTurn=false;
 let frames=null,fi=0,FRAME_P=0,timer=null,stepT=null,log=[],hl=null,winner=-1,winHow='elimination';
@@ -284,6 +297,7 @@ async function newGame(){
  free=new Set(ctx.live);buildDeck();
  alliances=FFA.makeAlliances(NPL);
  ledger=FFA.createLedger(NPL);
+ lastEmote=new Array(NPL).fill(null);
  CAPS=MODE==='caps';CAPSET=null;CAPOF=new Array(NPL).fill(-1);
  elimOrder=[];bounties=new Array(NPL).fill(0);
  hist=[];log=[];turnNo=0;ROUND=0;CUR=ORDER[0];HUMAN=-1;sel=-1;tgt=-1;adjust=null;winner=-1;winHow='elimination';hl=null;pendCap=null;fortMv=null;
@@ -403,7 +417,7 @@ function advanceTurn(prevP){
 
 function beginTurn(p){
  CUR=p;sel=-1;tgt=-1;adjust=null;fortified=false;hl=null;pendCap=null;fortMv=null;
- if(ledger)FFA.beginTurnKarma(ledger,p);
+ if(ledger)FFA.beginTurnKarma(ledger,p,ROUND);
  const extra=ROUND===0?FFA.turnOrderBonus(NPL,orderPos(p)):0;
  log.push({turn:'Round '+(ROUND+1)+' · Turn '+(turnNo+1)+' · '+PNAME(p)});
 
@@ -425,6 +439,7 @@ function beginTurn(p){
    return;
   }
   const pName=PNAME(p);
+  const emBefore=ledger&&ledger.social?ledger.social.emotes.length:0;
   const rec=(type,f,w,x,y,won,meta)=>{
    let m;
    if(type==='trade')m=pName+' trades '+meta.cs.map(c=>c.s===3?'Wild':SYM[c.s]).join(', ')+' for '+x+' troops'+(f>=0?' (+2 on '+NAME(f)+')':'')+'.';
@@ -453,6 +468,16 @@ function beginTurn(p){
    rollOnce:(S1,f,w,cap,rng)=>{const k=FFA.watchStart(ledger,S1,ctx,f,w),r=FFA.rollDiceOnce(S1,f,w,cap,rng);FFA.watchEnd(k);return r;},
    onEliminate,checkWin:checkWinNow,isCap,rec
   });
+  if(ledger&&ledger.social&&ledger.social.emotes.length>emBefore){
+   const newEms=ledger.social.emotes.slice(emBefore);
+   for(const e of newEms){
+    const m=EMOTE_META[e.type];
+    if(m&&e.type!=='alliance_req'){
+     lastEmote[e.from]={ico:m.ico,label:m.label,round:ROUND};
+     frames.push({o:Int8Array.from(S.o),t:Int16Array.from(S.t),msg:fmtEmote(e),hl:null});
+    }
+   }
+  }
   stepFrame();
  },25);
 }
@@ -1020,8 +1045,9 @@ function render(){
    const tagTxt=isYou?'YOU':botShort(SEATS[p]);
    const canAlly=ALLIES_ON&&vh>=0&&p!==vh&&!dead&&liveGame;
    const allied=canAlly&&FFA.isAllied(alliances,vh,p);
+   const emObj=lastEmote[p]&&(rNow-lastEmote[p].round)<=1?lastEmote[p]:null;
    html+='<div class="pl '+pi.cls+(act===p&&!dead?' active':'')+(dead?' dead':'')+(isYou?' isyou':'')+'" data-p="'+p+'" role="button" aria-label="'+esc((idx+1)+'. '+PNAME(p)+(dead?', out':', '+c[1]+' troops, '+c[0]+' territories, '+cardsN+' cards, plus '+incNow+' a turn')+(allied?', allied':''))+'">'
-    +'<span class="phead"><b>'+(idx+1)+'</b><span>'+esc(tagTxt)+'</span>'+(allied?'<i>✓</i>':'')+'</span>'
+    +'<span class="phead"><b>'+(idx+1)+'</b><span>'+esc(tagTxt)+'</span>'+(allied?'<i>✓</i>':'')+(emObj?'<em class="pemo" title="'+esc(emObj.label)+'">'+emObj.ico+'</em>':'')+'</span>'
     +(dead?'<span class="pdead">'+(rankIdx>=0?'Out #'+(NPL-rankIdx):'Out')+'</span>'
      :'<span class="pnum"><span class="ptr">'+icoTr+c[1]+'</span><span class="pte">'+icoTe+c[0]+'</span></span>'
       +(drafting?'':'<span class="pnum sub"><span class="mc">'+cardsN+'</span><span>+'+incNow+'</span></span>'))
@@ -1032,13 +1058,51 @@ function render(){
   const PP=$('plPop');PP.hidden=!pop;
   if(pop){
    PP.className='plpop '+PINFO(pop.p).cls;
-   PP.innerHTML='<b>'+esc((pop.idx+1)+'. '+PNAME(pop.p))+'</b><span>'+(pop.dead?'Out of the game':pop.c[1]+' troops, '+pop.c[0]+' territories<br>'+pop.cardsN+(pop.cardsN===1?' card':' cards')+', +'+pop.incNow+' a turn')+'</span>'+(pop.canAlly?'<button class="btn" id="allyBtn">'+(pop.allied?'End alliance':'Ally')+'</button>':'');
+   let popHtml='<b>'+esc((pop.idx+1)+'. '+PNAME(pop.p))+'</b><span>'+(pop.dead?'Out of the game':pop.c[1]+' troops, '+pop.c[0]+' territories<br>'+pop.cardsN+(pop.cardsN===1?' card':' cards')+', +'+pop.incNow+' a turn')+'</span>';
+   if(pop.canAlly)popHtml+='<button class="btn" id="allyBtn">'+(pop.allied?'End alliance':'Ally')+'</button>';
+   if(vh>=0&&!pop.dead&&liveGame&&pop.p!==vh&&ledger){
+    popHtml+='<div class="emrow" id="emBar">'
+     +'<button type="button" data-em="fist_bump" title="Good neighbor">🤜</button>'
+     +'<button type="button" data-em="thumbs_up" title="Agreed">👍</button>'
+     +'<button type="button" data-em="frown" title="Warn">😠</button>'
+     +'<button type="button" data-em="attack_target" title="Attack this player">🎯</button>'
+     +'<button type="button" data-em="cards" title="Card block this player">🃏</button>'
+     +'<button type="button" data-em="attack_me" title="Trade card on me">🛡️</button>'
+     +'</div>';
+   }
+   if(SEATS[pop.p]==='seer7'&&window.SEER7&&ctx){
+    const ws=SEER7.getWorldSnapshot(ctx,pop.p);
+    if(ws&&ws.snap){
+     const sn=ws.snap;
+     let metaTxt=(sn.chosenReason||'opening');
+     if(sn.coal&&sn.coal.target>=0&&sn.coal.mode!=='NONE')metaTxt+=' · '+sn.coal.mode+'→'+PNAME(sn.coal.target).split(' ')[0];
+     if(sn.impatience>0.05)metaTxt+=' · imp '+Math.round(sn.impatience*100)+'%';
+     let rows='';
+     for(let q=0;q<NPL;q++){
+      if(q===pop.p||count(q,D)[0]===0)continue;
+      const gw=sn.goodwill[q]||0,sv=sn.savvy[q]||0.5,el=sn.escLevel[q]||0;
+      const gwCls=gw>=0.12?'gw-pos':(gw<=-0.12?'gw-neg':'');
+      rows+='<tr><td>'+esc(PNAME(q).split(' ')[0])+'</td><td class="'+gwCls+'">'+(gw>=0?'+':'')+gw.toFixed(2)+'</td><td>'+Math.round(sv*100)+'%</td><td>'+(el?'<span class="esc-b">L'+el+'</span>':'—')+'</td></tr>';
+     }
+     popHtml+='<div class="s7read"><div class="s7meta">'+esc(metaTxt)+'</div><table><thead><tr><th>Seat</th><th>GW</th><th>Savvy</th><th>Esc</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    }
+   }
+   PP.innerHTML=popHtml;
    const tile=$('score').children[pop.idx],st=svg.parentNode,strip=st.classList.contains('strip'),SC=$('score');
    if(strip){PP.style.top=(SC.offsetTop+SC.offsetHeight+6)+'px';PP.style.left=Math.max(6,Math.min(st.clientWidth-PP.offsetWidth-6,SC.offsetLeft+tile.offsetLeft+tile.offsetWidth/2-PP.offsetWidth/2))+'px';}
    else{PP.style.left=Math.max(6,SC.offsetLeft-PP.offsetWidth-8)+'px';PP.style.top=Math.max(6,Math.min(st.clientHeight-PP.offsetHeight-6,SC.offsetTop+tile.offsetTop))+'px';}
    const ab=$('allyBtn');
    if(ab)ab.onclick=()=>{const q=pop.p,on=!FFA.isAllied(alliances,vh,q);FFA.setAllied(alliances,vh,q,on);
+    if(ledger)FFA.emitEmote(ledger,ROUND,vh,q,on?'alliance_accept':'alliance_break',q);
     say(vh,on?PNAME(vh)+' formed an alliance with '+PNAME(q)+'.':PNAME(vh)+' ended alliance with '+PNAME(q)+'.');plOpen=-1;render();};
+   const eb=$('emBar');
+   if(eb)eb.onclick=ev=>{const btn=ev.target.closest('button[data-em]');if(!btn)return;
+    const typ=btn.dataset.em,q=pop.p;
+    const toSeat=(typ==='attack_target'||typ==='cards')?-1:q;
+    const tgtSeat=(typ==='attack_me')?vh:q;
+    FFA.emitEmote(ledger,ROUND,vh,toSeat,typ,tgtSeat);
+    const m=EMOTE_META[typ];if(m)lastEmote[vh]={ico:m.ico,label:m.label,round:ROUND};
+    say(vh,fmtEmote({from:vh,to:toSeat,type:typ,target:tgtSeat}));plOpen=-1;render();};
   }
  }else{$('score').innerHTML='';$('plPop').hidden=true;plOpen=-1;}
 

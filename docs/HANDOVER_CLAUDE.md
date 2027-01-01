@@ -170,3 +170,23 @@ Built and iteratively distilled **`Seer 6` (`seer6`, "Seer 6 (Alpha 2 Mimic)")**
 
 
 
+
+---
+
+## 9. Seer 7 First-Principles Diplomatic Worldview Bot (`js/seer7.js`, `?v=ffa25`)
+
+Built **`Seer 7` (`seer7`, "Seer 7 (Diplomat GM)")** implementing Sterling's 1 Jan 2027 Run 2 diplomacy brief strictly under fair play (public board + additive `ledger.social` intent/emote bus + own hand only; `js/seer3.js`, `js/seer3_dip.js`, `js/seer5.js`, `js/seer6.js`, `js/net_ffa.js` left untouched). Full write-up in `docs/SEER7_DIPLOMACY.md`.
+
+### Key Components
+- **Additive Public Intent & Emote Bus (`js/ffa.js` `L.social`):** zero impact on `Alpha 1/2` (`G.perm`/`recent`/`seen` unchanged). Tracks `unprovoked` vs `forced` (boxed-in card take with no easier alt), `unprovokedBreaks` vs `forcedBreaks`, `fedBlocked` (leaking cards to a boxed-in player), `passiveStreak`, `frozenRounds`, and Risk GD `emotes`.
+- **Two-Axis Per-Seat Worldview (`js/seer7.js` `WORLD_CACHE`):** tracks `goodwill[q] ∈ [-1, +1]` and `savvy[q] ∈ [0, 1]` separately per seat, plus L0–L3 proportional escalation with immediate de-escalation on retreat, first-principles border encroachment detection, 3-way savvy-partner pivot, chronic free-rider impatience, frozen-board boat-rocking, dual bonus guarding (balanced border walls vs untrusted neighbors), cooperative card blocking + leak response, barbarian adaptation, and exact `oppBias` (`truceMe`/`revOnMe`/`vendettaMe`/`coalTarget`) wiring into `Seer 3`'s opponent model.
+- **UI & Peer Generator (`js/ui.js`, `styles.css`, `SEER7.makeTemper`):** human emote buttons (`🤜 👍 😠 🎯 🃏 🛡️`) and live click-to-inspect **Seer 7 Worldview** readout (`GW`, `Savvy`, `Esc`, agenda) in `plPop`; `SEER7.makeTemper(...)` spins up distinct diplomatic temper peers for Alpha 3 training pools.
+
+### Verified Metrics (`tools/test_seer7.js` + `tools/bench_seer7.js 18`)
+- **15/15 Behavioral & Generalization Scenarios PASSED** (all 10 scenarios from Section 6 + Europe/NA encroachments, rotated 3-way pivot, surgical-blitz preference, 100% win-sweep priority).
+- **72-Game Social Telemetry & Strength Floor (Classic #8,035, 0.0% stalemates across all 4 suites):**
+  - **Diplomatic Mixed** (`seer7` + 3 tempers + `seer3` + `nomad`): **`seer7 = 33.3%`** (#1; diplomatic bots `72.2%`, `nomad = 0%`), `UnprovBrkAnswered = 94.6%`, `SearchRefusal = 12.2%`.
+  - **6× Seer 7 Mirror (108 seat-games):** `avg = 62.7 rounds`, **`0.0%` stalemates**, `BonusHold = 50.3%`, `UnprovBrkAnswered = 85.8%`, `RetreatsSeen = 8.26/g`, `CardBlockMoves = 6.03/g`, `21.4 ms/turn`.
+  - **Strength Floor vs Classic Top-5:** **`66.7%` wins** (`77.8%` top-2, `12.5 ms/turn`).
+  - **vs 2× Seer 4 + 2× Seer 3 + Nomad:** **`22.2%`** (beats both `Seer 4` and `Seer 3` per-seat at `19.4%` each; `nomad = 0%`, `11.8 ms/turn`).
+- Registered in `bots.json`, `index.html` (`?v=ffa25`), `tools/run_tournament.js`, and `tools/test_bots.js` (38 bots, Table 12).

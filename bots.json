@@ -29,6 +29,13 @@
       "ver": "Alpha 1 with 10 more rounds, a reward that shrinks the longer a win takes, a 200-round cap, and the finisher in training. No stronger than Alpha 1 against Seer 4: 86.1% of 3v3 games and 68.8% alone against five of them (equal share 16.7%). The run stopped here because it had levelled off. Classic with fixed cards; on other maps it plays as Seer 4. Downloads about 3 MB the first time."
     },
     {
+      "key": "seer7",
+      "name": "Seer 7 (Diplomat GM)",
+      "shortName": "Seer 7",
+      "tier": "Seer FFA Lookahead",
+      "ver": "First-principles social & diplomatic FFA bot built on Seer 3 + FINISHER (strict fair play: public board + shared intent/emote ledger + own hand only, map-agnostic, 12-21 ms/turn). Tracks every rival on two axes (Goodwill vs Diplomatic Savvy) with public intent tagging (forgives forced boxed-in cards, answers unprovoked breaks & encroachments via a proportional L1-L3 escalation ladder with immediate de-escalation on retreat), surgical blitz preferred over slow-rolls, conditional tit-for-tat coalitions (runaway leaders, 3-way savvy-partner pivots, chronic free-riders, frozen-board boat-rocking), dual bonus guarding (balanced border walls vs untrusted neighbors), cooperative card blocking with leak handling, and human-paced truthful Risk GD emotes + live click-to-inspect worldview readout. Verified: 15/15 behavioral & generalization scenarios, 0.0% stalemates across 72 full games (incl. 6x Seer 7 mirrors), 84-95% unprovoked breaks answered, #1 in Diplomatic Mixed (33.3% vs 16.7% equal), 22.2%/seat vs Seer 4/3 (19.4%/seat each, Nomad 0%), and 66.7% vs Classic Top-5."
+    },
+    {
       "key": "seer6",
       "name": "Seer 6 (Alpha 2 Mimic)",
       "shortName": "Seer 6",
