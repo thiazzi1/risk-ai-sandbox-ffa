@@ -26,6 +26,7 @@ require(path.join(ROOT, 'js/seer3.js'));
 require(path.join(ROOT, 'js/seer3_dip.js'));
 require(path.join(ROOT, 'js/finisher.js'));
 require(path.join(ROOT, 'js/seer5.js'));
+require(path.join(ROOT, 'js/seer6.js'));
 require(path.join(ROOT, 'js/net_ffa.js'));
 
 const botsJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'bots.json'), 'utf8'));
@@ -44,7 +45,7 @@ function mulberry32(seed) {
 }
 
 // 1. Verify every bot in bots.json is registered with full interface
-assert.strictEqual(botsJson.bots.length, 36, `Expected 36 bots in bots.json, found ${botsJson.bots.length}`);
+assert.strictEqual(botsJson.bots.length, 37, `Expected 37 bots in bots.json, found ${botsJson.bots.length}`);
 for (const b of botsJson.bots) {
   const impl = FFA.BOTS[b.key];
   assert(impl, `Bot "${b.key}" missing from FFA.BOTS registry`);
@@ -55,7 +56,7 @@ for (const b of botsJson.bots) {
 }
 console.log(`Registry check PASSED: all ${botsJson.bots.length} bots registered.`);
 
-// 2. Run 10 fast 6-player Classic Fixed WD (#8,035) smoke matches covering all 36 bots
+// 2. Run 11 fast 6-player Classic Fixed WD (#8,035) smoke matches covering all 37 bots
 const TABLES = [
   { name: 'Table 1 (Tier 0-1)', seats: ['neutral', 'stinky', 'angry', 'communist', 'shaft', 'smg'], seed: 101 },
   { name: 'Table 2 (Tier 2A)',  seats: ['bort', 'quo', 'killbot', 'yura', 'totalrisk', 'aminian'], seed: 202 },
@@ -66,7 +67,8 @@ const TABLES = [
   { name: 'Table 7 (5 Training Sparring Bots + Reaper)', seats: ['blitz', 'mcts_rollout', 'nomad', 'coalition', 'fortress', 'reaper'], seed: 707 },
   { name: 'Table 8 (Alpha 1 vs Seer 4 + Reaper)', seats: ['alpha1', 'seer4', 'seer4', 'seer3', 'reaper', 'blitz'], seed: 808 },
   { name: 'Table 9 (Alpha 2 vs Seer 4 + Blitz)', seats: ['seer4', 'alpha2', 'seer4', 'seer3', 'reaper', 'blitz'], seed: 909 },
-  { name: 'Table 10 (Seer 5 vs Alpha 1 + Seer 4)', seats: ['seer5', 'alpha1', 'seer5', 'seer4', 'reaper', 'blitz'], seed: 1010 }
+  { name: 'Table 10 (Seer 5 vs Alpha 1 + Seer 4)', seats: ['seer5', 'alpha1', 'seer5', 'seer4', 'reaper', 'blitz'], seed: 1010 },
+  { name: 'Table 11 (Seer 6 vs Alpha 2 + Seer 5 + Seer 4)', seats: ['seer6', 'alpha2', 'seer6', 'seer5', 'seer4', 'reaper'], seed: 1111 }
 ];
 
 const stats = {};

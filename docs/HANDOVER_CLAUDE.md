@@ -148,4 +148,25 @@ Built and iteratively ablated **`Seer 5` (`seer5`, "Seer 5 (Exploiter)")** stric
 - **What backfired (don't over-weight):** assuming `Alpha 1` turtles are permanently inert (`forceInert`, `-4.2pp` — `Alpha 1` wakes up immediately on exposed borders), disabling DeepSets (`+16.7pp` stalemates), hard anti-suicide elimination blocks (`42–54%` stalemates), aggressive multi-continent thin-board sweeps (`F14`, `-25pp` — bled troops to `a0` turtles), and excessive slow-rolling (`13–16/g`, `-16.7pp`).
 - Benchmark harness: `tools/bench_seer5.js` (multi-core paired `1v5`/`2v4`/`3v3`/`mix`/`top5` with full `FFA.watch*` hooks).
 
+---
+
+## 8. Seer 6 Alpha 2 Behavioral Mimic (`js/seer6.js`, `?v=ffa24`)
+
+Built and iteratively distilled **`Seer 6` (`seer6`, "Seer 6 (Alpha 2 Mimic)")** — a pure-JS, map-agnostic, strictly fair-play behavioral mimic of **`Alpha 2`** (`weights/alpha2.bin`, zero external `.bin` downloads, `121.5 KB` embedded Base64 Float32 weights, `5.5–8.5 ms/turn` — **10–15× faster** and **25.5× smaller** than `Alpha 2`). Full iteration log in `docs/SEER6_ALPHA2_MIMIC.md`.
+
+### Architecture & Training Summary
+- **Map-agnostic feature engine (`scanRich` + `getTopo`):** closeness, 3-hop reach, eigenvector centrality, degree, exact BB threat `danger[i]`/`soonNext[i]`, squared power share `sq[q]`, runaway leader `run[q]`, elimination feasibility `killMe[q]`, continent fractions & remaining troops, multi-hop shortest-path distances (`distOppCont`, `distMyCont`, `distKill`, `distLead`), and full public karma/style channels (separating `mySlowOnOw` vs `othersSlowOnOw`).
+- **Per-head tailored 1-hidden ReLU MLPs (`0x53364D33`):** `Trade(28->24->1)`, `Deploy(44->64->1)`, `Stop(44->128->1)`, `Blitz(76->128->1)`, `Slow(35->64->1)`, `MoveIn(28->32->7)`, `FSkip(26->96->1)`, `Fort(46->96->1)` + `FINISHER.surePlan`.
+- **Distillation pipeline:** 6 iterations (`v1` symbolic -> `v2` linear -> `v3`/`v3b` MLP -> `v4` soft-logit KL + DAgger -> `v5` slow-roll loop & `stepInTurn` fixes -> `v6` multi-hop distances + 38,819 soft-labeled Alpha 2 + DAgger states + unbiased Trade/Fortify head splice).
+
+### Validated Metrics (Held-Out `N=7,384` + Live WC #8,035 Classic Fixed 6p)
+- **Held-out exact action agreement (`node tools/eval_seer6.js /tmp/a2_test.json --errors`):** **`89.12%` Macro-5 / `87.17%` Micro** (`Trade 88.6%`, `Deploy 93.4% / 94.1% terr`, `Attack 78.9% exact / 91.3% Stop-Blitz-Slow / 75.5% Target|Act`, `Move-In 95.2%`, `Fortify 89.5% / 90.2% pair`).
+- **Live `3v3 vs Seer 4` (`N=36`):** **`58.3%`** vs `Seer 4`'s `22.2%` (`21–8`, `72.4%` of decisive games, `5.52 ms/t`).
+- **Live `1v5 vs 5× Seer 4` (`N=48`):** **`52.1%`** alone vs all five `Seer 4`s combined (`43.8% = 8.8%/seat`).
+- **Live `3v3 vs Alpha 2` (`N=36`):** **`1–0–35`** (`Alpha 2` went `0/36`; `97.2%` mutual card-skip equilibrium mirroring a `6× Alpha 2` table).
+- **Live `1v5 vs Seer 2–5` (`N=48`):** **`45.8%`** (#1; `Seer 5` `20.8%`, `Seer 2` `10.4%`, `Seer 3` `8.3%`, `Seer 4` `6.3%`).
+- **Live `1v5 vs Classic Top-5` (`N=48`):** **`87.5%`** (`R=20.5`, `zeroAtk=2.7%`, `atk/t=4.10`).
+- Registered in `bots.json`, `index.html` (`?v=ffa24`), `tools/run_tournament.js`, and verified across all **37 bots** in `tools/test_bots.js` + Jules Verne (`maps/mi.json`) smoke check.
+
+
 

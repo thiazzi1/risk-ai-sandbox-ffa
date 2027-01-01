@@ -29,6 +29,13 @@
       "ver": "Alpha 1 with 10 more rounds, a reward that shrinks the longer a win takes, a 200-round cap, and the finisher in training. No stronger than Alpha 1 against Seer 4: 86.1% of 3v3 games and 68.8% alone against five of them (equal share 16.7%). The run stopped here because it had levelled off. Classic with fixed cards; on other maps it plays as Seer 4. Downloads about 3 MB the first time."
     },
     {
+      "key": "seer6",
+      "name": "Seer 6 (Alpha 2 Mimic)",
+      "shortName": "Seer 6",
+      "tier": "Seer FFA Lookahead",
+      "ver": "Pure-JS, map-agnostic, strictly fair-play behavioral mimic of Alpha 2 (121.5 KB embedded weights, zero .bin download, ~5.5-8.5 ms/turn — 10-15x faster and 25x smaller than Alpha 2). Distilled across 6 iterations from 38,819 soft-logit Alpha 2 + DAgger states using per-head tailored ReLU MLPs (Trade=24, MoveIn=32, Deploy=64, Fortify=96, Slow=64, Attack=128) over exact threat/danger, multi-hop graph distances, continent-completion, kill-feasibility, runaway-leader, and public karma/style features + FINISHER. Held-out agreement on 7,384 unseen Alpha 2 decisions: 89.12% Macro-5 / 87.17% Micro (Trade 88.6%, Deploy 94.1% terr, Attack 78.9% exact / 91.3% Stop-Blitz-Slow, Move-In 95.2%, Fortify 89.5%). Live: 58.3% vs Seer 4 (3v3, 21-8), 52.1% alone vs 5x Seer 4, 45.8% vs Seer 2-5 lineup, 87.5% vs Classic Top-5, and 1-0-35 vs Alpha 2 (3v3)."
+    },
+    {
       "key": "seer5",
       "name": "Seer 5 (Exploiter)",
       "shortName": "Seer 5",
