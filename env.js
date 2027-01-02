@@ -57,9 +57,25 @@ const newCtx = () => { const c = C.bigCtx(C.BIG[MAPKEY], []); c.baseAdj = c.adj.
 const N = newCtx().adj.length;
 if (N > MAXN) throw new Error('map too big for the record layout');
 
-let bbN = 0;
+// Every battle up to 160 against 160, worked out once at the start, each from the smaller ones after one roll. Before, each was rebuilt from scratch.
+if (process.env.FAST_ODDS !== '0') vm.runInContext(`(() => {
+  const M = 160, at = Array.from({ length: M + 1 }, () => new Array(M + 1));
+  for (let A = 1; A <= M; A++) for (let D = 1; D <= M; D++) {
+    const w = new Float64Array(A + 1), l = new Float64Array(D + 1);
+    for (const [i, j, q] of RP_OF(Math.min(3, A), Math.min(2, D))) {
+      const a = A - i, d = D - j;
+      if (a <= 0) l[d] += q; else if (d <= 0) w[a] += q;
+      else { const x = at[a][d], u = x.w, v = x.l; for (let k = 1; k <= a; k++) w[k] += q * u[k]; for (let k = 1; k <= d; k++) l[k] += q * v[k]; }
+    }
+    at[A][D] = E.BC[A + ',' + D] = { w, l };
+  }
+})()`.replace('RP_OF(Math.min(3, A), Math.min(2, D))', 'STEPS[Math.min(3, A) + "," + Math.min(2, D)]').replace('const M = 160', 'const STEPS = ' + JSON.stringify(stepOdds()) + ', M = 160'), C);
+function stepOdds() {                                  // read the engine's own one-roll odds off battles of 1-3 against 1-2 dice
+  const out = {}, dice = (n, f) => { const r = []; for (let c = 0; c < 6 ** n; c++) { let x = c, v = []; for (let k = 0; k < n; k++) { v.push(x % 6); x = Math.floor(x / 6); } f(v.sort((p, q) => q - p)); } };
+  for (let r = 1; r <= 3; r++) for (let s = 1; s <= 2; s++) { const m = {}; dice(r, a => dice(s, d => { let la = 0, ld = 0; for (let k = 0; k < Math.min(r, s); k++) a[k] > d[k] ? ld++ : la++; m[la + ',' + ld] = (m[la + ',' + ld] || 0) + 1; })); out[r + ',' + s] = Object.entries(m).map(([k, n]) => [...k.split(',').map(Number), n / 6 ** (r + s)]); }
+  return out;
+}
 function bb(a, d, cap) {
-  if (++bbN > 250000) { bbN = 0; try { vm.runInContext('BBC.clear()', C); } catch (e) {} }
   if (a <= 160 && d <= 160) return C.bbBattle(a, d, cap);
   const sc = 160 / Math.max(a, d), sa = Math.max(1, Math.round(a * sc)), sd = Math.max(1, Math.round(d * sc)), r = C.bbBattle(sa, sd, cap);
   const w = new Float64Array(a + 1), l = new Float64Array(d + 1);

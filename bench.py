@@ -18,6 +18,8 @@ def player(k, workers, conc, warm, secs):
     """One process that plays: its own share of the game workers, its own copy of the nets on the graphics card."""
     import random, numpy as np, torch
     g = setup(concurrency=conc); C, L = g['C'], g['L']; nets = {i: g['M'].load('net.pt', g['META'], g['DEV'])[0].eval() for i in range(3)}
+    if os.environ.get('COMPILE'):                         # let PyTorch fuse the many small steps of the network
+        for x in nets.values(): x.body = torch.compile(x.body, dynamic=True)
     bots = [b for b in g['POOL'] if b not in g['DIPS']]; w = g['weights']({b: .1 for b in bots}, bots); rng = random.Random(k); ns = sum(1 for _ in open('starts.jsonl'))
     class S(g['Stream']):
         def collect(s, secs):                            # the real loop, stopped by the clock instead of by finished games
@@ -64,7 +66,7 @@ if __name__ == '__main__':
         price = float(sys.argv[1]); secs = int(sys.argv[2]) if len(sys.argv) > 2 else 40; n = cores(); sh = lambda c: subprocess.run(c, shell=True, capture_output=True, text=True).stdout.strip()
         print('MACHINE', sh("lscpu | grep 'Model name' | head -1 | sed 's/.*: *//'"), f'| {n:.1f} cores usable |', sh('nvidia-smi --query-gpu=name,clocks.max.sm,power.limit --format=csv,noheader'), f'| ${price}/h', flush=True); best = None; rows = []
         for hosts, conc in [tuple(map(int, x.split('x'))) for x in os.environ.get('BSETS', '1x48,2x48,3x48,1x96,2x96').split(',')]:
-            w = max(1, int((n - hosts - 1) // hosts)); r = run([('player', k, w, conc, 20, secs) for k in range(hosts)])
+            w = max(1, int((n - hosts - 1) // hosts)); r = run([('player', k, w, conc, int(os.environ.get('WARM', 20)), secs) for k in range(hosts)])
             if not r: continue
             rate = sum(x['rate'] for x in r); rows.append((rate, hosts, conc)); m = lambda k: sum(x[k] for x in r) / len(r)
             print(f'PLAY {hosts} answering process(es), {w} workers each, {conc} games a worker: {rate:,.0f} decisions/s ({m("batch"):.0f} at a time, {m("cycle_ms"):.0f} ms a cycle, waited {100 * m("idle"):.0f}%, answering {100 * m("answering"):.0f}%)', flush=True)
