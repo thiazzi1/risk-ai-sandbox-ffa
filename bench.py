@@ -47,7 +47,10 @@ def player(k, workers, conc, warm, secs):
 def learn(tuned=0):
     """The real learning step: batches of 4,096, the net it is pulled towards, both passes."""
     import numpy as np, torch
-    g = setup(); M, C, D = g['M'], g['C'], g['DEV']; net, anchor = (M.load('net.pt', g['META'], D)[0] for _ in range(2)); M.SHARE = bool(tuned); opt = torch.optim.Adam(net.parameters(), lr=1e-6, **({'fused': True} if tuned and D == 'cuda' else {}))
+    g = setup(); M, C, D = g['M'], g['C'], g['DEV']; net, anchor = (M.load('net.pt', g['META'], D)[0] for _ in range(2)); M.SHARE = tuned == 1
+    if tuned == 2:                                         # every learning batch is the same size, so PyTorch can fuse the network once and reuse it
+        net.body = torch.compile(net.body); anchor.body = torch.compile(anchor.body)
+    opt = torch.optim.Adam(net.parameters(), lr=1e-6, **({'fused': True} if tuned and D == 'cuda' else {}))
     R = np.load('/tmp/bench_R.npy'); B = C['batch']; R = np.concatenate([R] * max(1, -(-B * 24 // len(R))))[:B * 24]; act = np.zeros((len(R), 3), np.int16); lp = np.zeros(len(R), np.float32)
     with torch.no_grad():
         for i in range(0, len(R), B):
@@ -55,7 +58,7 @@ def learn(tuned=0):
             act[i:i + B] = a.cpu().numpy(); lp[i:i + B] = l.float().cpu().numpy()
     C['epochs'] = 1; C['kl_stop'] = 1e9; adv = np.random.randn(len(R)).astype(np.float32); win = np.zeros(len(R), np.int64); worth = np.ones(len(R), np.float32)
     f = lambda n: g['ppo'](net, opt, R[:B * n], act[:B * n], lp[:B * n], adv[:B * n], win[:B * n], worth[:B * n], anchor.eval(), .05)
-    f(4); t = time.time(); f(24); print('RESULT ' + json.dumps(dict(step_ms=1000 * (time.time() - t) / 24)), flush=True)
+    f(4); f(4); t = time.time(); f(24); print('RESULT ' + json.dumps(dict(step_ms=1000 * (time.time() - t) / 24)), flush=True)
 def run(args):
     ps = [subprocess.Popen([sys.executable, HERE + '/bench.py', *map(str, a)], stdout=subprocess.PIPE, stderr=sys.stderr, text=True) for a in args]; out = []
     for p in ps:
@@ -75,6 +78,6 @@ if __name__ == '__main__':
             rate = sum(x['rate'] for x in r); rows.append((rate, hosts, conc)); m = lambda k: sum(x[k] for x in r) / len(r)
             print(f'PLAY {hosts} answering process(es), {w} workers each, {conc} games a worker: {rate:,.0f} decisions/s ({m("batch"):.0f} at a time, {m("cycle_ms"):.0f} ms a cycle, waited {100 * m("idle"):.0f}%, answering {100 * m("answering"):.0f}%)', flush=True)
         tl = []
-        for tuned in (0, 1): st = run([('learn', tuned)])[0]['step_ms']; tl.append(2 * DECISIONS / 4096 * st / 1000); print(f'LEARN {"tuned" if tuned else "as it is now"}: {st:.0f} ms a step, so {tl[-1]:.0f}s a round', flush=True)
+        for tuned in (0, 1, 2): st = run([('learn', tuned)])[0]['step_ms']; tl.append(2 * DECISIONS / 4096 * st / 1000); print(f'LEARN {("as it is now", "shared inputs", "fused")[tuned]}: {st:.0f} ms a step, so {tl[-1]:.0f}s a round', flush=True)
         for name, rate, l in (('as it is now', rows[0][0], tl[0]), ('tuned', max(rows)[0], min(tl))): t = DECISIONS / rate + l; print(f'ROUND {name}: play {DECISIONS / rate:.0f}s + learn {l:.0f}s = {t:.0f}s, {100 * price * t / 3600:.1f} cents', flush=True)
         print('BEST', max(rows)[1:], flush=True)
