@@ -4743,6 +4743,7 @@
         const rePlan = chooseBestPlan(S, p, 0, opts.hands ? opts.hands[p] : null, mem, ctx, opts, deps, dip);
         if (rePlan && rePlan.plan.attacks.length) {
           chosenPlan = rePlan.plan;
+          if (dip && dip.onReplan) dip.onReplan(S, p, chosenPlan, opts);
           i = -1;
           continue;
         }

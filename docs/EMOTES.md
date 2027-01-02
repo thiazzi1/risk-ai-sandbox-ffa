@@ -22,6 +22,19 @@ The "RISK emote language" guide on friendsofrisk.com filled in meanings the vide
 | 🤝 `good_game`, sent to one player | The step past furious | They carried on after the furious one |
 | 🛡️ `attack_me` | Attack me if you need to: take a card, or come through | Card blocks, and offering a way out |
 
+**Ally chat is private.** 🎯 `attack_target`, 🛡️ `attack_me`, 🙇 `sorry`, 👍, 👎 and ❤️ can only be sent to an ally, and only that ally sees them. Combinations are all ally chat. Everything else goes to the whole table. Without an alliance, Seer 10 uses the nearest thing everyone can hear: 🙏 for "please move", 👏 for a nice bonus. Someone playing sees only their own private messages. Someone watching a game of bots sees them all, with a 🔒 and the bot's reason (`e.why`, which no bot reads). Seer 9 and older still broadcast "attack X" and read everything.
+
+**A slow roll always comes with a message**, and it depends on the reason:
+
+| Why it's slow rolling | To the player being rolled, or the table | To its allies |
+|---|---|---|
+| In the way | 🙇 (🙏 if not allied), then the angry faces if they stay | |
+| Free riding | 😴 aimed at them, for all to see | 🎯 "attack X", to every ally |
+| Running away with it | 🏆 | 🎯 to every ally |
+| Time to get someone out, or picking a side with three left | | 🎯 to every ally, as a question the first time. With no allies: 🤜 to the one it's siding with, or 😴 |
+| Broke its bonus, or keeps hitting it | 😠, 😡, 🤬, then `good_game` | |
+| Feeding cards to a blocked player | 🃏 and an angry face | |
+
 **Combinations.** The order matters. It works whether a bot or a person sends them.
 
 | In a row | Meaning | Seer 10 sends it? |

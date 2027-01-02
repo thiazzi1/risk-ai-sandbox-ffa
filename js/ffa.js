@@ -789,6 +789,9 @@
     bored:           { icon: '😴', label: 'Bored' },
     sorry:           { icon: '🙇', label: 'Sorry, I need to attack you' }
   };
+  // Ally chat: you can only send these to someone you're allied with, and only they see them. Everything else is said to the whole table
+  const ALLY_ONLY = new Set(['attack_target', 'attack_me', 'sorry', 'thumbs_up', 'thumbs_down', 'heart']);
+  const canSee = (e, q) => !ALLY_ONLY.has(e.type) || e.to < 0 || e.to === q || e.from === q;
   // Two or three emotes in a row that mean something together. The order matters
   const PHRASES = {
     together:   ['attack_target', 'thumbs_up', 'thumbs_down'],   // shall we attack X together?
@@ -804,9 +807,9 @@
     return first;
   }
   // What people said lately, newest first, with the combinations put together. It works the same whether a bot or a person sent them
-  function recentMessages(L, round, maxAge) {
+  function recentMessages(L, round, maxAge, viewer) {
     const by = {}, out = [];
-    for (const e of recentEmotes(L, round, maxAge).reverse()) (by[e.from + ':' + e.round] = by[e.from + ':' + e.round] || []).push(e);
+    for (const e of recentEmotes(L, round, maxAge).reverse()) if (viewer === undefined || canSee(e, viewer)) (by[e.from + ':' + e.round] = by[e.from + ':' + e.round] || []).push(e);
     for (const k in by) {
       const a = by[k];
       for (let i = 0; i < a.length;) {
@@ -1224,7 +1227,7 @@
     beginTurnKarma,
     watchStart, watchEnd, watchTurnEnd, watchRound,
     recordAttackKarma,
-    EMOTES, PHRASES, emitEmote, emitPhrase, recentEmotes, recentMessages, isPlayerBoxedIn,
+    EMOTES, PHRASES, ALLY_ONLY, canSee, emitEmote, emitPhrase, recentEmotes, recentMessages, isPlayerBoxedIn,
     karmaDirectPerm,
     karmaDirectRecent,
     karmaRivalWork,

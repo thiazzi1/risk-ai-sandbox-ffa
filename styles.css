@@ -289,6 +289,10 @@ ol.log li.flag{color:var(--gold);font-weight:500}
 .emrow{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
 .emrow button{flex:1 1 28px;padding:3px 4px;font-size:14px;line-height:1.1;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
 .emrow .emph{flex:1 1 100%;padding:7px 8px;font:600 13px/1.1 var(--display);white-space:nowrap}
+.emally{margin-top:7px;padding-top:6px;border-top:1px solid var(--rule)}.emally small,.emhint{display:block;color:var(--muted);font:600 11px/1.3 var(--display);margin-bottom:3px}
+.emto{display:flex;align-items:center;gap:5px;margin-top:5px}.emto span{flex:1;font:600 12px/1.1 var(--display);white-space:nowrap}.edot{flex:none;width:23px;height:23px;padding:0;border-radius:50%;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--rule);background:var(--pc);cursor:pointer}
+.edot.p0{--pc:var(--t0)}.edot.p1{--pc:var(--t1)}.edot.p2{--pc:var(--t2)}.edot.p3{--pc:var(--t3)}.edot.p4{--pc:var(--t4)}.edot.p5{--pc:var(--t5)}
+.empop small.why{font-style:italic;font-weight:500}
 .emrow button:hover{border-color:var(--ink)}
 .s7read{margin-top:4px;padding-top:6px;border-top:1px solid var(--rule);font-size:11.5px;line-height:1.3}
 .s7read .s7meta{color:var(--muted);margin-bottom:4px;word-break:break-word}

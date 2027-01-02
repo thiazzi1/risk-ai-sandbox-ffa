@@ -214,10 +214,11 @@ Built **`Seer 7` (`seer7`, "Seer 7 (Diplomat GM)")** implementing Sterling's 1 J
 
 ## 2 January 2027: Seer 10 (v=ffa31), from Claude
 - **`js/seer10.js`** is Seer 9 plus three things: it weighs up keeping a set of cards instead of cashing every 10 on sight, it gives boxed-in players a way out (and leaves when asked), and it speaks the players' emote language with combinations. `docs/EMOTES.md` has the meanings.
+- **Since v=ffa32:** ally chat is private (`FFA.ALLY_ONLY`, `canSee`), and every slow roll says why (`slowWord`). `ALLY=1` turns alliances on in `tools/bench_gm.js`. With them on: 63 to 37 against Seer 9, and Alpha 3 won 9 of 48 alone against five.
 - **Shared files, additive only:** `FFA.PHRASES`, `emitPhrase` and `recentMessages` in `js/ffa.js`; a `weighSets` hook in `js/seer3.js`. The same 8 mixed games with Seer 4, 6, 7, 8, 9 and Alpha 3 came out identical before and after.
 - **Results:** 51 to 49 against Seer 9, three each. Alpha 3 won 6 of 48 alone against five. Six of them, 50 deals: median 40 rounds, none unfinished. A 10 set is kept back about a quarter of the time.
 - **Not met:** early bonuses lasted 5.9 rounds on average, just under the target of 6. Seer 9 got 6.6 on the same deals, which is within chance.
-- `node tools/test_seer10.js` runs 20 behaviour checks.
+- `node tools/test_seer10.js` runs 24 behaviour checks.
 
 ## 2 January 2027: Seer 9 (v=ffa29), from Claude
 - **`js/seer9.js`** starts from Seer 8 and is calibrated against one game between six grandmasters. The notes at the top list the changes. `seer7.js` and `seer8.js` are untouched.

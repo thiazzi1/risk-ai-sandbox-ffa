@@ -243,7 +243,7 @@ runTest('F2', 'A knock-out it can only make with the set: cashes it', () => {
 
 // Seat 1 is stuck in South America with 14, and every way out is mine. Their home is Africa
 function stuck(seed) {
-  const H = makeHarness(seed); setupStandardMidgame(H, 40); H.setT('cl_VZ', 0, 50); H.setT('cl_BR', 0, 6); H.setT('cl_PE', 0, 2); H.setT('cl_AR', 1, 14); return H;
+  const H = makeHarness(seed); setupStandardMidgame(H, 40); H.setT('cl_VZ', 0, 50); H.setT('cl_BR', 0, 6); H.setT('cl_PE', 0, 2); H.setT('cl_AR', 1, 14); H.ally = on => FFA.setAllied(H.alliances, 0, 1, on); H.ally(true); return H;
 }
 const said = (r, type, to) => r.emotes.some(e => (e.ph ? e.ph.k === type : e.type === type) && (to === undefined || e.to === to));
 runTest('G1', 'Someone boxed in where I want them out: offers a road instead of hitting them', () => { let hits = 0; const n = count(s => { const H = stuck(s), r = H.runTurn(0, 6); if (r.hitByOwner[1]) hits++; return (said(r, 'through_me', 1) || said(r, 'attack_me', 1)) && H.S.t[T('cl_BR')] <= 6; }); need(n >= SEEDS - 3 && hits <= 3, `offered ${n}/${SEEDS}, hit ${hits}`); return `offered ${n}/${SEEDS}, hit ${hits}`; });
@@ -263,10 +263,40 @@ runTest('H2', 'A fist bump gets one back from a good neighbour, not from someone
   const f = bad => count(s => { const H = bad ? broken(s, 70, 10) : makeHarness(s); if (!bad) setupStandardMidgame(H, 40); FFA.emitEmote(H.ledger, 9, 1, 0, 'fist_bump', 0); return said(H.runTurn(0, 10), 'fist_bump', 1); });
   const a = f(false), b = f(true); need(a >= SEEDS - 3 && b === 0, `good ${a}, bad ${b}`); return `good neighbour ${a}/${SEEDS}, broke my bonus ${b}/${SEEDS}`; });
 runTest('H3', 'An agreed bonus deal holds', () => { const H = makeHarness(4); setupStandardMidgame(H, 40); let brk = 0, d = 0; for (let r = 5; r < 11; r++) { const o = H.S.o.slice(), t = H.S.t.slice(); FFA.emitEmote(H.ledger, r - 1, 1, 0, 'fist_bump', 0); const x = H.runTurn(0, r); if (x.world.snap.deals.includes(1)) { d++; if (x.attackedTerrs.some(a => a.ow === 1)) brk++; } H.S.o.set(o); H.S.t.set(t); H.hands[0].length = 0; H.S.c[0] = 0; } need(d >= 3 && !brk, `deal on ${d} turns, broken ${brk}`); return `${d} turns with a deal, none broken`; });
-runTest('H4', '"Shall we attack X together?": yes only if it means it', () => { let yes = 0, lie = 0; for (let s = 1; s <= SEEDS; s++) { const H = makeHarness(s); setupStandardMidgame(H, 40); H.setT('cl_CA', 3, s > 6 ? 40 : 3); FFA.emitPhrase(H.ledger, 5, 1, 0, 'together', 3); const r = H.runTurn(0, 6); if (said(r, 'thumbs_up', 1)) { yes++; if (!r.hitByOwner[3] && r.world.snap.goal !== 3) lie++; } } need(yes >= 1 && !lie, `yes ${yes}, not meant ${lie}`); return `yes ${yes}/${SEEDS}, none empty`; });
+runTest('H4', '"Shall we attack X together?": yes only if it means it', () => { let yes = 0, lie = 0; for (let s = 1; s <= SEEDS; s++) { const H = makeHarness(s); setupStandardMidgame(H, 40); H.setT('cl_CA', 3, s > 6 ? 40 : 3); FFA.setAllied(H.alliances, 0, 1, true); FFA.emitPhrase(H.ledger, 5, 1, 0, 'together', 3); const r = H.runTurn(0, 6); if (said(r, 'thumbs_up', 1)) { yes++; if (!r.hitByOwner[3] && r.world.snap.goal !== 3) lie++; } } need(yes >= 1 && !lie, `yes ${yes}, not meant ${lie}`); return `yes ${yes}/${SEEDS}, none empty`; });
 runTest('H5', 'Broke my bonus but said sorry when I had too much: less anger than without it', () => {
   const lv = sorry => { let n = 0; for (let s = 1; s <= SEEDS; s++) { const H = makeHarness(s); setupStandardMidgame(H, 40); H.setCont('North America', 0, 1); H.setT('cl_CA', 0, 20); H.runTurn(0, 9); H.setCont('South America', 0, 1); H.setCont('North America', 0, 1); H.setT('cl_VZ', 0, 20); H.setT('cl_NA', 1, 40); if (sorry) FFA.emitPhrase(H.ledger, 9, 1, 0, 'break_back', 0); taken(H, 1, 'cl_NA', 'cl_BR', 10, 20, 9); n += H.runTurn(0, 10).world.snap.goodwill[1]; } return n / SEEDS; };
   const a = lv(true), b = lv(false); need(a > b + 0.1, `sorry ${a.toFixed(2)}, nothing ${b.toFixed(2)}`); return `goodwill ${a.toFixed(2)} against ${b.toFixed(2)}`; });
+
+// A long quiet game with two big neighbours: slow rolls happen here
+function quietTable(seed, allies) {
+  const H = makeHarness(seed); setupStandardMidgame(H, 60); H.rows = []; if (allies) for (const q of [1, 2, 4]) FFA.setAllied(H.alliances, 0, q, true);
+  for (let r = 2; r < 16; r++) { FFA.watchRound(H.ledger, H.S, H.ctx, r); const o = H.S.o.slice(), t = H.S.t.slice(); if (r % 3 === 0) FFA.recordAttackKarma(H.ledger, 1, 0, 8, 2, FFA.boardTotalTroops(H.S, H.ctx), false); H.rows.push(H.runTurn(0, r)); H.S.o.set(o); H.S.t.set(t); H.hands[0].length = 0; H.S.c[0] = 0; }
+  return H;
+}
+runTest('I1', 'Ally chat: nobody else sees it, and it never goes to someone who is not an ally', () => {
+  const L = FFA.createLedger(6); FFA.emitPhrase(L, 3, 1, 2, 'together', 4); FFA.emitEmote(L, 3, 1, 2, 'heart', 2); FFA.emitEmote(L, 3, 1, 2, 'fist_bump', 2);
+  const seen = q => FFA.recentMessages(L, 3, 2, q).map(x => x.type).sort().join('+'); need(seen(2) === 'fist_bump+heart+together' && seen(4) === 'fist_bump', `ally ${seen(2)}, others ${seen(4)}`);
+  let stray = 0, sent = 0; for (let s = 1; s <= SEEDS; s++) { const H = stuck(s); H.ally(s % 2 === 0); const r = H.runTurn(0, 6); for (const e of r.emotes) if (FFA.ALLY_ONLY.has(e.type)) { sent++; if (!(e.to >= 0 && FFA.isAllied(H.alliances, 0, e.to))) stray++; } }
+  need(sent > 0 && !stray, `sent ${sent}, stray ${stray}`); return `${sent} private messages, all to an ally`; });
+runTest('I2', 'Someone in my way who is not an ally: asks them to move where everyone can hear', () => { const n = count(s => { const H = stuck(s); H.ally(false); return said(H.runTurn(0, 6), 'thanks', 1); }); need(n >= SEEDS - 3, `${n}/${SEEDS}`); return `${n}/${SEEDS}`; });
+
+runTest('I3', 'A slow roll always comes with a word about it, whether or not it has allies', () => {
+  let n = 0, quiet = 0; for (let s = 1; s <= 3 * SEEDS; s++) { const H = quietTable(s, s % 2); for (const r of H.rows) if (r.rolls.length) { n++; const at = r.attackedTerrs.find(a => a.kind === 'roll').ow; if (!r.emotes.some(e => e.target === at || e.to === at || e.type === 'bored' || e.type === 'fist_bump')) quiet++; } }
+  need(n >= 5 && !quiet, `${n} slow rolls, ${quiet} silent`); return `${n} slow rolls, none silent`; });
+
+// A whole game of six, everyone allied with everyone to begin with
+function wholeGame(seed) {
+  const H = makeHarness(seed); setupStandardMidgame(H, 25 + 5 * (seed % 4)); H.rows = []; for (let a = 0; a < 6; a++) for (let b = 0; b < a; b++) FFA.setAllied(H.alliances, a, b, true);
+  for (let r = 2; r < 40; r++) { FFA.watchRound(H.ledger, H.S, H.ctx, r); for (let q = 0; q < 6; q++) if (FFA.isAlive(H.S, q, H.ctx)) { H.hands[q].length = 0; H.S.c[q] = 0; const mates = [0, 1, 2, 3, 4, 5].filter(x => x !== q && FFA.isAlive(H.S, x, H.ctx) && FFA.isAllied(H.alliances, q, x)), x = H.runTurn(q, r); x.mates = mates; H.rows.push(x); } }
+  return H;
+}
+runTest('I4', 'What it says with a slow roll fits the reason', () => {
+  const ok = { 'in the way': ['sorry', 'thanks', 'frown', 'angry', 'furious', 'good_game'], 'free riding': ['bored', 'together', 'attack_target'], 'running away with it': ['victory', 'together', 'attack_target'], 'time to get someone out': ['together', 'attack_target', 'bored'], 'picking a side': ['together', 'attack_target', 'fist_bump'], 'a job for everyone': ['together', 'attack_target'], 'broke its bonus': ['frown', 'angry', 'furious', 'good_game'], 'keeps hitting it': ['frown', 'angry', 'furious', 'good_game'], 'getting too close': ['frown', 'angry', 'furious'] };
+  const seen = {}; let bad = 0, missed = 0; for (let s = 1; s <= 6; s++) { const H = wholeGame(s); for (const r of H.rows) { const at = r.rolls.length ? r.attackedTerrs.find(a => a.kind === 'roll').ow : -1;
+    for (const e of r.emotes) if (e.why) { const k = e.why.replace(/ in [A-Z].*/, ''), ty = e.ph ? e.ph.k : e.type; seen[k] = (seen[k] || 0) + 1; if (ok[k] && !ok[k].includes(ty)) bad++; }
+    const told = r.emotes.filter(e => e.why && e.to >= 0 && (e.type === 'attack_target') && e.target === at).map(e => e.to); if (told.length && r.mates.some(q => q !== at && !told.includes(q))) missed++; } }
+  need(!bad && !missed && Object.keys(seen).length >= 4, `wrong ${bad}, allies missed ${missed}, ${JSON.stringify(seen)}`); return JSON.stringify(seen); });
 
 const passed = results.filter(r => r.pass).length;
 console.log(`\nSummary: ${passed}/${results.length} passed.`);

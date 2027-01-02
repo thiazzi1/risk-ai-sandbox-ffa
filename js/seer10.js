@@ -92,8 +92,14 @@
     return w;
   }
 
+  // Ally chat: who I can say this to. Everything else goes to the table
+  const isPrivate = type => !!FFA.PHRASES[type] || FFA.ALLY_ONLY.has(type);
+  const canTell = (w, to, type) => !isPrivate(type) || (to >= 0 && !!w.ally && w.ally[to] === 1);
+  function bestAlly(w, snap, not) { let b = -1; for (const q of snap.alive) if (q !== w.seat && q !== not && w.ally && w.ally[q] && (b < 0 || w.savvy[q] + 0.3 * w.goodwill[q] > w.savvy[b] + 0.3 * w.goodwill[b])) b = q; return b; }
+
   function sendEmoteThrottled(w, L, round, p, to, type, target, minGap) {
     if (!L || w.saidAt === round) return false;            // one thing a turn
+    if (!canTell(w, to, type)) return false;
     const slot = (to >= 0 && to < w.nP) ? to : w.nP;
     const gap = round - w.lastEmoteRound[slot];
     if (w.lastEmoteType[slot] === type && gap < 2 * (minGap || 3)) return false;
@@ -182,7 +188,7 @@
     const res = { active: false, target: -1, partner: -1, leaker: -1, gates: [] };
     if (snap.alive.length < 3) return res;
     const L = opts.ledger, sc = L && L.social ? L.social : null;
-    const emotes = FFA.recentMessages(L, opts.roundIdx || 0, 3);
+    const emotes = FFA.recentMessages(L, opts.roundIdx || 0, 3, p);
     const nP = snap.nP;
 
     // Look for an opponent v whose exit boundary touches <= 3 external territories and isn't already huge across the whole map
@@ -664,15 +670,15 @@
   function chat(S, p, w, L, round, snap, ctx, opts, hitMap, slowMap, sim, plan) {
     const said = w.saidAt === round, rng = opts.rng || Math.random, hit = q => hitMap[q] > 0 || slowMap[q] > 0, nice = q => q >= 0 && !hit(q) && w.escLevel[q] === 0 && w.goodwill[q] > 0;
     const held = ctx.conts.map(c => { const o = c.bonus && c.m.length ? S.o[c.m[0]] : -1; return o >= 0 && ownsAll(S, o, c) ? o : -1; }), say = [], n = snap.alive.length;
-    const add = (rank, type, to, target, gap) => say.push({ rank, type, to, target: target === undefined ? to : target, gap: gap || 4 });
+    const add = (rank, type, to, target, gap, why) => say.push({ rank, type, to, target: target === undefined ? to : target, gap: gap || 4, why });
     const mineToo = held.includes(p), tags = (plan && plan.attacks) || [];
 
     for (const [what, q] of w.news) {
       if (what === 'ask' && !hit(q)) {                    // you're in my way. First point them elsewhere, or show them the road; the second time say what happens next
         let t = -1, b = -1; for (const x of snap.alive) if (x !== p && x !== q && w.goodwill[x] <= 0.6) { const v = snap.troops[x] / snap.totalTroops - 0.5 * w.goodwill[x] + 0.3 * (x === snap.runawayLeader || x === w.siege); if (v > b) { b = v; t = x; } }
-        if (w.road[q]) { const o = S.o[w.road[q].on]; if (o >= 0 && o !== p && o !== q) add(9, 'through_me', q, o, 1); else add(9, 'attack_me', q, p, 1); }
-        else if ((w.asked[q] && w.asked[q].n > 1) || t < 0) add(9, 'sorry', q, q, 1);
-        else add(9, 'attack_target', q, t, 1);
+        if (w.road[q]) { const o = S.o[w.road[q].on]; if (o >= 0 && o !== p && o !== q) add(9, 'through_me', q, o, 1, 'offering a way out'); else add(9, 'attack_me', q, p, 1, 'offering a way out'); }
+        else if ((w.asked[q] && w.asked[q].n > 1) || t < 0) add(9, 'sorry', q, q, 1, 'in the way');
+        else add(9, 'attack_target', q, t, 1, 'wants them to go somewhere else');
       }
       if (what === 'thanks' && nice(q)) add(8, rng() < 0.5 ? 'thanks' : 'heart', q);
       if (what === 'bump' && nice(q)) add(7.5, 'fist_bump', q, q, 6);                                 // deal
@@ -690,10 +696,10 @@
     // What I'm about to do to someone who's done nothing to deserve it
     const sorry = (q, rank) => w.goodwill[q] >= 0 && w.escLevel[q] === 0 && q !== w.siege && q !== w.coalState.target && !(sim && sim.eliminated && sim.eliminated[q]);
     for (const a of tags) { const q = S.o[a[1]]; if (q < 0 || q === p || a[2] === 'SLOW' || !sorry(q)) continue;
-      if (held.some((o, i) => o === q && ctx.conts[i].m.includes(a[1]))) { add(9.2, mineToo && w.extra[q] > w.deserve[q] ? 'break_back' : 'sorry', q, q, 5); continue; }     // I have to break you
+      if (held.some((o, i) => o === q && ctx.conts[i].m.includes(a[1]))) { if (w.ally && w.ally[q]) add(9.2, mineToo && w.extra[q] > w.deserve[q] ? 'break_back' : 'sorry', q, q, 5); continue; }     // I have to break you
       const on = tags.find(x => x[0] === a[1] && S.o[x[1]] >= 0 && S.o[x[1]] !== p && S.o[x[1]] !== q);
       if (on && S.t[a[1]] <= 3) add(6.2, 'passing', q, S.o[on[1]], 6);                                 // I have to come through you
-      else if (w.goodwill[q] >= 0.4 && mineToo && tags.length === 1) add(3.5, 'heart', q, q, 8);       // only a card, no hard feelings
+      else if (w.goodwill[q] >= 0.4 && mineToo && tags.length === 1) w.ally && w.ally[q] && add(3.5, 'heart', q, q, 8);       // only a card, no hard feelings
     }
 
     // The bonus deal: I've one, they live next door, and we've been leaving each other alone
@@ -724,11 +730,35 @@
     if (said) return;
     say.sort((a, b) => b.rank - a.rank);
     for (const x of say) {
+      if (!canTell(w, x.to, x.type)) { const alt = OPEN[x.type]; if (!alt || (x.type === 'thumbs_up' && x.rank > 5.6)) continue; x.type = alt; }   // not allies: say the nearest thing the table can hear, or nothing
       const key = x.type + x.to; if (w.lastSaid[key] !== undefined && round - w.lastSaid[key] < x.gap) continue;
       if (x.rank < 7.5 && rng() < 0.25) return;           // people don't answer every time
-      if (FFA.emitPhrase(L, round, p, x.to, x.type, x.target)) { w.saidAt = round; w.lastSaid[key] = round; w.diag.emotesSent++; if (x.type === 'fist_bump') w.bumpOut[x.to] = round; }
+      const ev = FFA.emitPhrase(L, round, p, x.to, x.type, x.target); if (ev) { if (x.why) ev.why = x.why; w.saidAt = round; w.lastSaid[key] = round; w.diag.emotesSent++; if (x.type === 'fist_bump') w.bumpOut[x.to] = round; }
       return;
     }
+  }
+  // "Thanks" aimed at someone in my way is how people ask them to move
+  const OPEN = { heart: 'thanks', thumbs_up: 'well_played', attack_target: 'thanks', attack_me: 'thanks', through_me: 'thanks', sorry: 'thanks' };
+  // A slow roll is a message, so it's never silent, and what's said depends on why I'm doing it. Two things can be said: one to whoever I'm rolling at, one to my allies.
+  // `why` is only for people watching a game of bots. No bot reads it
+  function slowWord(S, w, L, round, snap, slowMap, encs, plan) {
+    let t = -1; for (const q of snap.alive) if (slowMap[q] > 0 && (t < 0 || slowMap[q] > slowMap[t])) t = q;
+    if (t < 0 || w.saidAt === round) return;
+    const enc = encs && encs[t], p = w.seat, c = w.coalState, lvl = w.escLevel[t], with_ = c && c.target === t, allies = snap.alive.filter(q => q !== p && q !== t && w.ally && w.ally[q]); let said = false;
+    const tell = (to, type, about, why) => { const e = FFA.emitPhrase(L, round, p, to, type, about); if (!e) return; e.why = why; said = true; w.lastSaid[type + to] = round; w.diag.emotesSent++; if (type === 'attack_target') w.lastSaid.atk = round; if (type === 'fist_bump') w.bumpOut[to] = round; };
+    const anger = why => { const z = (w.rage = w.rage || {})[t], past = z && z[0] >= 3 && lvl >= 3; tell(t, past ? 'good_game' : ['frown', 'angry', 'furious'][Math.max(1, lvl) - 1], t, why); w.rage[t] = [past ? 4 : Math.max(1, lvl), round]; };
+    // "Attack Red", to everyone I can say it to. The first time it's a question
+    const rally = why => { const ask = !(w.put && w.put.t === t && round - w.put.round < 6) && !(c && (c.responders || []).length); for (const q of allies) tell(q, ask ? 'together' : 'attack_target', t, why); if (ask && allies.length) w.put = { t, round }; return allies.length > 0; };
+
+    if (plan && plan.dipKind === 'card_block_leak') { tell(-1, 'cards', w.blockState.target, 'they keep feeding cards to the player being blocked'); anger('feeding the blocked player cards'); }
+    else if (enc && lvl >= 1 && w.warnReason[t] === 'encroach') {          // get out of the way: politely, then not
+      const why = 'in the way in ' + enc.contName; if (lvl === 1) tell(t, canTell(w, t, 'sorry') ? 'sorry' : 'thanks', t, why); else anger(why);
+    } else if (w.siege === t || w.free[t] > 0.4) { tell(-1, 'bored', t, 'free riding'); rally('free riding'); }
+    else if (t === snap.runawayLeader) { tell(-1, 'victory', t, 'running away with it'); rally('running away with it'); }
+    else if (with_) { const why = c.reason === 'three_way_partner' ? 'picking a side' : 'time to get someone out'; if (!rally(why)) { if (c.partner >= 0 && c.partner !== t && snap.alive.length === 3) tell(c.partner, 'fist_bump', c.partner, why); else tell(-1, 'bored', -1, why); } }
+    else if (lvl >= 1) anger(w.warnReason[t] === 'break' ? 'broke its bonus' : 'keeps hitting it');
+    else if (!rally('a job for everyone')) anger('getting too close');
+    if (said) w.saidAt = round;
   }
   function knockedOut(L, round, p) { FFA.emitEmote(L, round, p, -1, 'good_game', -1); }   // [log] Red, when he's knocked out
 
@@ -746,7 +776,8 @@
     const snap = analyzeBoard(S, p, ctx, opts, { LEAD_SHARE_TRIG: leadTrig(S, ctx), LEAD_INC_MULT: 1.45 });
     checkRunaway(snap);
     const encroach = detectEncroachments(S, p, snap, ctx);
-    const emotes = FFA.recentMessages(L, round, 3);        // combinations already put together
+    w.ally = Array.from({ length: nP }, (_, q) => opts.alliancesOn && opts.alliances && q !== p && FFA.isAllied(opts.alliances, p, q) ? 1 : 0);
+    const emotes = FFA.recentMessages(L, round, 3, p);        // combinations already put together
 
     // 1. Update Impatience (Section 5.6: game-advancement pressure on frozen boards)
     const frozen = sc ? sc.frozenRounds : 0;
@@ -919,7 +950,7 @@
           if (e.type === 'thumbs_up') { w.pledge[q] = { t: w.put.t, round }; w.savvy[q] = clamp(w.savvy[q] + 0.04, 0.05, 0.98); } else if (w.put) w.put.no = 1;
         }
         // "Look what he just did": worth a look, if I trust whoever's pointing
-        if ((e.type === 'oops' || e.type === 'surprise') && e.round >= round - 1 && e.target >= 0 && e.target !== p && snap.alive.includes(e.target)) w.wish[e.target] += 0.3 * Math.max(0, w.goodwill[q]) * w.savvy[q];
+        if ((e.type === 'oops' || e.type === 'surprise' || e.type === 'bored') && e.round >= round - 1 && e.target >= 0 && e.target !== p && snap.alive.includes(e.target)) w.wish[e.target] += 0.3 * Math.max(0, w.goodwill[q]) * w.savvy[q];
         if ((e.type === 'attack_target' || e.type === 'together' || e.type === 'or_else') && e.round >= round - 1) {
           if (e.target === p) { w.goodwill[q] = clamp(w.goodwill[q] - 0.06, -1, 1); w.news.push(['named', q]); }
           // A request to weigh, not an order: it counts for as much as I trust whoever's asking, and not at all for a player who's well ahead
@@ -1262,7 +1293,7 @@ let big = 0; for (const i of ctx.live) if (S.o[i] === w.siege && S.t[i] > big) b
                 // Auto-form alliance if the other seat also requested or accepted
                 const reqBack = FFA.recentEmotes(opts.ledger, r, 3).some(e => e.from === q && (e.to === p || e.to < 0) && e.type === 'alliance_req');
                 if (reqBack) {
-                  FFA.setAllied(opts.alliances, p, q, true);
+                  FFA.setAllied(opts.alliances, p, q, true); activeWorld.ally[q] = 1;
                   FFA.emitEmote(opts.ledger, r, p, q, 'alliance_accept', q);
                 }
               }
@@ -1656,6 +1687,8 @@ let big = 0; for (const i of ctx.live) if (S.o[i] === w.siege && S.t[i] > big) b
           }
         }
 
+        if (temper.emotesEnable && L && snap) slowWord(S, w, L, round, snap, slowMap, activeEncroach, chosenPlan);
+
         let hadDipIntent = false, executedDip = false, chosenReason = tag;
         for (const q of (snap ? snap.alive : [])) {
           if (q === p) continue;
@@ -1694,9 +1727,10 @@ let big = 0; for (const i of ctx.live) if (S.o[i] === w.siege && S.t[i] > big) b
             }
             if (temper.emotesEnable && L) {
               const emType = coal.reason === 'runaway_leader' ? 'victory' : 'attack_target';
-              if (coal.mode === 'OFFER' && coal.partner >= 0 && emType !== 'victory' && w.savvy[coal.partner] >= 0.45 && !(w.put && round - w.put.round < 6)) {
-                if (w.saidAt !== round && FFA.emitPhrase(L, round, p, coal.partner, 'together', tq)) { w.saidAt = round; w.put = { t: tq, round }; w.diag.emotesSent++; }          // will you, if I do?
-              } else if (!(w.lastSaid.atk && round - w.lastSaid.atk < 8) && sendEmoteThrottled(w, L, round, p, coal.partner >= 0 ? coal.partner : -1, emType, tq, 6)) w.lastSaid.atk = round;
+              const pal = coal.partner >= 0 && w.ally && w.ally[coal.partner] ? coal.partner : bestAlly(w, snap, tq);
+              if (coal.mode === 'OFFER' && pal >= 0 && emType !== 'victory' && w.savvy[pal] >= 0.45 && !(w.put && round - w.put.round < 6)) {
+                if (w.saidAt !== round && FFA.emitPhrase(L, round, p, pal, 'together', tq)) { w.saidAt = round; w.put = { t: tq, round }; w.diag.emotesSent++; }          // will you, if I do?
+              } else if (!(w.lastSaid.atk && round - w.lastSaid.atk < 8) && sendEmoteThrottled(w, L, round, p, emType === 'victory' ? -1 : pal, emType, tq, 6)) w.lastSaid.atk = round;
             }
           }
         }
@@ -1746,6 +1780,13 @@ let big = 0; for (const i of ctx.live) if (S.o[i] === w.siege && S.t[i] > big) b
       },
 
       // Don't let Phase 4B follow-up loops ruin a calibrated warning, probe, truce, or card block!
+      // Changed its mind halfway through the turn, after a knock-out: a slow roll still needs its word
+      onReplan(S, p, plan, opts) {
+        const w = activeWorld, L = opts.ledger; if (!w || !L || !activeSnap || !temper.emotesEnable) return;
+        const slow = new Int32Array(w.nP); for (const a of plan.attacks) if (a[2] === 'SLOW' && S.o[a[1]] >= 0) slow[S.o[a[1]]] += a[3] || 2;
+        w.saidAt = -1; slowWord(S, w, L, opts.roundIdx || 0, activeSnap, slow, activeEncroach, plan); w.saidAt = opts.roundIdx || 0;
+      },
+
       // By how much cashing a set has to beat keeping it. The next card forces my hand at four, so there's less to wait for
       weighSets(S, p, hand, tv, withIt, without, ctx, opts) {
         return hand.length >= 4 ? HOLD4 : HOLD3;

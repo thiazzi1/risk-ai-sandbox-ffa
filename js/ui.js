@@ -38,27 +38,33 @@ const EMOTE_META={
 // Combinations: one sentence made of two or three emotes. X is the player they're talking about
 const PH_LINE={together:'Attack X together?',or_else:'Help me with X, or else',passing:'Sorry, coming through to X',through_me:'Come through me to X',break_back:'Sorry, break mine back'};
 const phIco=k=>FFA.PHRASES[k].map(x=>EMOTE_META[x].ico).join(''),phText=(k,t,f)=>PH_LINE[k].replace('X',t>=0&&t<NPL?f(t):'them');
+// Ally chat is private: someone playing only sees what they sent or were sent. Anyone just watching sees it all
+const seesEmote=e=>watchingAll()||humanAliveSeats().some(q=>FFA.canSee(e,q));
+const isPriv=e=>e.to>=0&&FFA.ALLY_ONLY.has(e.type);
 function fmtEmote(e){
- if(e.ph)return PNAME(e.from)+' '+phIco(e.ph.k)+' '+phText(e.ph.k,e.ph.target,q=>PNAME(q))+(e.to>=0?' (to '+PNAME(e.to)+')':'')+'.';
+ const why=e.why&&watchingAll()?' Why: '+e.why+'.':'';
+ if(e.ph)return PNAME(e.from)+' '+phIco(e.ph.k)+' '+phText(e.ph.k,e.ph.target,q=>PNAME(q))+(e.to>=0?' (privately to '+PNAME(e.to)+')':'')+'.'+why;
  const m=EMOTE_META[e.type]||{ico:'💬',label:e.type};
  const tgt=e.target>=0&&e.target<NPL?' ('+PNAME(e.target)+')':'';
+ if(isPriv(e))return PNAME(e.from)+' '+m.ico+' '+m.label+(e.type==='attack_target'&&e.target>=0?' '+PNAME(e.target):'')+' (privately to '+PNAME(e.to)+').'+why;
  const toStr=e.to>=0&&e.to<NPL&&e.to!==e.target?' to '+PNAME(e.to):'';
- return PNAME(e.from)+' '+m.ico+' '+m.label+toStr+tgt+'.';
+ return PNAME(e.from)+' '+m.ico+' '+m.label+toStr+tgt+'.'+why;
 }
 // A player's emote, popped up beside their tile. It runs on its own clock, so the game never waits for it
-const EM_LINE={attack_target:'Attack',cards:'Block cards:',victory:'Stop',attack_me:'Attack me if you need to',sorry:'Sorry, I need to hit you',surprise:'Did you see that?',bored:'Bored, this takes forever',frown:'Annoyed',angry:'Angry',furious:'Furious',fist_bump:'Fist bump',thumbs_up:'Thumbs up',thumbs_down:'Thumbs down',alliance_req:'Alliance?'};
+const EM_LINE={attack_target:'Attack',cards:'Block cards:',victory:'Stop',attack_me:'Attack me if you need to',sorry:'Sorry, I need to hit you',surprise:'Did you see that?',bored:'Bored',frown:'Annoyed',angry:'Angry',furious:'Furious',fist_bump:'Fist bump',thumbs_up:'Thumbs up',thumbs_down:'Thumbs down',alliance_req:'Alliance?'};
 function popEmote(e){
  const box=$('emPops'),m=EMOTE_META[e.type],st=box&&box.parentNode,idx=ORDER.indexOf(e.from),tile=$('score').children[idx];if(!m||!tile)return;
- const who=q=>isSeatHuman(q)?'you':PNAME(q).split(' ')[0],names=q=>q>=0&&q<NPL,about=['attack_target','cards','victory','oops','surprise'].includes(e.type),ph=e.ph;
- const text=ph?phText(ph.k,ph.target,who):(EM_LINE[e.type]||m.label)+(about&&names(e.target)?(e.type==='oops'||e.type==='surprise'?' ('+who(e.target)+')':' '+who(e.target)):''),to=names(e.to)&&(ph||!(about&&e.to===e.target))?'to '+who(e.to):about?'':names(e.target)&&e.target!==e.from?'to '+who(e.target):'to everyone';
+ const who=q=>isSeatHuman(q)?'you':PNAME(q).split(' ')[0],names=q=>q>=0&&q<NPL,about=['attack_target','cards','victory','oops','surprise','bored'].includes(e.type),ph=e.ph,lock=isPriv(e);
+ const text=ph?phText(ph.k,ph.target,who):(EM_LINE[e.type]||m.label)+(about&&names(e.target)?(e.type==='oops'||e.type==='surprise'?' ('+who(e.target)+')':e.type==='bored'?' of '+who(e.target):' '+who(e.target)):''),to=names(e.to)&&(ph||!(about&&e.to===e.target))?'to '+who(e.to):about?'':names(e.target)&&e.target!==e.from?'to '+who(e.target):'to everyone';
  // the same thing said to several players in one turn is one pop-up
  const same=[...box.children].find(x=>x.dataset.k===[e.from,e.type,ROUND,turnNo].join());
- if(same&&to){const q=same.querySelector('small');if(q)q.textContent=(q.textContent+', '+to.slice(3)).replace(/^(.{30}).+/,'$1…');return true;}
- for(const x of[...box.children])if(+x.dataset.p===e.from||botSpeed==='fast')x.remove();
- const d=document.createElement('div');d.className='empop '+PINFO(e.from).cls;d.dataset.p=e.from;d.dataset.k=[e.from,e.type,ROUND,turnNo].join();
- if(ph)d.classList.add('ph'+ph.n);d.innerHTML='<i>'+(ph?phIco(ph.k):m.ico)+'</i><span><b>'+esc(text)+'</b>'+(to?'<small>'+esc(to)+'</small>':'')+'</span>';box.appendChild(d);
+ if(same&&to){const q=same.querySelector('small');if(q&&!q.textContent.includes(to.slice(3)))q.textContent+=', '+to.slice(3);return true;}
+ for(const x of[...box.children])if((+x.dataset.p===e.from&&x.dataset.t!==ROUND+'.'+turnNo)||botSpeed==='fast')x.remove();
+ const d=document.createElement('div');d.className='empop '+PINFO(e.from).cls;d.dataset.p=e.from;d.dataset.t=ROUND+'.'+turnNo;d.dataset.k=[e.from,e.type,ROUND,turnNo].join();
+ if(ph)d.classList.add('ph'+ph.n);d.innerHTML='<i>'+(ph?phIco(ph.k):m.ico)+'</i><span><b>'+esc(text)+'</b>'+(to?'<small>'+(lock?'🔒 ':'')+esc(to)+'</small>':'')+(e.why&&watchingAll()?'<small class="why">'+esc(e.why)+'</small>':'')+'</span>';box.appendChild(d);
  const SC=$('score');
  if(st.classList.contains('strip')){
+  for(const o of[...box.children])if(o!==d&&+o.dataset.p===e.from)o.remove();
   d.style.top=(SC.offsetTop+SC.offsetHeight+7)+'px';const mid=SC.offsetLeft+tile.offsetLeft+tile.offsetWidth/2,x=Math.max(6,Math.min(st.clientWidth-d.offsetWidth-6,mid-d.offsetWidth/2));
   d.style.left=x+'px';d.style.setProperty('--tip',(mid-x)+'px');
   for(const o of[...box.children])if(o!==d&&o.offsetLeft<x+d.offsetWidth+4&&o.offsetLeft+o.offsetWidth+4>x)o.remove();   // the newest wins if two would overlap
@@ -502,7 +508,7 @@ function beginTurn(p){
    const newEms=ledger.social.emotes.slice(emBefore);
    for(const e of newEms){
     const m=EMOTE_META[e.type];
-    if(m&&e.type!=='alliance_req'&&!(e.ph&&e.ph.i)){
+    if(m&&e.type!=='alliance_req'&&!(e.ph&&e.ph.i)&&seesEmote(e)){
      lastEmote[e.from]={ico:m.ico,label:m.label,round:ROUND};
      frames.push({o:Int8Array.from(S.o),t:Int16Array.from(S.t),msg:fmtEmote(e),hl:null,em:e});
     }
@@ -1093,17 +1099,12 @@ function render(){
    let popHtml='<b>'+esc((pop.idx+1)+'. '+PNAME(pop.p))+'</b><span>'+(pop.dead?'Out of the game':pop.c[1]+' troops, '+pop.c[0]+' territories<br>'+pop.cardsN+(pop.cardsN===1?' card':' cards')+', +'+pop.incNow+' a turn')+'</span>';
    if(pop.canAlly)popHtml+='<button class="btn" id="allyBtn">'+(pop.allied?'End alliance':'Ally')+'</button>';
    if(vh>=0&&!pop.dead&&liveGame&&pop.p!==vh&&ledger){
-    popHtml+='<div class="emrow" id="emBar">'
-     +'<button type="button" data-em="fist_bump" title="Good neighbor">🤜</button>'
-     +'<button type="button" data-em="thumbs_up" title="Agreed">👍</button>'
-     +'<button type="button" data-em="frown" title="Warn">😠</button>'
-     +'<button type="button" data-em="attack_target" title="Attack this player">🎯</button>'
-     +'<button type="button" data-em="cards" title="Card block this player">🃏</button>'
-     +'<button type="button" data-em="attack_me" title="Attack me if you need to">🛡️</button>'
-     +['angry','furious','thumbs_down','heart','thanks','well_played','oops','really','cry','good_luck','good_game','surprise','bored','sorry'].map(k=>'<button type="button" data-em="'+k+'" title="'+EMOTE_META[k].label+'">'+EMOTE_META[k].ico+'</button>').join('')
-     +'<button type="button" class="emph" data-ph="together">'+phIco('together')+' Attack together?</button>'
-     +'<button type="button" class="emph" data-ph="break_back">'+phIco('break_back')+' Sorry, break mine back</button>'
-     +'</div>';
+    const eb=x=>'<button type="button" data-em="'+x+'" title="'+EMOTE_META[x].label+'">'+EMOTE_META[x].ico+'</button>';
+    const dots=(ph,txt)=>{const o=ORDER.filter(q=>q!==vh&&q!==pop.p&&FFA.isAlive(S,q,ctx));return o.length?'<div class="emto"><span>'+txt+'</span>'+o.map(q=>'<button type="button" class="edot p'+(PINFO(q).cls||'').replace(/\D/g,'')+'" data-x="'+q+'" data-k="'+ph+'" aria-label="'+txt+' '+esc(PINFO(q).name)+'"></button>').join('')+'</div>':'';};
+    popHtml+='<div id="emBar"><div class="emrow">'+['fist_bump','thanks','well_played','frown','angry','furious','oops','surprise','really','cry','bored','cards','victory','good_luck','good_game'].map(eb).join('')+'</div>'
+     +(pop.allied?'<div class="emally"><small>🔒 Only '+esc(PINFO(pop.p).name)+' sees these</small><div class="emrow">'+['heart','thumbs_up','thumbs_down','attack_me','sorry'].map(eb).join('')+'</div>'
+      +dots('attack_target','🎯 Attack')+dots('together','🎯👍👎 Together?')+'<div class="emrow"><button type="button" class="emph" data-ph="break_back">'+phIco('break_back')+' Sorry, break mine back</button></div></div>'
+      :pop.canAlly?'<small class="emhint">Ally to send private messages</small>':'')+'</div>';
    }
    const SR={seer7:window.SEER7,seer8:window.SEER8,seer9:window.SEER9,seer10:window.SEER10}[SEATS[pop.p]];
    if(SR&&ctx){
@@ -1139,12 +1140,12 @@ function render(){
     if(ledger)FFA.emitEmote(ledger,ROUND,vh,q,on?'alliance_accept':'alliance_break',q);
     say(vh,on?PNAME(vh)+' formed an alliance with '+PNAME(q)+'.':PNAME(vh)+' ended alliance with '+PNAME(q)+'.');plOpen=-1;render();};
    const eb=$('emBar');
-   if(eb)eb.onclick=ev=>{const pb=ev.target.closest('button[data-ph]');
-    if(pb){const k=pb.dataset.ph,q=pop.p,e=FFA.emitPhrase(ledger,ROUND,vh,k==='together'?-1:q,k,q);if(e){setTimeout(()=>popEmote(e),0);lastEmote[vh]={ico:EMOTE_META[e.type].ico,label:PH_LINE[k],round:ROUND};say(vh,fmtEmote(e));}plOpen=-1;render();return;}
+   if(eb)eb.onclick=ev=>{const pb=ev.target.closest('button[data-ph],button[data-x]');
+    if(pb){const k=pb.dataset.ph||pb.dataset.k,e=FFA.emitPhrase(ledger,ROUND,vh,pop.p,k,pb.dataset.x?+pb.dataset.x:pop.p);if(e){setTimeout(()=>popEmote(e),0);lastEmote[vh]={ico:EMOTE_META[e.type].ico,label:EMOTE_META[e.type].label,round:ROUND};say(vh,fmtEmote(e));}plOpen=-1;render();return;}
     const btn=ev.target.closest('button[data-em]');if(!btn)return;
     const typ=btn.dataset.em,q=pop.p;
-    const toSeat=['attack_target','cards','oops','surprise','bored'].includes(typ)?-1:q;
-    const tgtSeat=(typ==='attack_me')?vh:typ==='bored'?-1:q;
+    const toSeat=['cards','oops','surprise','bored','victory'].includes(typ)?-1:q;
+    const tgtSeat=(typ==='attack_me')?vh:q;
     FFA.emitEmote(ledger,ROUND,vh,toSeat,typ,tgtSeat);setTimeout(()=>popEmote({from:vh,to:toSeat,type:typ,target:tgtSeat}),0);
     const m=EMOTE_META[typ];if(m)lastEmote[vh]={ico:m.ico,label:m.label,round:ROUND};
     say(vh,fmtEmote({from:vh,to:toSeat,type:typ,target:tgtSeat}));plOpen=-1;render();};

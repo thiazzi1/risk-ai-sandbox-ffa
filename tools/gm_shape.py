@@ -17,3 +17,8 @@ nt=sum(len(g['turns']) for g in G); print('emotes a turn',round(sum(em.values())
 
 S=[s for g in G for s in g.get('sets',[])]
 for v in (10,8,6,4): x=[s for s in S if s[1]==v]; print(f'{v} sets, a choice {len(x)} times: kept back {m([100*(1-s[3]) for s in x])}%', {n:f"{sum(1-s[3] for s in x if s[2]==n)}/{sum(s[2]==n for s in x)}" for n in (3,4)})
+
+for k in sorted({s[0] for g in G for s in g.get('slow',[])}): x=[s for g in G for s in g.get('slow',[]) if s[0]==k]; print(f'{k}: slow rolled on {len(x)} turns, said something about it {m([100*s[3] for s in x])}%')
+wy=collections.Counter()
+for g in G: wy.update(g.get('why',{}))
+if wy: print('said with a reason:',dict(wy.most_common()))
