@@ -1071,13 +1071,17 @@ function render(){
      +'<button type="button" data-em="attack_me" title="Trade card on me">🛡️</button>'
      +'</div>';
    }
-   if(SEATS[pop.p]==='seer7'&&window.SEER7&&ctx){
-    const ws=SEER7.getWorldSnapshot(ctx,pop.p);
+   const SR={seer7:window.SEER7,seer8:window.SEER8}[SEATS[pop.p]];
+   if(SR&&ctx){
+    const ws=SR.getWorldSnapshot(ctx,pop.p);
     if(ws&&ws.snap){
      const sn=ws.snap;
      let metaTxt=(sn.chosenReason||'opening');
      if(sn.coal&&sn.coal.target>=0&&sn.coal.mode!=='NONE')metaTxt+=' · '+sn.coal.mode+'→'+PNAME(sn.coal.target).split(' ')[0];
-     if(sn.impatience>0.05)metaTxt+=' · imp '+Math.round(sn.impatience*100)+'%';
+     if(sn.siege>=0)metaTxt+=' · free rider: '+PNAME(sn.siege).split(' ')[0];
+     if(sn.short>0.3)metaTxt+=' · wants a bonus';
+     if(sn.lost&&Object.keys(sn.lost).length)metaTxt+=' · wants one back';
+     if(sn.impatience>0.05)metaTxt+=' · '+(sn.siege===undefined?'imp':'bored')+' '+Math.round(sn.impatience*100)+'%';
      let rows='';
      for(let q=0;q<NPL;q++){
       if(q===pop.p||count(q,D)[0]===0)continue;

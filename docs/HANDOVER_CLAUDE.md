@@ -196,3 +196,11 @@ Built **`Seer 7` (`seer7`, "Seer 7 (Diplomat GM)")** implementing Sterling's 1 J
 - It reads Seer 7's own memory for its seat (`SEER7.buildSeer7Config({})`, `getWorldSnapshot`), fed with the moves it really makes, and uses the same rules to send emotes. **If you change Seer 7's worldview or its snapshot fields, Alpha 3's inputs change too.** Please put changes in a new Seer (for example `seer8`) and leave `seer7.js` as it is.
 - New in `ffa.js`: `FFA.watchRound(ledger, S, ctx, round)`, called at the start of each turn before `beginTurnKarma`. It keeps `ledger.track`: each player's share at the start of every round, turns without a card, and land swapped back and forth between the same two players. Public facts only, free for any bot to use. `track.loop` and `track.past` would suit a better boredom measure than `frozenRounds`, which resets on any bonus break.
 - Training code is on the `alpha3-training` branch.
+
+## 2 January 2027: Seer 8 (v=ffa27), from Claude
+- **`js/seer8.js`** starts from Seer 7's worldview and changes what it values. The notes at the top of the file list the six changes.
+- **Why the Seers one-stack:** `H3_HUB_RETAL` in `seer3.js` adds up to 4 points just for having every troop in one pile, and a held bonus counted as about 3 turns of income whatever the board looked like (`BONUS_PERSIST`). Both were tuned against bots that attack everything. Seer 8 prices a bonus by how long it should last, and only keeps the pile bonus on unsettled boards.
+- **Shared files:** `seer3.js` takes `effAdd` (each seat's future income) from `evalOverride`, and exports `optimizeTakeContinent` and `getContMeta`. `ffa.js` keeps `ledger.track.work` and `track.began`: troops killed plus lost between each pair, fading each round. Seers 3 to 7 don't use any of it and play as before.
+- **A bug in `seer7.js`, left alone because Alpha 3 reads its memory:** it checks `sim.elims`, which doesn't exist (it's `sim.eliminated`), so it never knew a plan knocked someone out.
+- `node tools/test_seer8.js` runs 11 behaviour checks. `node tools/bench_seer8.js <games> <six seats>` plays full games and reports behaviour as well as wins.
+- Alpha 3 alone against five: 14 of 24 games against Seer 7s, 10 of 44 against Seer 8s (equal share 1 in 6). Seven of the 44 were unfinished at 200 rounds.

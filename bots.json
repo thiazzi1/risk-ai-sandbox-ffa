@@ -43,6 +43,13 @@
       "ver": "Alpha 1 with 10 more rounds, a reward that shrinks the longer a win takes, a 200-round cap, and the finisher in training. No stronger than Alpha 1 against Seer 4: 86.1% of 3v3 games and 68.8% alone against five of them (equal share 16.7%). The run stopped here because it had levelled off. Classic with fixed cards; on other maps it plays as Seer 4. Downloads about 3 MB the first time."
     },
     {
+      "key": "seer8",
+      "name": "Seer 8 (Full Game)",
+      "shortName": "Seer 8",
+      "tier": "Seer FFA Lookahead",
+      "ver": "Seer 7 with a different idea of what's worth having. A bonus is worth the turns it should last, judged from who borders it, how well it's guarded and how settled the board is, and cards work the same way. It knows what it deserves for its troops and what others do, takes back a bonus it lost when the price is right, walls or guards as well as stacking, spots free riders by their share of the fighting and lays siege to them with the others, gets bored when nobody's share is moving, and only trusts players who could have hurt it. Alpha 3 won 10 of 44 games alone against five Seer 8s, and 14 of 24 against five Seer 7s. About level with Seer 7 head to head."
+    },
+    {
       "key": "seer7",
       "name": "Seer 7 (Diplomat GM)",
       "shortName": "Seer 7",

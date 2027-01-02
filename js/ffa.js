@@ -864,15 +864,15 @@
       // Public social intent & emote record (additive, zero effect on Alpha 1/2 or Seer 1-6)
       social: createSocial(n),
       // Slow-moving public facts for Alpha 3: each player's share at the start of every round, turns since a card, and land swapped back and forth
-      track: { past: [], dry: new Int16Array(n), loop: new Float64Array(nn), took: {}, round: -1 }
+      track: { past: [], dry: new Int16Array(n), loop: new Float64Array(nn), took: {}, round: -1, work: new Float64Array(nn), began: new Float64Array(nn) }
     };
   }
-  function cloneTrack(t) { return t && { past: t.past.slice(), dry: t.dry.slice(), loop: t.loop.slice(), took: Object.assign({}, t.took), round: t.round }; }
+  function cloneTrack(t) { return t && { past: t.past.slice(), dry: t.dry.slice(), loop: t.loop.slice(), took: Object.assign({}, t.took), round: t.round, work: t.work && t.work.slice(), began: t.began && t.began.slice() }; }
   // Call at the start of every turn; it does its work once a round.
   function watchRound(L, S, ctx, round) {
     const t = L && L.track; if (!t || round <= t.round) return; t.round = round;
     const n = L.n, e = Array.from({ length: n }, (_, q) => { let s = 0; for (const i of ctx.live) if (S.o[i] === q) s += S.t[i]; return s ? s + incomeN(S, q, ctx, null) + 2.5 * S.c[q] : 0; }), T = e.reduce((a, b) => a + b, 0) || 1;
-    t.past.push(e.map(x => x / T)); for (let i = 0; i < n * n; i++) t.loop[i] *= 0.85;
+    t.past.push(e.map(x => x / T)); for (let i = 0; i < n * n; i++) { t.loop[i] *= 0.85; t.work[i] *= 0.85; t.began[i] *= 0.85; }
   }
 
   // Helper: is player `v` currently card-blocked / boxed-in (no adjacent enemy territory with <= 3 troops)?
@@ -913,13 +913,15 @@
       }
       victimWasBoxed = isPlayerBoxedIn(S, d, ctx);
     }
-    return { L, S, ctx, w, p, d, t: S.t[w], lost, hadEasierAlt, victimWasBoxed, totBoard };
+    return { L, S, ctx, f, tf: S.t[f], w, p, d, t: S.t[w], lost, hadEasierAlt, victimWasBoxed, totBoard };
   }
   function watchEnd(k) {
     if (!k || k.d < 0 || k.p < 0) return;
     const won = k.S.o[k.w] === k.p, s = k.L.seen, n = k.L.n, i = k.p * n + k.d, kills = k.t - (won ? 0 : k.S.t[k.w]);
     s.hit[i] += kills; s.kills += kills; s.att++; if (won) { s.caps++; s.brk[i] += k.lost; }
     const tr = k.L.track;
+    // work[a*n+b] = troops killed plus lost in fights between a and b, attacking or defending; began = only the fights a started (both fade each round)
+    if (tr && k.p !== k.d) { const w = Math.max(0, kills) + Math.max(0, k.tf - k.S.t[k.f] - (won ? k.S.t[k.w] : 0)); tr.work[i] += w; tr.work[k.d * n + k.p] += w; tr.began[i] += w; }
     if (tr && won && k.p !== k.d) { const o = tr.took[k.w]; if (o && o[0] === k.d && o[1] === k.p && tr.round - o[2] <= 8) { tr.loop[i]++; tr.loop[k.d * n + k.p]++; } tr.took[k.w] = [k.p, k.d, tr.round]; }
     const sc = k.L.social;
     if (sc && k.p !== k.d) {

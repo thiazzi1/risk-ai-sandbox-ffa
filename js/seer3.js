@@ -1790,12 +1790,13 @@
       if (all) heldBon[first] += ct.bonus;
     }
 
-    const ov = (dip && dip.evalOverride) ? dip.evalOverride(S, p, troops, terrs, heldBon, aliveCnt, ctx, opts) : null;
+    const ov = (dip && dip.evalOverride) ? dip.evalOverride(S, p, troops, terrs, heldBon, aliveCnt, ctx, opts, simCards) : null;
     const bonP = (ov && ov.bonusPersist !== undefined) ? ov.bonusPersist : CFG.BONUS_PERSIST;
 
     const myNextInc = FFA.incomeN(S, p, ctx, opts.capSet);
     const myCardTr = fairCardValue(simCards[p], myKnownHand, S, p, terrs[p], opts, !!myKnownHand && earnedCardForKnownHand);
-    const myEff = troops[p] + myNextInc + myCardTr + bonP * heldBon[p];
+    const effAdd = ov && ov.effAdd;   // Seer 8: each seat's future income, in troops
+    const myEff = troops[p] + myNextInc + myCardTr + bonP * heldBon[p] + (effAdd ? effAdd[p] : 0);
 
     let totalEff = myEff;
     let totalInc = myNextInc;
@@ -1805,7 +1806,7 @@
     for (let q = 0; q < nP; q++) {
       if (q === p || terrs[q] <= 0) continue;
       const qCardTr = fairCardValue(simCards[q], null, S, q, terrs[q], opts, false);
-      const qEff = troops[q] + qCardTr + bonP * heldBon[q];
+      const qEff = troops[q] + qCardTr + bonP * heldBon[q] + (effAdd ? effAdd[q] : 0);
       totalEff += qEff;
       if (G !== 1.0) powSum += Math.pow(Math.max(1e-6, qEff), G);
       if (qEff > maxOppEff) maxOppEff = qEff;
@@ -4875,6 +4876,8 @@
     fairCardValue,
     findWinningSweep,
     generateCuratedPlans,
+    optimizeTakeContinent,
+    getContMeta,
     evalChain1DDP,
     solveHeldKarpPath,
     solveNWSTElim,
