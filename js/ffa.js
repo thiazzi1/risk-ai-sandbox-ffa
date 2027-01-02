@@ -864,14 +864,16 @@
       // Public social intent & emote record (additive, zero effect on Alpha 1/2 or Seer 1-6)
       social: createSocial(n),
       // Slow-moving public facts for Alpha 3: each player's share at the start of every round, turns since a card, and land swapped back and forth
-      track: { past: [], dry: new Int16Array(n), loop: new Float64Array(nn), took: {}, round: -1, work: new Float64Array(nn), began: new Float64Array(nn) }
+      track: { past: [], dry: new Int16Array(n), loop: new Float64Array(nn), took: {}, round: -1, work: new Float64Array(nn), began: new Float64Array(nn), cont: [] }
     };
   }
-  function cloneTrack(t) { return t && { past: t.past.slice(), dry: t.dry.slice(), loop: t.loop.slice(), took: Object.assign({}, t.took), round: t.round, work: t.work && t.work.slice(), began: t.began && t.began.slice() }; }
+  function cloneTrack(t) { return t && { past: t.past.slice(), dry: t.dry.slice(), loop: t.loop.slice(), took: Object.assign({}, t.took), round: t.round, work: t.work && t.work.slice(), began: t.began && t.began.slice(), cont: (t.cont || []).map(c => Object.assign({}, c)) }; }
   // Call at the start of every turn; it does its work once a round.
   function watchRound(L, S, ctx, round) {
     const t = L && L.track; if (!t || round <= t.round) return; t.round = round;
     const n = L.n, e = Array.from({ length: n }, (_, q) => { let s = 0; for (const i of ctx.live) if (S.o[i] === q) s += S.t[i]; return s ? s + incomeN(S, q, ctx, null) + 2.5 * S.c[q] : 0; }), T = e.reduce((a, b) => a + b, 0) || 1;
+    // Who holds each bonus, since which round, and who had it before (until when)
+    ctx.conts.forEach((c, ci) => { const o = c.bonus && c.m.length ? S.o[c.m[0]] : -1, q = o >= 0 && c.m.every(i => S.o[i] === o) ? o : -1, z = t.cont[ci] || (t.cont[ci] = { q: -1, since: round, prev: -1, until: -99 }); if (q !== z.q) { if (z.q >= 0) { z.prev = z.q; z.until = round; } z.q = q; z.since = round; } });
     t.past.push(e.map(x => x / T)); for (let i = 0; i < n * n; i++) { t.loop[i] *= 0.85; t.work[i] *= 0.85; t.began[i] *= 0.85; }
   }
 

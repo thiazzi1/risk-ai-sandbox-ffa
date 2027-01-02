@@ -6,7 +6,9 @@
 //   3. It remembers a bonus it lost and who took it, and takes it back when the price is right.
 //   4. More ways to place troops (walls, light guards with a stack behind, pushing into a continent), not just one stack.
 //   5. Free riders are judged by their share of the fighting, and dealt with by siege.
-//   6. Boredom is about whether anyone's share of the board is moving. Trust only comes from someone who could have hurt me.
+//   6. Settled bonuses stay settled: one that's been left alone is likely to last, one just taken off someone is one they want back,
+//      and fights that only help the players watching aren't worth having. It saves up to knock someone out instead.
+//   7. Boredom is about whether anyone's share of the board is moving. Trust only comes from someone who could have hurt me.
 // Public information only: the board, the shared ledger, card counts and its own hand.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
@@ -38,7 +40,7 @@
     impatienceFull: 20,      // frozen rounds for full boat-rocking urgency
     passengerPatience: 4,    // passive turns before losing patience with a 1-stack free-rider
     coalOfferBudget: 2,      // cheap initial coalition probe (rolls / troops)
-    coalJoinBudget: 5,       // follow-up buildup when others join
+    coalJoinBudget: 3,       // follow-up buildup when others join
     coalCooldown: 4,         // rounds before re-offering after an ignored probe
     wallGuardBias: 1.0,      // willingness to split-guard multi-gate bonuses vs untrusted neighbors
     cardBlockEnable: true,   // cooperative card blocking with savvy partners
@@ -85,7 +87,7 @@
         },
         impatience: 0,
         bored: 0, short: 0, free: new Float64Array(nP), siege: -1,
-        heldEnd: null, lost: {}, kami: -1, use: {}, val: null, seed: 1,
+        heldEnd: null, lost: {}, kami: -1, goal: -1, use: {}, val: null, seed: 1,
         lastSnap: null,                        // exposed for UI & test inspection
         diag: { turns: 0, dipIntents: 0, dipExecuted: 0, dipRefused: 0, warnings: 0, retreatsSeen: 0, coalOffers: 0, coalJoins: 0, coalDrops: 0, blockMoves: 0, leakResponses: 0, emotesSent: 0 }
       };
@@ -242,6 +244,11 @@
   }
 
   // ==================== SEER 8: READING THE TABLE ====================
+  const CARD_W = 1.5;                                     // the pull towards taking a card every turn
+  const BO = 0.06;                                        // how fast boredom builds when nobody's share is moving
+  const GOAL_W = 4;                                       // the pull towards saving up beside the next player to knock out
+  const FB = 0.25, EK = 0.5;                              // how busy the table must be before anyone's a free rider; how hard it presses someone it has a problem with
+  const WATCH = 0.35;                                     // how soon a player who's only watching makes my fights look bad
   const SIEGE_W = 8;                                      // how much surrounding the free rider is worth
   const CARD = 2.7;                                       // what one card is worth in troops, on average
   const ownsAll = (S, q, ct) => !!ct.bonus && ct.m.length > 0 && ct.m.every(i => S.o[i] === q);
@@ -259,7 +266,15 @@
   }
 
   // Running away means well above an even share, however many are left
-  function leadTrig(S, ctx) { const a = new Set(); for (const i of ctx.live) if (S.o[i] >= 0) a.add(S.o[i]); return Math.max(0.36, Math.min(0.6, 1.4 / Math.max(1, a.size))); }
+  function leadTrig(S, ctx) { const a = new Set(); for (const i of ctx.live) if (S.o[i] >= 0) a.add(S.o[i]); return leadTrig0(a.size); }
+  function leadTrig0(n) { return Math.max(0.36, Math.min(0.6, 1.6 / Math.max(1, n))); }
+
+  // A lead has to be big to count as running away, or there's always someone to gang up on
+  function checkRunaway(snap) {
+    const q = snap.runawayLeader, n = snap.alive.length; if (q < 0) return;
+    const share = snap.troops[q] / Math.max(1, snap.totalTroops), others = snap.alive.filter(x => x !== q).reduce((a, x) => a + snap.inc[x], 0) / Math.max(1, n - 1);
+    if (!(share >= leadTrig0(n) || (share >= 1.3 / n && snap.inc[q] >= Math.max(10, 2 * others)))) snap.runawayLeader = -1;
+  }
 
   function readTable(S, p, snap, w, ctx, opts) {
     const nP = snap.nP, L = opts.ledger, tr = L && L.track, round = opts.roundIdx || 0, n = snap.alive.length;
@@ -272,7 +287,7 @@
       const others = snap.alive.filter(q => q !== p), trTot = snap.totalTroops || 1;
       for (const q of others) {
         const ratio = tot > 0 ? (work[q] / tot) / (snap.troops[q] / trTot) : 1;
-        const big = clamp((share[q] * n - 0.9) / 0.5, 0, 1), busy = clamp(tot / (0.15 * snap.totalTroops), 0, 1);   // small players are allowed to hide, and a quiet table has no free riders
+        const big = clamp((share[q] * n - 1.1) / 0.3, 0, 1), busy = clamp((tot / Math.max(1, snap.totalTroops) - FB) / FB, 0, 1);   // small players are allowed to hide, and sitting on your bonus at a quiet table is just good manners
         const now = round >= 4 ? clamp((0.75 - ratio) / 0.45, 0, 1) * big * busy : 0;
         w.free[q] = 0.65 * w.free[q] + 0.35 * now;
       }
@@ -316,9 +331,18 @@
       const a = past[past.length - 1], b = past[past.length - 1 - k]; let mv = 0, lp = 0;
       for (let q = 0; q < nP; q++) { mv += Math.abs(a[q] - b[q]) / 2; for (let d = 0; d < nP; d++) lp += tr.loop[q * nP + d] / 2; }
       const still = clamp(1 - mv / 0.10, 0, 1);
-      step = still > 0.25 ? 0.10 * still * (1 + Math.min(1, lp / 6)) : -0.25;
+      step = still > 0.25 ? BO * still * (1 + Math.min(1, lp / 6)) : -0.25;
     }
     w.bored = clamp(w.bored + step, 0, 1);
+
+    // Something to work towards: the next player to knock out. Save up beside them and do it in one go, rather than trading troops back and forth
+    const size = q => snap.troops[q] * 1.1 + snap.terrs[q], near = q => exitsOf(S, q, ctx).some(u => S.o[u] === p || ctx.adj[u].some(x => S.o[x] === p));
+    const fits = (q, k) => snap.alive.includes(q) && q !== p && size(q) < k * snap.troops[p] && near(q);
+    if (w.siege >= 0 || n < 3) w.goal = -1;
+    else if (!fits(w.goal, 1.05 + 0.15 * w.bored)) {
+      w.goal = -1; let b = 0;
+      for (const q of snap.alive) if (fits(q, 0.7 + 0.35 * w.bored)) { const v = (CARD * (S.c[q] || 0) + snap.terrs[q] + 4 - 3 * w.goodwill[q]) / size(q); if (v > b) { b = v; w.goal = q; } }
+    }
   }
 
   // Once a turn: how likely each player is to break a bonus, and how likely the whole board is to be redrawn
@@ -341,7 +365,9 @@
       if (best > snap.troops[v] * 1.18 + snap.terrs[v] + 1) dying = Math.max(dying, 0.03 + 0.015 * (S.c[v] || 0));
     }
     const shake = 0.05 + clamp((vol - 0.02) * 1.5, 0, 0.25) + clamp((top - 0.4) * 0.6, 0, 0.3) + dying;
-    return { rate, shake, hub: 0.25 + 1.0 * clamp((shake - 0.1) / 0.25, 0, 1) };   // one big stack suits an unsettled board
+    const own0 = ctx.conts.map(c => { const o = c.bonus && c.m.length ? S.o[c.m[0]] : -1; return o >= 0 && ownsAll(S, o, c) ? o : -1; });
+    const hist = L && L.track && L.track.cont ? L.track.cont : [], now = opts.roundIdx || 0;
+    return { own0, hist, now, rate, shake, hub: 0.25 + 1.0 * clamp((shake - 0.1) / 0.25, 0, 1) };   // one big stack suits an unsettled board
   }
 
   // Each seat's future income in troops: what it earns a turn, times the turns it should last
@@ -368,7 +394,7 @@
       const ct = ctx.conts[ci]; if (!ct.bonus || !ct.m.length) continue;
       const q = O[ct.m[0]];
       if (q >= 0 && ownsAll(S, q, ct)) {
-        const turns = life(1 - (1 - gone[q]) * (1 - breakChance(S, p, q, ct, w, ctx)));
+        const turns = life(1 - (1 - gone[q]) * (1 - breakChance(S, p, q, ct, w, ctx, ci)));
         FUT[q] += ct.bonus * (q === p ? turns - 1 : turns);
       } else {
         // part-way to a bonus counts for something if the rest is affordable
@@ -380,15 +406,18 @@
   }
 
   // Chance that q's continent gets broken in a round: who borders it, how often they break bonuses, how well it's guarded, and whether q can punish it
-  function breakChance(S, p, q, ct, w, ctx) {
-    const V = w.val, worst = ADJ.subarray(56, 64).fill(0), risk = new Float64Array(8);
+  function breakChance(S, p, q, ct, w, ctx, ci) {
+    // A bonus taken off someone is one they want back. One that's been left alone for rounds is settled, and likely to stay that way
+    const V = w.val, z = V.hist[ci], kept = z && z.q === q && V.own0[ci] === q ? V.now - z.since : 0, calm = clamp(3.5 / (kept + 2.5), 0.3, 1.4);
+    const claim = e => e !== q && (V.own0[ci] === e || (z && ((z.q === e) || (z.prev === e && V.now - z.until <= 5))));
+    const risk = new Float64Array(8);
     for (const g of ct.m) for (const u of ctx.adj[g]) {
       const e = S.o[u]; if (e < 0 || e === q || ct.m.includes(u)) continue;
       const a = S.t[u], d = S.t[g]; if (a + 4 <= d) { risk[e] = Math.max(risk[e], 0.01); continue; }
       let hit = 0; for (const x of ctx.adj[g]) if (S.o[x] === q) { if (S.t[x] > hit) hit = S.t[x]; for (const y of ctx.adj[x]) if (S.o[y] === q && S.t[y] > hit) hit = S.t[y]; }
       const temper = e === p ? 0.1 : V.rate[e] * (q === p ? clamp(1 - 0.6 * w.goodwill[e], 0.4, 1.6) : 1) * (q === p && e === w.siege ? 2 : 1);
       const wise = e === p ? 1 : 0.4 + 0.6 * w.savvy[e];
-      const r = clamp(2.2 * temper, 0, 0.85) * Math.exp(-(d - 1) / (4 + 0.15 * a)) * (1 - 0.65 * wise * (q === p ? 1 : 0.7) * Math.min(1, hit / (0.8 * a + 1)));
+      const r = clamp(Math.max(2.2 * temper * calm, claim(e) ? 0.6 : 0), 0, 0.85) * Math.exp(-(d - 1) / (4 + 0.15 * a)) * (1 - 0.65 * wise * (q === p ? 1 : 0.7) * Math.min(1, hit / (0.8 * a + 1)));
       if (r > risk[e]) risk[e] = r;
     }
     let ok = 1; for (let e = 0; e < 8; e++) ok *= 1 - risk[e];
@@ -399,10 +428,18 @@
   function greed(S, p, q, pl, w, ctx) {
     if (q === w.siege) return 1;
     if (w.siege >= 0) return 0;                           // everyone else keeps their bonuses until he's dealt with
-    let b = 0; const hit = new Set(pl.attacks.map(a => a[1]));
-    for (const c of ctx.conts) if (ownsAll(S, q, c) && c.m.some(u => hit.has(u))) b += c.bonus;
+    let b = 0, n = 0, k = 0; const hit = new Set(pl.attacks.map(a => a[1]));
+    for (const c of ctx.conts) if (ownsAll(S, q, c)) { n++; if (c.m.some(u => hit.has(u))) { b += c.bonus; k++; } }
+    if (n - k < 1) return 0;                              // one bonus is nobody's business, whichever it is
     const over = w.extra[q] - w.deserve[q];
-    return b && over > 0.5 ? clamp((over / b - 0.35) / 0.5 * (1 + 0.5 * w.short), 0, 1) : 0;   // no credit if it would leave them short
+    return b && over > 0.5 ? clamp((over / b - 0.35) / 0.5, 0, 1) * (0.25 + 0.75 * w.short) : 0;   // no credit if it would leave them short, and little if I'm doing fine myself
+  }
+
+  // How many rounds q has held what this plan would break
+  function settled(w, S, q, pl, ctx) {
+    let k = 0; const hit = new Set(pl.attacks.map(a => a[1]));
+    ctx.conts.forEach((c, ci) => { if (ownsAll(S, q, c) && c.m.some(u => hit.has(u))) { const z = w.val.hist[ci]; if (z && z.q === q) k = Math.max(k, w.val.now - z.since); } });
+    return k;
   }
 
   // What Seer 8 wants from a plan beyond the position it leaves
@@ -424,6 +461,7 @@
     if (gained) adj += w.short * gained * 0.7 * (0.4 + 0.6 * price);                  // I'm owed a bonus
     for (const q of snap.alive) if (q !== p && hitBreaks[q]) adj += 2.5 * w.short * greed(S, p, q, pl, w, ctx);
     if (pl.tag === 'S8_KAMIKAZE') adj += 60;
+    if (A.cap) adj += CARD_W;                             // a turn without a card is a third of my income gone
     // A big even trade weakens both of us and hands the game to everyone watching
     if (!didElim) { const own = snap.troops[p] + pl.deploys.reduce((x, y) => x + y[1], 0), f = Math.max(loss, pl.attacks.reduce((x, y) => x + (y[2] === 'SLOW' || S.o[y[1]] === p ? 0 : S.t[y[1]] * 0.75), 0)) / Math.max(8, own); adj -= 60 * Math.max(0, f - 0.25) * clamp((own - 15) / 20, 0, 1); }
 
@@ -431,8 +469,8 @@
     for (const q of snap.alive) {
       if (q === p || !hitBreaks[q] || q === snap.runawayLeader || (sim.eliminated && sim.eliminated[q])) continue;
       const justice = Math.max(greed(S, p, q, pl, w, ctx), w.warnReason[q] === 'break' && w.escLevel[q] >= 2 ? 0.6 : 0); if (justice >= 1) continue;
-      const life = h => 1 / clamp(h, 0.055, 0.9), feud = 0.3 * (0.5 + 0.5 * w.savvy[q]); let lostInc = 0, mineB = 0;
-      for (const c of ctx.conts) if (ownsAll(A, p, c)) { const h = 1 - (1 - w.val.shake) * (1 - breakChance(A, p, p, c, w, ctx)); mineB += c.bonus; lostInc += c.bonus * (life(h) - life(1 - (1 - h) * (1 - feud))); }
+      const life = h => 1 / clamp(h, 0.055, 0.9), feud = 0.3 * (0.5 + 0.5 * w.savvy[q]) * (1 + Math.min(1, settled(w, S, q, pl, ctx) / 6)); let lostInc = 0, mineB = 0;
+      for (const c of ctx.conts) if (ownsAll(A, p, c)) { const h = 1 - (1 - w.val.shake) * (1 - breakChance(A, p, p, c, w, ctx, ctx.conts.indexOf(c))); mineB += c.bonus; lostInc += c.bonus * (life(h) - life(1 - (1 - h) * (1 - feud))); }
       const want = Math.max(0, w.deserve[p] - mineB); lostInc += 0.5 * want * (life(w.val.shake + 0.1) - life(w.val.shake + 0.1 + feud));
       const e = snap.troops[p] + 60;
       adj -= (1 - justice) * 2 * base * (1 - base / 100) * (lostInc + 0.12 * snap.troops[p]) / e;
@@ -444,26 +482,28 @@
     for (const q of snap.alive) {
       if (q === p || hitAmt[q] <= 2 || mineBack || q === w.siege || (q === top && snap.troops[q] > snap.troops[p])) continue;
       let watch = 0; for (const x of snap.alive) if (x !== p && x !== q) watch = Math.max(watch, snap.troops[x]);
-      const behind = clamp(watch / Math.max(1, left) - 0.7, 0, 1), dead = sim.eliminated && sim.eliminated[q];
-      adj -= (1 - 0.7 * w.bored) * (dead ? 30 * clamp(behind - 0.2, 0, 1) : Math.min(18, 0.7 * (hitAmt[q] - 2) * behind));
+      const behind = clamp(watch / Math.max(1, left) - (sim.eliminated && sim.eliminated[q] ? 0.7 : WATCH), 0, 1), dead = sim.eliminated && sim.eliminated[q];
+      const agreed = dead || (w.coalState.reason === 'advance_game' && w.coalState.target === q);   // being bored is a reason to finish someone off together, not to pick fights
+      adj -= (agreed ? 1 - w.bored : 1) * (dead ? 30 * clamp(behind - 0.2, 0, 1) : Math.min(18, 0.7 * (hitAmt[q] - 2) * behind));
     }
 
     // Siege: no wasted troops on anyone else, and no bonus for the free rider
     if (w.siege >= 0) {
       for (const q of snap.alive) if (q !== p && q !== w.siege && hitAmt[q] > 2 && !mineBack && !(sim.eliminated && sim.eliminated[q])) adj -= Math.min(25, 1.0 * (hitAmt[q] - 2)) + (hitBreaks[q] ? 6 : 0);
-      if (hitBreaks[w.siege]) adj += 3.5;
+      if (hitBreaks[w.siege]) adj += 2;
     }
 
     // Boredom: only moves that change something count
     if (w.bored > 0.05) {
-      const real = gained || didElim || (w.coalState.target >= 0 && hitAmt[w.coalState.target] > 0) || snap.alive.some(q => q !== p && hitBreaks[q] && greed(S, p, q, pl, w, ctx) > 0.4);
-      if (real) adj += 4.5 * w.bored;
+      const real = didElim || (w.coalState.target >= 0 && hitAmt[w.coalState.target] > 0) || snap.alive.some(q => q !== p && hitBreaks[q] && greed(S, p, q, pl, w, ctx) > 0.4);
+      if (didElim) adj += 8 * w.bored;
+      else if (real) adj += 4.5 * w.bored;
       else if (L && L.track) for (const q of snap.alive) if (q !== p && hitAmt[q] > 0) adj -= w.bored * Math.min(3, L.track.loop[p * nP + q]);   // the same swap again
     }
 
     // Two plans that score about the same: don't always pick the same kind
     let h = w.seed ^ 0x9e3779b9; for (const ch of String(pl.tag)) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193);
-    adj += (((h ^ (h >>> 15)) >>> 0) / 4294967296 - 0.5) * 0.8;
+    adj += (((h ^ (h >>> 15)) >>> 0) / 4294967296 - 0.5) * 0.4;
     return adj;
   }
 
@@ -572,6 +612,7 @@
     w.diag.turns++;
 
     const snap = analyzeBoard(S, p, ctx, opts, { LEAD_SHARE_TRIG: leadTrig(S, ctx), LEAD_INC_MULT: 1.45 });
+    checkRunaway(snap);
     const encroach = detectEncroachments(S, p, snap, ctx);
     const emotes = FFA.recentEmotes(L, round, 3);
 
@@ -740,6 +781,9 @@
 
     for (const k in w.lost) { const q = w.lost[k].by; if (q >= 0 && snap.alive.includes(q) && w.lost[k].round === round) { w.escLevel[q] = Math.max(w.escLevel[q], 2); w.warnReason[q] = 'break'; } }
 
+    // It's settled once I have my bonus back, or enough time has passed
+    for (const q of snap.alive) if (q !== p && w.warnReason[q] === 'break' && !Object.keys(w.lost).some(k => w.lost[k].by === q && round - w.lost[k].round <= 3)) { w.escLevel[q] = Math.min(w.escLevel[q], round - w.warnRound[q] <= 1 ? 0 : 1); }
+
     // 4. Evaluate Coalition Target & Conditional Tit-for-Tat State (Sections 5.3, 5.4, 5.5, 5.6, 5.7)
     const coal = evaluateCoalitionAgenda(S, p, snap, w, ctx, opts, temper, emotes);
     w.coalState = coal;
@@ -764,7 +808,7 @@
       warnReason: w.warnReason.slice(),
       encroach: encroach.map(e => e ? { cont: e.contName, spot: e.spot, stack: e.stack, bonus: e.bonus } : null),
       coal: Object.assign({}, coal),
-      bored: w.bored, short: w.short, free: Array.from(w.free), siege: w.siege, lost: JSON.parse(JSON.stringify(w.lost)), fair: Array.from(w.deserve || []), extra: Array.from(w.extra || []),
+      goal: w.goal, bored: w.bored, short: w.short, free: Array.from(w.free), siege: w.siege, lost: JSON.parse(JSON.stringify(w.lost)), fair: Array.from(w.deserve || []), extra: Array.from(w.extra || []),
       block: Object.assign({}, w.blockState),
       chosenTag: '',
       chosenReason: ''
@@ -818,13 +862,13 @@
     if (target < 0 && w.siege >= 0) { target = w.siege; reason = 'free_rider'; }
 
     // Priority 4: Frozen-Board Game-Advancer (Section 5.6 & 5.7 / Scenario 6 — target weakest or most isolated to shrink table!)
-    if (target < 0 && w.impatience >= 0.45) {
+    if (target < 0 && w.impatience >= 0.5) {             // stuck: everyone can see who's weakest, so share the cost of knocking them out
       let bestT = -1, bestTSc = -1e9;
       for (const q of snap.alive) {
         if (q === p) continue;
         // Prefer targeting a weak player (to advance N -> N-1) OR a low-goodwill/low-savvy player
         const weakBonus = (1 - snap.troops[q] / Math.max(1, snap.totalTroops)) * 3.0;
-        const scQ = weakBonus - w.goodwill[q] * 1.8 - w.savvy[q] * 0.8;
+        const scQ = weakBonus * 4 - w.goodwill[q] * 0.5;
         if (scQ > bestTSc) { bestTSc = scQ; bestT = q; }
       }
       if (bestT >= 0) { target = bestT; reason = 'advance_game'; }
@@ -1020,7 +1064,12 @@
 
       evalStateAdj(S, p, simCards, troops, terrs, heldBon, aliveCnt, ctx, opts) {
         const w = activeWorld;
-        if (!w || w.siege < 0 || aliveCnt <= 2 || !terrs[w.siege]) return 0;
+        if (!w || aliveCnt <= 2) return 0;
+        if (w.goal >= 0 && terrs[w.goal]) {                // ready to knock them out?
+          let big = 0; for (const u of exitsOf(S, w.goal, ctx)) if (S.o[u] === p && S.t[u] > big) big = S.t[u];
+          return GOAL_W * Math.min(1, big / (1.25 * (troops[w.goal] * 1.1 + terrs[w.goal])));
+        }
+        if (w.siege < 0 || !terrs[w.siege]) return 0;
         const ex = exitsOf(S, w.siege, ctx); if (!ex.length) return 0;
 let big = 0; for (const i of ctx.live) if (S.o[i] === w.siege && S.t[i] > big) big = S.t[i];
         const full = Math.max(4, 0.2 * big); let held = 0; for (const u of ex) held += Math.min(1, (S.t[u] - 1) / (full - 1));
@@ -1030,6 +1079,7 @@ let big = 0; for (const i of ctx.live) if (S.o[i] === w.siege && S.t[i] > big) b
       onTurnStart(S, p, ctx, opts) {
         activeWorld = updateWorldview(S, p, ctx, opts, temper);
         activeSnap = analyzeBoard(S, p, ctx, opts, { LEAD_SHARE_TRIG: leadTrig(S, ctx), LEAD_INC_MULT: 1.45 });
+        checkRunaway(activeSnap);
         activeEncroach = detectEncroachments(S, p, activeSnap, ctx);
         activeSnap.maxMine = 0; for (const i of ctx.live) if (S.o[i] === p) activeSnap.maxMine = Math.max(activeSnap.maxMine, S.t[i]);
         activeWorld.seed = Math.floor((opts.rng || Math.random)() * 1e9);
@@ -1155,7 +1205,7 @@ let big = 0; for (const i of ctx.live) if (S.o[i] === w.siege && S.t[i] > big) b
         // 2. Coalition Probe / Join plans (leader / 3-way partner / free-rider / frozen game-advancer)
         const coal = w.coalState;
         if (coal && coal.target >= 0 && (coal.mode === 'OFFER' || coal.mode === 'ACTIVE')) {
-          const budget = Math.round((coal.mode === 'OFFER' ? temper.coalOfferBudget : temper.coalJoinBudget) * (1 + 3 * w.bored));   // the longer nothing happens, the harder it pushes
+          const budget = Math.round((coal.mode === 'OFFER' ? temper.coalOfferBudget : temper.coalJoinBudget) * (1 + 3 * w.bored) + (coal.reason === 'advance_game' ? 0.05 * snap.troops[p] : 0));   // the longer nothing happens, the harder it pushes
           const prefix = coal.mode === 'OFFER' ? 'S8_COAL_OFFER' : 'S8_COAL_JOIN';
           addSignalPlans(S, p, pool, plans, h, ctx, coal.target, budget, prefix, coal.reason);
         }
@@ -1237,7 +1287,7 @@ let big = 0; for (const i of ctx.live) if (S.o[i] === w.siege && S.t[i] > big) b
           if (hitBreaks[q] && w.escLevel[q] === 0 && !isTarget && !isLeak && q !== snap.runawayLeader) {
             const peaceCost = (4.8 + 4.2 * w.savvy[q] + (snap.heldBon[p] > 0 ? 3.5 : 0)) * (0.60 + 0.6 * Math.max(0, w.goodwill[q])) * (didElim ? 0.5 : 1.0);
             adj -= peaceCost * (1 - 0.85 * greed(S, p, q, pl, w, ctx)) * (w.siege >= 0 ? 1.4 : 1);
-          } else if (hitAmt[q] > 0 && w.escLevel[q] === 0 && !isTarget && !isLeak && w.goodwill[q] >= 0.15) {
+          } else if (hitAmt[q] > 1 && w.escLevel[q] === 0 && !isTarget && !isLeak && w.goodwill[q] >= 0.15) {
             const isBlockPartnerTrade = (w.blockState.active && q === w.blockState.partner && hitAmt[q] <= 2 && !hitBreaks[q]);
             if (!isBlockPartnerTrade) {
               adj -= Math.min(3.2, 0.7 + hitAmt[q] * 0.22) * (0.45 + w.goodwill[q]) * (0.5 + 0.5 * w.savvy[q]);
@@ -1257,7 +1307,7 @@ let big = 0; for (const i of ctx.live) if (S.o[i] === w.siege && S.t[i] > big) b
           const isBrk = (w.warnReason[q] === 'break');
           if (!isEnc && !isBrk && w.savvy[q] < 0.35) continue; // Don't obsess over minor pokes from a non-diplomat
           const savvyScale = isEnc ? 1.0 : (0.55 + 0.75 * w.savvy[q]);
-          const expectedStakes = (isEnc ? (enc.bonus * 4.5 + 6.5) : (isBrk ? 11.0 : 5.5)) * savvyScale;
+          const expectedStakes = EK * (isEnc ? (enc.bonus * 4.5 + 6.5) : (isBrk ? 11.0 : 5.5)) * savvyScale;
 
           if (hitAmt[q] <= 0) {
             adj -= expectedStakes * (didElim ? 0.25 : 0.60);
@@ -1288,7 +1338,7 @@ let big = 0; for (const i of ctx.live) if (S.o[i] === w.siege && S.t[i] > big) b
           const isThreeWay = (coal.reason === 'three_way_partner');
           const isFreeRider = (coal.reason === 'free_rider');
           const isLeader = (coal.reason === 'runaway_leader');
-          const baseCoalVal = isLeader ? 10.5 : (isThreeWay ? 9.5 : (isFreeRider ? 8.5 : 6.5));
+          const baseCoalVal = EK * (isLeader ? 10.5 : (isThreeWay ? 9.5 : (isFreeRider ? 8.5 : 6.5)));
 
           if (coal.mode === 'OFFER') {
             if (hitT > 0 && hitT <= 6 * (1 + 3 * w.bored)) {
@@ -1329,7 +1379,7 @@ let big = 0; for (const i of ctx.live) if (S.o[i] === w.siege && S.t[i] > big) b
             if (hitAmt[bs.leaker] > 0) adj += 18.0 + (pl.dipKind === 'card_block_leak' ? 4.0 : 0);
             else adj -= 8.0;
           } else if (pl.dipKind === 'card_block') {
-            adj += bs.siege ? 1.5 : 5.5;
+            adj += 1.5;
           }
         }
 
@@ -1537,7 +1587,7 @@ let big = 0; for (const i of ctx.live) if (S.o[i] === w.siege && S.t[i] > big) b
         // Never leak a card to a card-blocked target in Phase 4B!
         if (w.blockState && w.blockState.active && ow === w.blockState.target) return false;
         // Never break a peaceful good neighbor's bonus in Phase 4B!
-        if (w.escLevel[ow] < 2 && ow !== w.siege && !(activeSnap && ow === activeSnap.runawayLeader) && !(w.extra && w.extra[ow] - w.deserve[ow] > 3)) {
+        if (w.escLevel[ow] < 2 && ow !== w.siege && !(activeSnap && ow === activeSnap.runawayLeader)) {
           for (const ct of ctx.conts) {
             if (ct.bonus && ct.m.includes(u) && ct.m.every(x => S.o[x] === ow)) return false;
           }

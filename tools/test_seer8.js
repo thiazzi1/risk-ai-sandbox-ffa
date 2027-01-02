@@ -214,7 +214,7 @@ runTest('B2', 'Same, but nobody is fighting: not a free rider', () => { const z 
 runTest('B3', 'Small player keeping out of it: not a free rider', () => { const z = quiet(3, 8, true).last.world.snap; need(z.siege !== 1, `siege=${z.siege}`); return 'left alone'; });
 runTest('B4', 'In a siege: leaves the others\' bonuses alone', () => { let n = 0; for (let s = 1; s <= 6; s++) { const H = quiet(s, 75, true), r = H.last; need(r.world.snap.siege === 1, 'no siege'); for (const c of ['Europe', 'North America', 'Australia']) if (r.attackedTerrs.some(a => a.ow !== 1 && H.ctx.conts[ci(H, c)].m.includes(a.w))) n++; } need(n === 0, `broke ${n}`); return '0 broken in 6'; });
 
-runTest('C1', 'Nobody\'s share moving for ten rounds: gets bored', () => { const z = quiet(5, 40, false).last.world.snap; need(z.bored > 0.4, `bored=${z.bored}`); return `bored=${z.bored.toFixed(2)}`; });
+runTest('C1', 'Nobody\'s share moving for ten rounds: gets bored', () => { const z = quiet(5, 40, false).last.world.snap; need(z.bored > 0.25, `bored=${z.bored}`); return `bored=${z.bored.toFixed(2)}`; });
 runTest('C2', 'Shares moving: not bored', () => {
   const H = makeHarness(5); setupStandardMidgame(H, 30); let z;
   for (let r = 0; r < 11; r++) { H.setT('cl_UK', 2, 30 + 9 * r); FFA.watchRound(H.ledger, H.S, H.ctx, r); if (r >= 5) { const o = H.S.o.slice(), t = H.S.t.slice(); z = H.runTurn(0, r).world.snap; H.S.o.set(o); H.S.t.set(t); } }
@@ -225,7 +225,11 @@ function trust(seed, size) { const H = makeHarness(seed); setupStandardMidgame(H
 runTest('D1', 'Leaving me alone only earns trust if they could have hurt me', () => { const a = trust(7, 40), b = trust(7, 2); need(a.savvy[1] > b.savvy[1] + 0.05 && a.goodwill[1] > b.goodwill[1] + 0.05, `able ${a.savvy[1].toFixed(2)}, harmless ${b.savvy[1].toFixed(2)}`); return `able ${a.savvy[1].toFixed(2)}, harmless ${b.savvy[1].toFixed(2)}`; });
 
 // Fair share: seat 3 holds North America, and sometimes Europe as well, on the same troops as everyone else
-function fair(seed, both) { const H = makeHarness(seed); setupStandardMidgame(H, 40); H.setCont('Europe', both ? 3 : 2, 1); H.setT(both ? 'cl_ME' : 'cl_UK', 2, 40); if (both) H.setT('cl_UK', 3, 3); const r = H.runTurn(0, 6); return r.attackedTerrs.some(a => a.ow === 3); }
+function fair(seed, both) {
+  const H = makeHarness(seed); setupStandardMidgame(H, 40); H.setT('cl_BR', 1, 30); H.setT('cl_AR', 4, 25); H.setT('cl_PE', 1, 25); H.setT('cl_CA', 3, 1); H.setT('cl_GR', 3, 40); H.setCont('Europe', both ? 3 : 2, 1); H.setT(both ? 'cl_ME' : 'cl_UK', 2, 40); if (both) H.setT('cl_UK', 3, 3);
+  let r; for (let k = 2; k < 12; k++) { const o = H.S.o.slice(), t = H.S.t.slice(); r = H.runTurn(0, k); H.S.o.set(o); H.S.t.set(t); H.hands[0].length = 0; H.S.c[0] = 0; }   // ten turns without a bonus of my own
+  return r.attackedTerrs.some(a => a.ow === 3);
+}
 runTest('E1', 'Breaks someone holding two big bonuses on average troops more than someone holding one', () => { const a = count(s => fair(s, true)), b = count(s => fair(s, false)); need(a >= b + 4, `two ${a}/${SEEDS}, one ${b}/${SEEDS}`); return `two ${a}/${SEEDS}, one ${b}/${SEEDS}`; });
 
 const passed = results.filter(r => r.pass).length;

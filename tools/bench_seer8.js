@@ -105,11 +105,11 @@ if (!isMainThread) {
       return stolen;
     };
 
-    const seats = job.seats, B = {}, st = k => B[k] || (B[k] = { games: 0, wins: 0, turns: 0, ms: 0, held: 0, inc: 0, big: 0, none: 0, lost: 0, back3: 0, cheapLost: 0, cheapBack: 0, brk: 0, work: 0, use: {}, died: 0 });
+    const seats = job.seats, B = {}, st = k => B[k] || (B[k] = { games: 0, wins: 0, turns: 0, ms: 0, held: 0, inc: 0, big: 0, none: 0, lost: 0, back3: 0, cheapLost: 0, cheapBack: 0, brk: 0, work: 0, burn: 0, got: 0, mid: 0, midHeld: 0, midBrk: 0, spells: 0, spellLen: 0, use: {}, died: 0 });
     for (const k of new Set(seats)) st(k).games += seats.filter(x => x === k).length;
     const holds = q => ctx.conts.map(c => !!c.bonus && c.m.length > 0 && c.m.every(i => S.o[i] === q));
     const end = Array(6).fill(null), want = Array.from({ length: 6 }, () => []), done = {}; let win = null, round = 0;
-    const wonBonus = Array(6).fill(0);
+    const since = ctx.conts.map(() => null);   // who holds each bonus, and since when
     for (; !win && round < 200; round++) {
       FFA.watchRound(ledger, S, ctx, round);
       for (let p = 0; p < 6; p++) {
@@ -122,11 +122,14 @@ if (!isMainThread) {
           const cheap = foe * 3 <= mine; b.lost++; if (cheap) b.cheapLost++; want[p].push({ ci, till: round + 3, cheap });
         } });
         const opts = { nPlayers: 6, mode: 'dom', cards: 'fixed', roundIdx: round, turnIdx: round * 6 + p, portals, hands, alliances, alliancesOn: false, ledger, extra: round === 0 ? FFA.turnOrderBonus(6, p) : 0, rng, capSet: null, botKey: key, seats };
-        const checkWin = () => FFA.checkWinner(S, 6, ctx, opts), watched = fn => (S1, f, w, ...x) => { acted = 1; const k = FFA.watchStart(ledger, S1, ctx, f, w), y = fn(S1, f, w, ...x); if (k && k.lost && S1.o[w] === p) b.brk++; FFA.watchEnd(k); return y; };
+        const checkWin = () => FFA.checkWinner(S, 6, ctx, opts), watched = fn => (S1, f, w, ...x) => { acted = 1; const k = FFA.watchStart(ledger, S1, ctx, f, w), y = fn(S1, f, w, ...x); if (k && round >= 5 && round <= 30) { b.burn += Math.max(0, k.t - (S1.o[w] === p ? 0 : S1.t[w])) + Math.max(0, k.tf - S1.t[f] - (S1.o[w] === p ? S1.t[w] : 0)); if (k.lost && S1.o[w] === p) b.midBrk++; } if (k && k.lost && S1.o[w] === p) b.brk++; FFA.watchEnd(k); return y; };
         const t0 = performance.now();
         FFA.getBot(key).playTurn(S, p, ctx, opts, { bbBattle: safeBBBattle, attack: watched(safeAttack), rollOnce: watched(FFA.rollDiceOnce), doTrade, onEliminate, checkWin, isCap: () => false, rec: () => {} });
         b.ms += performance.now() - t0; FFA.watchTurnEnd(ledger, p, S, ctx);
         const h1 = holds(p); end[p] = h1;
+        ctx.conts.forEach((c, ci) => { if (!c.bonus || !c.m.length) return; const o = S.o[c.m[0]], full = c.m.every(i => S.o[i] === o) ? o : -1, z = since[ci];
+          if (z && z[0] !== full) { const a = st(seats[z[0]]); a.spells++; a.spellLen += round - z[1]; since[ci] = null; } if (full >= 0 && !since[ci]) since[ci] = [full, round]; });
+        if (round >= 5 && round <= 30) { b.mid++; b.got += FFA.incomeN(S, p, ctx, null) + (S.cap ? 2.7 : 0); b.midHeld += h1.filter(x => x).length; }
         want[p] = want[p].filter(x => { if (h1[x.ci]) { b.back3++; if (x.cheap) b.cheapBack++; return false; } return round < x.till; });
         if (round >= 3) { if (!acted) b.none++; let tot = 0, big = 0; for (const i of ctx.live) if (S.o[i] === p) { tot += S.t[i]; big = Math.max(big, S.t[i]); } b.big += big / Math.max(1, tot); }
         win = checkWin(); if (win) break; if (S.cap) drawCard(p);
@@ -147,7 +150,7 @@ if (!isMainThread) {
   }).on('error', e => { console.error(e); process.exit(1); }).on('exit', () => {
     if (--live) return; const pc = (a, b) => b ? (100 * a / b).toFixed(0) + '%' : '-';
     console.log(`${n} games, average ${(rounds / n).toFixed(0)} rounds, ${stale} unfinished`);
-    for (const k in T) { const a = T[k]; console.log(`${k}: won ${a.wins}/${a.games} seats | starts turn with a bonus ${pc(a.held, a.turns)} | income ${(a.inc / a.turns).toFixed(1)} | biggest stack ${pc(a.big, a.turns)} | no attack ${pc(a.none, a.turns)} | bonuses lost ${a.lost}, back within 3 turns ${pc(a.back3, a.lost)} (cheap ones ${a.cheapBack}/${a.cheapLost}) | breaks/turn ${(a.brk / a.turns).toFixed(2)} | ${(a.ms / a.turns).toFixed(0)} ms`);
+    for (const k in T) { const a = T[k]; console.log(`${k}: won ${a.wins}/${a.games} seats | starts turn with a bonus ${pc(a.held, a.turns)} | income ${(a.inc / a.turns).toFixed(1)} | biggest stack ${pc(a.big, a.turns)} | no attack ${pc(a.none, a.turns)} | bonuses lost ${a.lost}, back within 3 turns ${pc(a.back3, a.lost)} (cheap ones ${a.cheapBack}/${a.cheapLost}) | breaks/turn ${(a.brk / a.turns).toFixed(2)} | a bonus lasts ${(a.spellLen / Math.max(1, a.spells)).toFixed(1)} rounds | rounds 5-30: destroys ${(a.burn / a.mid).toFixed(1)} troops a turn (both sides) and earns ${(a.got / a.mid).toFixed(1)}, a held bonus gets broken every ${(a.midHeld / Math.max(1, a.midBrk)).toFixed(1)} rounds | ${(a.ms / a.turns).toFixed(0)} ms`);
       const u = Object.entries(a.use).sort((x, y) => y[1] - x[1]), t = u.reduce((x, y) => x + y[1], 0); if (t) console.log('   moves: ' + u.map(([x, y]) => x + ' ' + pc(y, t)).join(', ')); }
   });
 }

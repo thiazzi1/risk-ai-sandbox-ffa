@@ -204,3 +204,10 @@ Built **`Seer 7` (`seer7`, "Seer 7 (Diplomat GM)")** implementing Sterling's 1 J
 - **A bug in `seer7.js`, left alone because Alpha 3 reads its memory:** it checks `sim.elims`, which doesn't exist (it's `sim.eliminated`), so it never knew a plan knocked someone out.
 - `node tools/test_seer8.js` runs 11 behaviour checks. `node tools/bench_seer8.js <games> <six seats>` plays full games and reports behaviour as well as wins.
 - Alpha 3 alone against five: 14 of 24 games against Seer 7s, 10 of 44 against Seer 8s (equal share 1 in 6). Seven of the 44 were unfinished at 200 rounds.
+
+### Seer 8, second version (v=ffa28)
+- **Problem:** the bots redrew the whole board every few turns, which is what made free riding pay. In rounds 5 to 30 with six Seer 8s, a held bonus was broken about every 4 rounds. It's now about every 9.
+- **Main changes:** a bonus just taken from someone is expected to be fought over, and one left alone for rounds is expected to last. One bonus is never "greedy", and extra ones only matter to a player who is short. Ordinary bonus holders at a quiet table no longer count as free riders. Running away needs a real lead. Fights that help a watching player cost more. Each bot picks a player to knock out and saves up beside them (`w.goal`), and a bored table shares the cost of knocking out the weakest.
+- **Result:** Alpha 3 alone against five Seer 8s won 3 of 24 (2 unfinished), against 14 of 24 for five Seer 7s on the same deals. Seer 8 beat Seer 7 by 20 games to 9 at three against three.
+- `ffa.js`: `ledger.track.cont` keeps who holds each bonus, since when, and who had it before.
+- **Cost:** games are longer. Six Seer 8s average about 135 rounds, and 4 of 24 hadn't finished by round 200.
