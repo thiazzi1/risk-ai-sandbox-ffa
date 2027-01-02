@@ -1,0 +1,7 @@
+{
+  "s7_patient": { "warnSensitivity": 0.75, "forgiveRate": 1.4, "impatienceStart": 12, "impatienceFull": 24, "passengerPatience": 6 },
+  "s7_touchy": { "warnSensitivity": 1.35, "escalateRate": 1.3, "forgiveRate": 0.7, "passengerPatience": 3, "coalOfferBudget": 3 },
+  "s7_rocker": { "impatienceStart": 5, "impatienceFull": 12, "passengerPatience": 3, "coalOfferBudget": 3, "coalJoinBudget": 6 },
+  "s7_cold": { "initGoodwill": 0.0, "initSavvy": 0.4, "warnSensitivity": 1.15, "forgiveRate": 0.6, "impatienceStart": 9, "impatienceFull": 18 },
+  "s7_warm": { "initGoodwill": 0.45, "initSavvy": 0.6, "warnSensitivity": 0.9, "forgiveRate": 1.6, "coalJoinBudget": 7 }
+}
