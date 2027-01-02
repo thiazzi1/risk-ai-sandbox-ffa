@@ -4570,12 +4570,13 @@
         const usesWild = cs.some(c => c.s === 3);
 
         let wantTrade = false;
+        const weigh = !!(dip && dip.weighSets);                // Seer 10: even a big set is only cashed when it does more on the board than in hand
         if (dip && dip.checkFinisher && !dip.checkFinisher(S, p, baseInc + extra, ctx, opts, deps)
           && dip.checkFinisher(S, p, baseInc + extra + tv, ctx, opts, deps)) {
           wantTrade = true;
-        } else if (hand.length >= 4 && (opts.cards !== 'fixed' || tv >= 8)) {
+        } else if (!weigh && hand.length >= 4 && (opts.cards !== 'fixed' || tv >= 8)) {
           wantTrade = true;
-        } else if (opts.cards === 'fixed' && tv >= 10 && (!FLAGS.H1_CARD_OPT || !usesWild || hand.length >= 4)) {
+        } else if (!weigh && opts.cards === 'fixed' && tv >= 10 && (!FLAGS.H1_CARD_OPT || !usesWild || hand.length >= 4)) {
           wantTrade = true;
         } else {
           const Ttrade = cloneS(S);
@@ -4595,7 +4596,7 @@
             const vWith = resWith ? resWith.val : 0;
             const vWithout = resWithout ? resWithout.val : 0;
             const wildHold = (FLAGS.H1_CARD_OPT && usesWild && hand.length === 3) ? 0.8 : 0.0;
-            const margin = (hand.length >= 4 ? -0.5 : ((opts.cards === 'fixed' && tv < 8) ? 0.5 : 0.0)) + wildHold;
+            const margin = weigh ? dip.weighSets(S, p, hand, tv, resWith, resWithout, ctx, opts) : (hand.length >= 4 ? -0.5 : ((opts.cards === 'fixed' && tv < 8) ? 0.5 : 0.0)) + (weigh ? 0 : wildHold);
             wantTrade = vWith > vWithout + margin;
           }
         }

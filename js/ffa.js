@@ -783,8 +783,41 @@
     really:          { icon: '🤨', label: 'Really?' },
     cry:             { icon: '😭', label: 'Crying' },
     good_luck:       { icon: '🍀', label: 'Good luck!' },
-    good_game:       { icon: '🤝', label: 'Good game!' }
+    good_game:       { icon: '🤝', label: 'Good game!' },
+    // From the players' own emote guide (docs/EMOTES.md). Seer 10 and people use these
+    surprise:        { icon: '😮', label: 'Did you see that?' },
+    bored:           { icon: '😴', label: 'Bored' },
+    sorry:           { icon: '🙇', label: 'Sorry, I need to attack you' }
   };
+  // Two or three emotes in a row that mean something together. The order matters
+  const PHRASES = {
+    together:   ['attack_target', 'thumbs_up', 'thumbs_down'],   // shall we attack X together?
+    or_else:    ['attack_target', 'sorry'],                      // help me with X or I'll attack you
+    passing:    ['sorry', 'attack_target'],                      // I have to come through you to get to X
+    through_me: ['attack_me', 'attack_target'],                  // you can come through me to get to X
+    break_back: ['sorry', 'attack_me']                           // I have to break your bonus, feel free to break mine
+  };
+  function emitPhrase(L, round, from, to, key, target) {
+    const parts = PHRASES[key]; if (!parts) return emitEmote(L, round, from, to, key, target);
+    let first = null;
+    parts.forEach((type, i) => { const ev = emitEmote(L, round, from, to, type, type === 'attack_target' ? target : type === 'attack_me' ? from : to); if (ev) { ev.ph = { k: key, i, n: parts.length, target }; if (!first) first = ev; } });
+    return first;
+  }
+  // What people said lately, newest first, with the combinations put together. It works the same whether a bot or a person sent them
+  function recentMessages(L, round, maxAge) {
+    const by = {}, out = [];
+    for (const e of recentEmotes(L, round, maxAge).reverse()) (by[e.from + ':' + e.round] = by[e.from + ':' + e.round] || []).push(e);
+    for (const k in by) {
+      const a = by[k];
+      for (let i = 0; i < a.length;) {
+        const key = Object.keys(PHRASES).find(x => PHRASES[x].every((type, j) => a[i + j] && a[i + j].type === type));
+        if (!key) { out.push(a[i++]); continue; }
+        const run = a.slice(i, i + PHRASES[key].length), about = run.find(e => e.type === 'attack_target'), to = run.find(e => e.to >= 0);
+        out.push({ round: a[i].round, from: a[i].from, to: to ? to.to : -1, type: key, target: about ? about.target : -1 }); i += run.length;
+      }
+    }
+    return out.sort((x, y) => y.round - x.round);
+  }
 
   function createSocial(n) {
     const nn = n * n;
@@ -1191,7 +1224,7 @@
     beginTurnKarma,
     watchStart, watchEnd, watchTurnEnd, watchRound,
     recordAttackKarma,
-    EMOTES, emitEmote, recentEmotes, isPlayerBoxedIn,
+    EMOTES, PHRASES, emitEmote, emitPhrase, recentEmotes, recentMessages, isPlayerBoxedIn,
     karmaDirectPerm,
     karmaDirectRecent,
     karmaRivalWork,

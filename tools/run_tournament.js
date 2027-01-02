@@ -60,6 +60,7 @@ if (!isMainThread) {
   require(path.join(ROOT, 'js/seer7.js'));
   require(path.join(ROOT, 'js/seer8.js'));
   require(path.join(ROOT, 'js/seer9.js'));
+  require(path.join(ROOT, 'js/seer10.js'));
 
   const clData = JSON.parse(fs.readFileSync(path.join(ROOT, 'maps/cl.json'), 'utf8'));
   ctxObj.registerMapData(clData);

@@ -32,26 +32,31 @@ const EMOTE_META={
  gg:{ico:'🤝',label:'GG'},dab:{ico:'😎',label:'69!'},
  angry:{ico:'😡',label:'Angry'},heart:{ico:'❤️',label:'Heart'},thanks:{ico:'🙏',label:'Thanks!'},well_played:{ico:'👏',label:'Well played!'},oops:{ico:'😬',label:'Oooops!'},
  really:{ico:'🤨',label:'Really?'},cry:{ico:'😭',label:'Crying'},good_luck:{ico:'🍀',label:'Good luck!'},good_game:{ico:'🤝',label:'Good game!'},
+ surprise:{ico:'😮',label:'Did you see that?'},bored:{ico:'😴',label:'Bored'},sorry:{ico:'🙇',label:'Sorry, I need to attack you'},
  alliance_req:{ico:'🤝',label:'Alliance offer'},alliance_accept:{ico:'✅',label:'Alliance accepted'},alliance_break:{ico:'💔',label:'Alliance ended'}
 };
+// Combinations: one sentence made of two or three emotes. X is the player they're talking about
+const PH_LINE={together:'Attack X together?',or_else:'Help me with X, or else',passing:'Sorry, coming through to X',through_me:'Come through me to X',break_back:'Sorry, break mine back'};
+const phIco=k=>FFA.PHRASES[k].map(x=>EMOTE_META[x].ico).join(''),phText=(k,t,f)=>PH_LINE[k].replace('X',t>=0&&t<NPL?f(t):'them');
 function fmtEmote(e){
+ if(e.ph)return PNAME(e.from)+' '+phIco(e.ph.k)+' '+phText(e.ph.k,e.ph.target,q=>PNAME(q))+(e.to>=0?' (to '+PNAME(e.to)+')':'')+'.';
  const m=EMOTE_META[e.type]||{ico:'💬',label:e.type};
  const tgt=e.target>=0&&e.target<NPL?' ('+PNAME(e.target)+')':'';
  const toStr=e.to>=0&&e.to<NPL&&e.to!==e.target?' to '+PNAME(e.to):'';
  return PNAME(e.from)+' '+m.ico+' '+m.label+toStr+tgt+'.';
 }
 // A player's emote, popped up beside their tile. It runs on its own clock, so the game never waits for it
-const EM_LINE={attack_target:'Attack',cards:'Block cards:',victory:'Stop',attack_me:'Take a card here',frown:'Annoyed',angry:'Angry',furious:'Furious',fist_bump:'Fist bump',thumbs_up:'Thumbs up',thumbs_down:'Thumbs down',alliance_req:'Alliance?'};
+const EM_LINE={attack_target:'Attack',cards:'Block cards:',victory:'Stop',attack_me:'Attack me if you need to',sorry:'Sorry, I need to hit you',surprise:'Did you see that?',bored:'Bored, this takes forever',frown:'Annoyed',angry:'Angry',furious:'Furious',fist_bump:'Fist bump',thumbs_up:'Thumbs up',thumbs_down:'Thumbs down',alliance_req:'Alliance?'};
 function popEmote(e){
  const box=$('emPops'),m=EMOTE_META[e.type],st=box&&box.parentNode,idx=ORDER.indexOf(e.from),tile=$('score').children[idx];if(!m||!tile)return;
- const who=q=>isSeatHuman(q)?'you':PNAME(q).split(' ')[0],names=q=>q>=0&&q<NPL,about=['attack_target','cards','victory'].includes(e.type);
- const text=(EM_LINE[e.type]||m.label)+(about&&names(e.target)?' '+who(e.target):''),to=names(e.to)&&!(about&&e.to===e.target)?'to '+who(e.to):about?'':names(e.target)&&e.target!==e.from?'to '+who(e.target):'to everyone';
+ const who=q=>isSeatHuman(q)?'you':PNAME(q).split(' ')[0],names=q=>q>=0&&q<NPL,about=['attack_target','cards','victory','oops','surprise'].includes(e.type),ph=e.ph;
+ const text=ph?phText(ph.k,ph.target,who):(EM_LINE[e.type]||m.label)+(about&&names(e.target)?(e.type==='oops'||e.type==='surprise'?' ('+who(e.target)+')':' '+who(e.target)):''),to=names(e.to)&&(ph||!(about&&e.to===e.target))?'to '+who(e.to):about?'':names(e.target)&&e.target!==e.from?'to '+who(e.target):'to everyone';
  // the same thing said to several players in one turn is one pop-up
  const same=[...box.children].find(x=>x.dataset.k===[e.from,e.type,ROUND,turnNo].join());
  if(same&&to){const q=same.querySelector('small');if(q)q.textContent=(q.textContent+', '+to.slice(3)).replace(/^(.{30}).+/,'$1…');return true;}
  for(const x of[...box.children])if(+x.dataset.p===e.from||botSpeed==='fast')x.remove();
  const d=document.createElement('div');d.className='empop '+PINFO(e.from).cls;d.dataset.p=e.from;d.dataset.k=[e.from,e.type,ROUND,turnNo].join();
- d.innerHTML='<i>'+m.ico+'</i><span><b>'+esc(text)+'</b>'+(to?'<small>'+esc(to)+'</small>':'')+'</span>';box.appendChild(d);
+ if(ph)d.classList.add('ph'+ph.n);d.innerHTML='<i>'+(ph?phIco(ph.k):m.ico)+'</i><span><b>'+esc(text)+'</b>'+(to?'<small>'+esc(to)+'</small>':'')+'</span>';box.appendChild(d);
  const SC=$('score');
  if(st.classList.contains('strip')){
   d.style.top=(SC.offsetTop+SC.offsetHeight+7)+'px';const mid=SC.offsetLeft+tile.offsetLeft+tile.offsetWidth/2,x=Math.max(6,Math.min(st.clientWidth-d.offsetWidth-6,mid-d.offsetWidth/2));
@@ -492,12 +497,12 @@ function beginTurn(p){
    rollOnce:(S1,f,w,cap,rng)=>{const k=FFA.watchStart(ledger,S1,ctx,f,w),r=FFA.rollDiceOnce(S1,f,w,cap,rng);FFA.watchEnd(k);return r;},
    onEliminate,checkWin:checkWinNow,isCap,rec
   });
-  if(ledger&&window.SEER9)for(let q=0;q<NPL;q++)if(q!==p&&SEATS[q]==='seer9'&&aliveBefore[q]&&!FFA.isAlive(S,q,ctx))SEER9.knockedOut(ledger,ROUND,q);   // a good loser says so
+  if(ledger)for(let q=0;q<NPL;q++){const X={seer9:window.SEER9,seer10:window.SEER10}[SEATS[q]];if(X&&q!==p&&aliveBefore[q]&&!FFA.isAlive(S,q,ctx))X.knockedOut(ledger,ROUND,q);}   // a good loser says so
   if(ledger&&ledger.social&&ledger.social.emotes.length>emBefore){
    const newEms=ledger.social.emotes.slice(emBefore);
    for(const e of newEms){
     const m=EMOTE_META[e.type];
-    if(m&&e.type!=='alliance_req'){
+    if(m&&e.type!=='alliance_req'&&!(e.ph&&e.ph.i)){
      lastEmote[e.from]={ico:m.ico,label:m.label,round:ROUND};
      frames.push({o:Int8Array.from(S.o),t:Int16Array.from(S.t),msg:fmtEmote(e),hl:null,em:e});
     }
@@ -1094,11 +1099,13 @@ function render(){
      +'<button type="button" data-em="frown" title="Warn">😠</button>'
      +'<button type="button" data-em="attack_target" title="Attack this player">🎯</button>'
      +'<button type="button" data-em="cards" title="Card block this player">🃏</button>'
-     +'<button type="button" data-em="attack_me" title="Trade card on me">🛡️</button>'
-     +['angry','furious','thumbs_down','heart','thanks','well_played','oops','really','cry','good_luck','good_game'].map(k=>'<button type="button" data-em="'+k+'" title="'+EMOTE_META[k].label+'">'+EMOTE_META[k].ico+'</button>').join('')
+     +'<button type="button" data-em="attack_me" title="Attack me if you need to">🛡️</button>'
+     +['angry','furious','thumbs_down','heart','thanks','well_played','oops','really','cry','good_luck','good_game','surprise','bored','sorry'].map(k=>'<button type="button" data-em="'+k+'" title="'+EMOTE_META[k].label+'">'+EMOTE_META[k].ico+'</button>').join('')
+     +'<button type="button" class="emph" data-ph="together">'+phIco('together')+' Attack together?</button>'
+     +'<button type="button" class="emph" data-ph="break_back">'+phIco('break_back')+' Sorry, break mine back</button>'
      +'</div>';
    }
-   const SR={seer7:window.SEER7,seer8:window.SEER8,seer9:window.SEER9}[SEATS[pop.p]];
+   const SR={seer7:window.SEER7,seer8:window.SEER8,seer9:window.SEER9,seer10:window.SEER10}[SEATS[pop.p]];
    if(SR&&ctx){
     const ws=SR.getWorldSnapshot(ctx,pop.p);
     if(ws&&ws.snap){
@@ -1108,6 +1115,8 @@ function render(){
      if(sn.siege>=0)metaTxt+=' · free rider: '+PNAME(sn.siege).split(' ')[0];
      if(sn.urge>0.4)metaTxt+=' · time to act';
      if(sn.goal>=0)metaTxt+=' · wants out: '+PNAME(sn.goal).split(' ')[0];
+     if(sn.deals&&sn.deals.length)metaTxt+=' · bonus deal: '+sn.deals.map(q=>PNAME(q).split(' ')[0]).join(', ');
+     if(sn.road&&sn.road.length)metaTxt+=' · leaving a way out for '+PNAME(sn.road[0].q).split(' ')[0];
      if(sn.short>0.3)metaTxt+=' · wants a bonus';
      if(sn.lost&&Object.keys(sn.lost).length)metaTxt+=' · wants one back';
      if(sn.impatience>0.05)metaTxt+=' · '+(sn.siege===undefined?'imp':'bored')+' '+Math.round(sn.impatience*100)+'%';
@@ -1130,10 +1139,12 @@ function render(){
     if(ledger)FFA.emitEmote(ledger,ROUND,vh,q,on?'alliance_accept':'alliance_break',q);
     say(vh,on?PNAME(vh)+' formed an alliance with '+PNAME(q)+'.':PNAME(vh)+' ended alliance with '+PNAME(q)+'.');plOpen=-1;render();};
    const eb=$('emBar');
-   if(eb)eb.onclick=ev=>{const btn=ev.target.closest('button[data-em]');if(!btn)return;
+   if(eb)eb.onclick=ev=>{const pb=ev.target.closest('button[data-ph]');
+    if(pb){const k=pb.dataset.ph,q=pop.p,e=FFA.emitPhrase(ledger,ROUND,vh,k==='together'?-1:q,k,q);if(e){setTimeout(()=>popEmote(e),0);lastEmote[vh]={ico:EMOTE_META[e.type].ico,label:PH_LINE[k],round:ROUND};say(vh,fmtEmote(e));}plOpen=-1;render();return;}
+    const btn=ev.target.closest('button[data-em]');if(!btn)return;
     const typ=btn.dataset.em,q=pop.p;
-    const toSeat=(typ==='attack_target'||typ==='cards')?-1:q;
-    const tgtSeat=(typ==='attack_me')?vh:q;
+    const toSeat=['attack_target','cards','oops','surprise','bored'].includes(typ)?-1:q;
+    const tgtSeat=(typ==='attack_me')?vh:typ==='bored'?-1:q;
     FFA.emitEmote(ledger,ROUND,vh,toSeat,typ,tgtSeat);setTimeout(()=>popEmote({from:vh,to:toSeat,type:typ,target:tgtSeat}),0);
     const m=EMOTE_META[typ];if(m)lastEmote[vh]={ico:m.ico,label:m.label,round:ROUND};
     say(vh,fmtEmote({from:vh,to:toSeat,type:typ,target:tgtSeat}));plOpen=-1;render();};

@@ -30,7 +30,7 @@ if (!isMainThread) {
   require(path.join(ROOT, 'js/seer3_dip.js'));
   require(path.join(ROOT, 'js/finisher.js'));
   for (const f of ['seer5', 'seer6', 'seer7']) require(path.join(ROOT, `js/${f}.js`));
-  const SEER8 = require(path.join(ROOT, 'js/seer8.js')); const SEER9 = require(path.join(ROOT, 'js/seer9.js'));
+  const SEER8 = require(path.join(ROOT, 'js/seer8.js')); const SEER9 = require(path.join(ROOT, 'js/seer9.js')); const SEER10 = require(path.join(ROOT, 'js/seer10.js'));
   require(path.join(ROOT, 'js/net_ffa.js'));
 
   const clData = JSON.parse(fs.readFileSync(path.join(ROOT, 'maps/cl.json'), 'utf8'));
@@ -126,10 +126,12 @@ if (!isMainThread) {
         const opts = { nPlayers: 6, mode: 'dom', cards: 'fixed', roundIdx: round, turnIdx: round * 6 + p, portals, hands, alliances, alliancesOn: false, ledger, extra: round === 0 ? FFA.turnOrderBonus(6, p) : 0, rng, capSet: null, botKey: key, seats };
         const checkWin = () => FFA.checkWinner(S, 6, ctx, opts), watched = fn => (S1, f, w, ...x) => { acted = 1; const k = FFA.watchStart(ledger, S1, ctx, f, w), y = fn(S1, f, w, ...x); if (k && round >= 5 && round <= 30) { b.burn += Math.max(0, k.t - (S1.o[w] === p ? 0 : S1.t[w])) + Math.max(0, k.tf - S1.t[f] - (S1.o[w] === p ? S1.t[w] : 0)); if (k.lost && S1.o[w] === p) b.midBrk++; } if (k && k.lost && S1.o[w] === p) b.brk++; FFA.watchEnd(k); return y; };
         const pre = tot(), al0 = pre[1].filter(x => x).length, inc0 = FFA.incomeN(S, p, ctx, null) + (round === 0 ? FFA.turnOrderBonus(6, p) : 0); let traded = 0; const el0 = elimOrder.length;
+        const hs = FFA.bestSet(hands[p], S, p, 'fixed', S.k); if (hs && hands[p].length < 5) (LOG.sets = LOG.sets || []).push([key, FFA.setValue(hs.map(i => hands[p][i]), 'fixed', S.k), hands[p].length]); const hadSet = hs && hands[p].length < 5;
         const t0 = performance.now();
         FFA.getBot(key).playTurn(S, p, ctx, opts, { bbBattle: safeBBBattle, attack: watched(safeAttack), rollOnce: watched(FFA.rollDiceOnce), doTrade: (q, x) => { const y = doTrade(q, x); traded += y.v + (y.spot >= 0 ? 2 : 0); return y; }, onEliminate, checkWin, isCap: () => false, rec: () => {} });
+        if (hadSet) LOG.sets[LOG.sets.length - 1].push(traded ? 1 : 0);
         { const post = tot(), sum = a => a.reduce((x, y) => x + y, 0); LOG.turns.push([round + 1, al0, inc0 + traded, sum(pre[0]) + inc0 + traded - sum(post[0]), post[1][p] - pre[1][p], acted, S.cap ? 1 : 0, sum(pre[0]), traded ? 1 : 0]); for (const v of elimOrder.slice(el0)) LOG.kills.push([round + 1, al0, pre[0][p], pre[0][v], sum(pre[0]), pre[0][p] + inc0 + traded - post[0][p], S.c[p]]); }
-        for (const e of ledger.social.emotes) if (!e.cnt) { e.cnt = 1; (LOG.em = LOG.em || {})[e.type] = (LOG.em[e.type] || 0) + 1; }
+        for (const e of ledger.social.emotes) if (!e.cnt) { e.cnt = 1; const k = e.ph ? e.ph.k : e.type; if (!e.ph || !e.ph.i) (LOG.em = LOG.em || {})[k] = (LOG.em[k] || 0) + 1; }   // a combination counts once
         b.ms += performance.now() - t0; FFA.watchTurnEnd(ledger, p, S, ctx);
         const h1 = holds(p); end[p] = h1;
         ctx.conts.forEach((c, ci) => { if (!c.bonus || !c.m.length) return; const o = S.o[c.m[0]], full = c.m.every(i => S.o[i] === o) ? o : -1, z = since[ci];
@@ -141,7 +143,7 @@ if (!isMainThread) {
       }
     }
     if (win) st(seats[win.winner]).wins++;
-    seats.forEach((k, p) => { const u = (/^seer8/.test(k) && SEER8.getWorldSnapshot(ctx, p)) || (/^seer9/.test(k) && SEER9.getWorldSnapshot(ctx, p)); if (u) for (const t in u.use) st(k).use[t] = (st(k).use[t] || 0) + u.use[t]; });
+    seats.forEach((k, p) => { const u = (/^seer8/.test(k) && SEER8.getWorldSnapshot(ctx, p)) || (/^seer9/.test(k) && SEER9.getWorldSnapshot(ctx, p)) || (/^seer10/.test(k) && SEER10.getWorldSnapshot(ctx, p)); if (u) for (const t in u.use) st(k).use[t] = (st(k).use[t] || 0) + u.use[t]; });
     if (process.env.OUT) fs.appendFileSync(process.env.OUT, JSON.stringify(Object.assign(LOG, { stale: !win, len: round })) + '\n');
     parentPort.postMessage({ B, stale: !win, round });
   }

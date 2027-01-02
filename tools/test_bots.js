@@ -30,6 +30,7 @@ require(path.join(ROOT, 'js/seer6.js'));
 require(path.join(ROOT, 'js/seer7.js'));
 require(path.join(ROOT, 'js/seer8.js'));
 require(path.join(ROOT, 'js/seer9.js'));
+require(path.join(ROOT, 'js/seer10.js'));
 require(path.join(ROOT, 'js/net_ffa.js'));
 
 const botsJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'bots.json'), 'utf8'));
@@ -75,7 +76,8 @@ const TABLES = [
   { name: 'Table 12 (Seer 7 Diplomat GM vs Seer 6 + Seer 4 + Nomad)', seats: ['seer7', 'seer7', 'seer6', 'seer4', 'seer3', 'nomad'], seed: 1212 },
   { name: 'Table 13 (Alpha 3 vs Seer 7 + Seer 6)', seats: ['alpha3', 'seer7', 'alpha3', 'seer7', 'seer6', 'seer4'], seed: 1313 },
   { name: 'Table 14 (Seer 8 vs Alpha 3 + Seer 7)', seats: ['seer8', 'alpha3', 'seer8', 'seer7', 'seer8', 'nomad'], seed: 1414 },
-  { name: 'Table 15 (Seer 9 vs Seer 8 + Alpha 3)', seats: ['seer9', 'seer8', 'seer9', 'alpha3', 'seer9', 'seer7'], seed: 1515 }
+  { name: 'Table 15 (Seer 9 vs Seer 8 + Alpha 3)', seats: ['seer9', 'seer8', 'seer9', 'alpha3', 'seer9', 'seer7'], seed: 1515 },
+  { name: 'Table 16 (Seer 10 vs Seer 9 + Alpha 3)', seats: ['seer10', 'seer9', 'seer10', 'alpha3', 'seer10', 'seer8'], seed: 1616 }
 ];
 
 const stats = {};

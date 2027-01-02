@@ -6,6 +6,38 @@ The source is one 32-minute game between six grandmasters (black is the commenta
 
 **Clear** = the log shows it used this way. **Guess** = our reading.
 
+## Seer 10: what changed
+
+The "RISK emote language" guide on friendsofrisk.com filled in meanings the video couldn't. Where this section and the older list below differ, this one is right for Seer 10. Seer 9 still works as described below.
+
+| Ours | Meaning | When Seer 10 sends it |
+|---|---|---|
+| 🤜 `fist_bump` | The bonus deal: leave mine and I'll leave yours | To a good neighbour beside my bonus. It counts once both have said it, lasts 14 rounds, and ends if either breaks it |
+| 😬 `oops` | Look what he just did | Someone broke a player who wasn't over their fair share |
+| 😮 `surprise` (new) | Look at that, how is that possible? | Someone gained 9 or more territories |
+| 😴 `bored` (new) | This takes forever | Nothing has changed for a long time |
+| 🙇 `sorry` (new) | I need to break you, or: please move out of my bonus | Before breaking someone who's done nothing wrong. The second time it asks someone to leave |
+| ❤️ `heart` | Thanks, or sorry in advance | Friendly answers, or with a single card it has to take |
+| 👍 👎 | I agree, I don't | Answers to "shall we?" and to being asked to move. Yes only if its moves or plans match |
+| 🤝 `good_game`, sent to one player | The step past furious | They carried on after the furious one |
+| 🛡️ `attack_me` | Attack me if you need to: take a card, or come through | Card blocks, and offering a way out |
+
+**Combinations.** The order matters. It works whether a bot or a person sends them.
+
+| In a row | Meaning | Seer 10 sends it? |
+|---|---|---|
+| 🎯 👍 👎 | Shall we attack X together? | Yes |
+| 🙇 🎯 | I have to come through you to get to X | Yes |
+| 🛡️ 🎯 | You can come through me to get to X | Yes |
+| 🙇 🛡️ | I have to break your bonus, feel free to break mine | Yes |
+| 🎯 🙇 | Help me with X or I'll attack you | Understood as "attack X", never sent |
+
+**Left out:** the sign for knowing the extended language (it could turn into bots recognising each other), offering second place, and anything about "the current player" (bots only talk on their own turn).
+
+**How they're read:** together with what the sender did that turn. Friendly words from someone who just hit me count for nothing, apart from "sorry", which halves the offence if they'd no other card or I had more than my share, and not if it's every few turns.
+
+"General's dab" is our `dab`: a 69 stack or 69 troops.
+
 ## The list
 
 | Ours | Folded in from the log | Why they're one thing | When Seer 9 sends it |
@@ -40,7 +72,7 @@ Seer 9 says it once when it starts and again if it gets worse, not every turn. I
 ## Too vague to use
 
 - **"Red emote", no picture named:** 3:28, 3:40, 6:06, 6:22, 6:52, 8:26, 9:50, 20:13, 23:06, 23:46. Ten of the 53.
-- **Unnamed emotes** such as the general's dab. They stay open until there's a picture of each one. Don't guess which of ours they match.
+- **Any other unnamed emotes.** They stay open until there's a picture of each one. Don't guess which of ours they match.
 - **The skull** at 8:06, while Red was knocking Yellow out. Not added.
 
 ## Ours, not seen in this game

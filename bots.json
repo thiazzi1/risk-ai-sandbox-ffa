@@ -43,6 +43,13 @@
       "ver": "Alpha 1 with 10 more rounds, a reward that shrinks the longer a win takes, a 200-round cap, and the finisher in training. No stronger than Alpha 1 against Seer 4: 86.1% of 3v3 games and 68.8% alone against five of them (equal share 16.7%). The run stopped here because it had levelled off. Classic with fixed cards; on other maps it plays as Seer 4. Downloads about 3 MB the first time."
     },
     {
+      "key": "seer10",
+      "name": "Seer 10 (Table Talk)",
+      "shortName": "Seer 10",
+      "tier": "Seer FFA Lookahead",
+      "ver": "Seer 9 that speaks the players' own emote language, including two or three emotes in a row that make a sentence, and reads them together with what the sender did. It keeps a big set back when its troops wouldn't do more on the board now. It offers a way out to someone stuck in a continent it wants, and leaves when it's asked nicely. A fist bump is a bonus deal: leave mine and I'll leave yours. Level with Seer 9 three against three (51 games to 49). Alpha 3 won 6 of 48 games alone against five of them."
+    },
+    {
       "key": "seer9",
       "name": "Seer 9 (Grandmaster Pace)",
       "shortName": "Seer 9",

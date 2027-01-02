@@ -212,6 +212,13 @@ Built **`Seer 7` (`seer7`, "Seer 7 (Diplomat GM)")** implementing Sterling's 1 J
 - `ffa.js`: `ledger.track.cont` keeps who holds each bonus, since when, and who had it before.
 - **Cost:** games are longer. Six Seer 8s average about 135 rounds, and 4 of 24 hadn't finished by round 200.
 
+## 2 January 2027: Seer 10 (v=ffa31), from Claude
+- **`js/seer10.js`** is Seer 9 plus three things: it weighs up keeping a set of cards instead of cashing every 10 on sight, it gives boxed-in players a way out (and leaves when asked), and it speaks the players' emote language with combinations. `docs/EMOTES.md` has the meanings.
+- **Shared files, additive only:** `FFA.PHRASES`, `emitPhrase` and `recentMessages` in `js/ffa.js`; a `weighSets` hook in `js/seer3.js`. The same 8 mixed games with Seer 4, 6, 7, 8, 9 and Alpha 3 came out identical before and after.
+- **Results:** 51 to 49 against Seer 9, three each. Alpha 3 won 6 of 48 alone against five. Six of them, 50 deals: median 40 rounds, none unfinished. A 10 set is kept back about a quarter of the time.
+- **Not met:** early bonuses lasted 5.9 rounds on average, just under the target of 6. Seer 9 got 6.6 on the same deals, which is within chance.
+- `node tools/test_seer10.js` runs 20 behaviour checks.
+
 ## 2 January 2027: Seer 9 (v=ffa29), from Claude
 - **`js/seer9.js`** starts from Seer 8 and is calibrated against one game between six grandmasters. The notes at the top list the changes. `seer7.js` and `seer8.js` are untouched.
 - **The gap it closes:** Seer 8 kept bonuses about as long as they did, but let troops pile up (443 on the board at round 20, where theirs stayed between 50 and 180 all game) and took about 140 rounds to finish a game they finished in 20.

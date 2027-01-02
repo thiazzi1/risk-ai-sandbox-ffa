@@ -14,3 +14,6 @@ K=[k for g in G for k in g['kills'] if k[1]>2]; print('knockouts with 3+ left: k
 em=collections.Counter()
 for g in G: em.update(g.get('em',{}))
 nt=sum(len(g['turns']) for g in G); print('emotes a turn',round(sum(em.values())/nt,2),{k:round(v/len(G),1) for k,v in em.most_common()})
+
+S=[s for g in G for s in g.get('sets',[])]
+for v in (10,8,6,4): x=[s for s in S if s[1]==v]; print(f'{v} sets, a choice {len(x)} times: kept back {m([100*(1-s[3]) for s in x])}%', {n:f"{sum(1-s[3] for s in x if s[2]==n)}/{sum(s[2]==n for s in x)}" for n in (3,4)})
