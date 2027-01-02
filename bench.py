@@ -9,7 +9,11 @@ def cores():
     try:
         q = open('/sys/fs/cgroup/cpu.max').read().split()
         if q[0] != 'max': n = min(n, int(q[0]) / int(q[1]))
-    except OSError: pass
+    except OSError:                                      # older machines keep the limit somewhere else
+        try:
+            q = [int(open('/sys/fs/cgroup/cpu/cpu.cfs_' + k + '_us').read()) for k in ('quota', 'period')]
+            if q[0] > 0: n = min(n, q[0] / q[1])
+        except OSError: pass
     return n
 def setup(**over):
     os.environ.setdefault('OMP_NUM_THREADS', '2'); os.chdir(HERE); sys.path.insert(0, HERE); sys.argv = ['train.py', 'league', '--out', f'/tmp/bench{os.getpid()}', '--set', 'start_share=1.0', 'starts=starts.jsonl'] + [f'{k}={v}' for k, v in over.items()]
