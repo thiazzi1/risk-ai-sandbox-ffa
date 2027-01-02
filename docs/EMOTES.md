@@ -10,7 +10,7 @@ The source is one 32-minute game between six grandmasters (black is the commenta
 
 | Ours | Folded in from the log | Why they're one thing | When Seer 9 sends it |
 |---|---|---|---|
-| 🤜 `fist_bump` | Red's "fist", 20:53 | A fist bump is a fist bump: every skin colour and costume counts as the same (Sterling) | To someone hitting the same target (clear: once Red and Black agreed on Porcelain) |
+| 🤜 `fist_bump` | Red's "fist", 20:53 | Skin colours and costumes are all counted as one emote | To someone hitting the same target (clear: once Red and Black agreed on Porcelain) |
 | 👍 `thumbs_up` | All 8 thumbs-ups, all from Black: 3:56, 5:10, 5:54, 10:26, 11:53, 12:26, 14:13, 25:00 | Same picture | To someone who completes a bonus (clear: 10:26, Red finishing Africa). To a neighbour leaving my bonus alone (guess) |
 | ❤️ `heart` | Yellow 1:20, 2:56, 4:04, 5:58. Porcelain 7:46 | Same picture. Colours and styles not told apart | Answering a friendly message (clear: 1:20 and 2:56, Yellow answering Black) |
 | 🙏 `thanks` | "Thanks!" at 3:52 and 4:00 (Green or Porcelain), 6:02, 7:40 (Porcelain), 24:26 (Red) | Same words | Answering a thumbs-up (clear: 5:54 then 6:02). When someone leaves after I asked (guess) |
@@ -25,7 +25,7 @@ The source is one 32-minute game between six grandmasters (black is the commenta
 
 ## Anger: three levels, kept apart
 
-Some angry faces are angrier than others, and that carries meaning (Sterling).
+Angry faces differ in strength, so the levels are kept separate.
 
 | Ours | Level | When Seer 9 sends it |
 |---|---|---|
@@ -40,7 +40,7 @@ Seer 9 says it once when it starts and again if it gets worse, not every turn. I
 ## Too vague to use
 
 - **"Red emote", no picture named:** 3:28, 3:40, 6:06, 6:22, 6:52, 8:26, 9:50, 20:13, 23:06, 23:46. Ten of the 53.
-- **Unnamed emotes** such as the general's dab. Sterling may send a picture of each one. Until then they stay open. Don't guess which of ours they match.
+- **Unnamed emotes** such as the general's dab. They stay open until there's a picture of each one. Don't guess which of ours they match.
 - **The skull** at 8:06, while Red was knocking Yellow out. Not added.
 
 ## Ours, not seen in this game
