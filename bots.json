@@ -11,9 +11,23 @@
     "timer": "60",
     "alliances": "on",
     "order": "random",
-    "seats": ["you", "seer4", "seer3", "seer2", "reaper", "killbot"]
+    "seats": [
+      "you",
+      "seer4",
+      "seer3",
+      "seer2",
+      "reaper",
+      "killbot"
+    ]
   },
   "bots": [
+    {
+      "key": "alpha3",
+      "name": "Alpha 3 (Neural net)",
+      "shortName": "Alpha 3",
+      "tier": "Neural net",
+      "ver": "A neural net that learned to play like Seer 7, then improved for 30 rounds at mostly diplomatic tables. It sees what Seer 7 keeps track of (who treats it well, who gets it, warnings, who it is teaming up with) and the emotes, and sends emotes that match its real moves. Training was held close to Seer 7's style. Against Seer 7: 77.8% of 3v3 games, and 65.3% alone against five of them (equal share 16.7%). It leans on one big stack more than Seer 7 does. Classic with fixed cards; on other maps it plays as Seer 4. Downloads about 3 MB the first time."
+    },
     {
       "key": "alpha1",
       "name": "Alpha 1 (Neural net)",

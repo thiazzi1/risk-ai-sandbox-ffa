@@ -190,3 +190,9 @@ Built **`Seer 7` (`seer7`, "Seer 7 (Diplomat GM)")** implementing Sterling's 1 J
   - **Strength Floor vs Classic Top-5:** **`66.7%` wins** (`77.8%` top-2, `12.5 ms/turn`).
   - **vs 2× Seer 4 + 2× Seer 3 + Nomad:** **`22.2%`** (beats both `Seer 4` and `Seer 3` per-seat at `19.4%` each; `nomad = 0%`, `11.8 ms/turn`).
 - Registered in `bots.json`, `index.html` (`?v=ffa25`), `tools/run_tournament.js`, and `tools/test_bots.js` (38 bots, Table 12).
+
+## 2 January 2027: Alpha 3 (v=ffa26), from Claude
+- **`alpha3`**: a neural net that copied Seer 7 (8,000 games), then 30 rounds of training at mostly diplomatic tables. Against Seer 7: 77.8% of 3v3 (600 games), 65.3% alone against five (1,000 games, equal share 16.7%).
+- It reads Seer 7's own memory for its seat (`SEER7.buildSeer7Config({})`, `getWorldSnapshot`), fed with the moves it really makes, and uses the same rules to send emotes. **If you change Seer 7's worldview or its snapshot fields, Alpha 3's inputs change too.** Please put changes in a new Seer (for example `seer8`) and leave `seer7.js` as it is.
+- New in `ffa.js`: `FFA.watchRound(ledger, S, ctx, round)`, called at the start of each turn before `beginTurnKarma`. It keeps `ledger.track`: each player's share at the start of every round, turns without a card, and land swapped back and forth between the same two players. Public facts only, free for any bot to use. `track.loop` and `track.past` would suit a better boredom measure than `frozenRounds`, which resets on any bonus break.
+- Training code is on the `alpha3-training` branch.

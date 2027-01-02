@@ -46,7 +46,7 @@ function mulberry32(seed) {
 }
 
 // 1. Verify every bot in bots.json is registered with full interface
-assert.strictEqual(botsJson.bots.length, 38, `Expected 38 bots in bots.json, found ${botsJson.bots.length}`);
+assert.strictEqual(botsJson.bots.length, 39, `Expected 39 bots in bots.json, found ${botsJson.bots.length}`);
 for (const b of botsJson.bots) {
   const impl = FFA.BOTS[b.key];
   assert(impl, `Bot "${b.key}" missing from FFA.BOTS registry`);
@@ -57,7 +57,7 @@ for (const b of botsJson.bots) {
 }
 console.log(`Registry check PASSED: all ${botsJson.bots.length} bots registered.`);
 
-// 2. Run 12 fast 6-player Classic Fixed WD (#8,035) smoke matches covering all 38 bots
+// 2. Run 13 fast 6-player Classic Fixed WD (#8,035) smoke matches covering all 39 bots
 const TABLES = [
   { name: 'Table 1 (Tier 0-1)', seats: ['neutral', 'stinky', 'angry', 'communist', 'shaft', 'smg'], seed: 101 },
   { name: 'Table 2 (Tier 2A)',  seats: ['bort', 'quo', 'killbot', 'yura', 'totalrisk', 'aminian'], seed: 202 },
@@ -70,7 +70,8 @@ const TABLES = [
   { name: 'Table 9 (Alpha 2 vs Seer 4 + Blitz)', seats: ['seer4', 'alpha2', 'seer4', 'seer3', 'reaper', 'blitz'], seed: 909 },
   { name: 'Table 10 (Seer 5 vs Alpha 1 + Seer 4)', seats: ['seer5', 'alpha1', 'seer5', 'seer4', 'reaper', 'blitz'], seed: 1010 },
   { name: 'Table 11 (Seer 6 vs Alpha 2 + Seer 5 + Seer 4)', seats: ['seer6', 'alpha2', 'seer6', 'seer5', 'seer4', 'reaper'], seed: 1111 },
-  { name: 'Table 12 (Seer 7 Diplomat GM vs Seer 6 + Seer 4 + Nomad)', seats: ['seer7', 'seer7', 'seer6', 'seer4', 'seer3', 'nomad'], seed: 1212 }
+  { name: 'Table 12 (Seer 7 Diplomat GM vs Seer 6 + Seer 4 + Nomad)', seats: ['seer7', 'seer7', 'seer6', 'seer4', 'seer3', 'nomad'], seed: 1212 },
+  { name: 'Table 13 (Alpha 3 vs Seer 7 + Seer 6)', seats: ['alpha3', 'seer7', 'alpha3', 'seer7', 'seer6', 'seer4'], seed: 1313 }
 ];
 
 const stats = {};
@@ -114,6 +115,7 @@ for (const tbl of TABLES) {
       if (!FFA.isAlive(S, p, ctx)) continue;
       const key = tbl.seats[p];
       const bot = FFA.getBot(key);
+      FFA.watchRound(ledger, S, ctx, round);
       FFA.beginTurnKarma(ledger, p, round);
       S.mv = p; S.cap = 0;
       const st = stats[key];

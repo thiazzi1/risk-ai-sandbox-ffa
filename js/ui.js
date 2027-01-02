@@ -145,6 +145,7 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=(Math.random()*(i+1))|
 function buildDeck(){deck=ctx.live.map((t,n)=>({t,s:n%3}));deck.push({t:-1,s:3},{t:-1,s:3});shuffle(deck);discard=[];hands=Array.from({length:NPL},()=>[]);pickCards=[];}
 function cardName(c){return c.s===3?'Wild':SYM[c.s]+', '+NAME(c.t);}
 function drawCard(p){
+ if(ledger&&ledger.track)ledger.track.card=p;
  if(!deck.length){deck=shuffle(discard);discard=[];}
  if(!deck.length)return;
  const c=deck.pop();hands[p].push(c);S.c[p]=hands[p].length;
@@ -417,7 +418,7 @@ function advanceTurn(prevP){
 
 function beginTurn(p){
  CUR=p;sel=-1;tgt=-1;adjust=null;fortified=false;hl=null;pendCap=null;fortMv=null;
- if(ledger)FFA.beginTurnKarma(ledger,p,ROUND);
+ if(ledger){FFA.watchRound(ledger,S,ctx,ROUND);FFA.beginTurnKarma(ledger,p,ROUND);}
  const extra=ROUND===0?FFA.turnOrderBonus(NPL,orderPos(p)):0;
  log.push({turn:'Round '+(ROUND+1)+' · Turn '+(turnNo+1)+' · '+PNAME(p)});
 
