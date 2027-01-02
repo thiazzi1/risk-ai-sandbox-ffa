@@ -871,7 +871,7 @@
       const e = list[i];
       if (e.round === ev.round && e.from === ev.from && e.to === ev.to && e.type === ev.type && e.target === ev.target) return null;
     }
-    list.push(ev);
+    list.push(ev); L.social.sent = (L.social.sent || 0) + 1;      // a running count: the list itself only keeps the last 80
     if (list.length > 80) list.splice(0, list.length - 80);
     return ev;
   }

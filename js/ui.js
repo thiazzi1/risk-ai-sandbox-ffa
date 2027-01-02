@@ -473,7 +473,7 @@ function beginTurn(p){
    return;
   }
   const pName=PNAME(p);
-  const emBefore=ledger&&ledger.social?ledger.social.emotes.length:0;
+  const emBefore=ledger&&ledger.social?ledger.social.sent||0:0;
   const rec=(type,f,w,x,y,won,meta)=>{
    let m;
    if(type==='trade')m=pName+' trades '+meta.cs.map(c=>c.s===3?'Wild':SYM[c.s]).join(', ')+' for '+x+' troops'+(f>=0?' (+2 on '+NAME(f)+')':'')+'.';
@@ -504,8 +504,8 @@ function beginTurn(p){
    onEliminate,checkWin:checkWinNow,isCap,rec
   });
   if(ledger)for(let q=0;q<NPL;q++){const X={seer9:window.SEER9,seer10:window.SEER10}[SEATS[q]];if(X&&q!==p&&aliveBefore[q]&&!FFA.isAlive(S,q,ctx))X.knockedOut(ledger,ROUND,q);}   // a good loser says so
-  if(ledger&&ledger.social&&ledger.social.emotes.length>emBefore){
-   const newEms=ledger.social.emotes.slice(emBefore);
+  if(ledger&&ledger.social&&(ledger.social.sent||0)>emBefore){
+   const newEms=ledger.social.emotes.slice(-(ledger.social.sent-emBefore));
    for(const e of newEms){
     const m=EMOTE_META[e.type];
     if(m&&e.type!=='alliance_req'&&!(e.ph&&e.ph.i)&&seesEmote(e)){
