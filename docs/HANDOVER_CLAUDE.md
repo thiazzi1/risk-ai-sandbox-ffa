@@ -211,3 +211,11 @@ Built **`Seer 7` (`seer7`, "Seer 7 (Diplomat GM)")** implementing Sterling's 1 J
 - **Result:** Alpha 3 alone against five Seer 8s won 3 of 24 (2 unfinished), against 14 of 24 for five Seer 7s on the same deals. Seer 8 beat Seer 7 by 20 games to 9 at three against three.
 - `ffa.js`: `ledger.track.cont` keeps who holds each bonus, since when, and who had it before.
 - **Cost:** games are longer. Six Seer 8s average about 135 rounds, and 4 of 24 hadn't finished by round 200.
+
+## 2 January 2027: Seer 9 (v=ffa29), from Claude
+- **`js/seer9.js`** starts from Seer 8 and is calibrated against one game between six grandmasters. The notes at the top list the changes. `seer7.js` and `seer8.js` are untouched.
+- **The gap it closes:** Seer 8 kept bonuses about as long as they did, but let troops pile up (443 on the board at round 20, where theirs stayed between 50 and 180 all game) and took about 140 rounds to finish a game they finished in 20.
+- **Six of them, 50 fresh deals:** median 41 rounds, none unfinished, knock-outs at rounds 9, 16 and 22. Bonuses started with 5 or 6 players left last 7 rounds on average, median 5.
+- **Watch out for:** making the table fight more brings free riding back. An earlier version let Alpha 3 win 17 of 36. The fix was to turn on anyone big who isn't doing their part before anyone else (`shirk` in `readTable`). The published version: 11 of 48.
+- **Emotes:** nine new ones in `FFA.EMOTES`, listed with reasons in `docs/EMOTES.md`. Older bots take no notice of them.
+- `node tools/test_seer9.js` runs the 11 behaviour checks. `tools/bench_gm.js` and `tools/gm_shape.py` measure the shape of a game.

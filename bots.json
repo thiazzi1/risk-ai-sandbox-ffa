@@ -43,6 +43,13 @@
       "ver": "Alpha 1 with 10 more rounds, a reward that shrinks the longer a win takes, a 200-round cap, and the finisher in training. No stronger than Alpha 1 against Seer 4: 86.1% of 3v3 games and 68.8% alone against five of them (equal share 16.7%). The run stopped here because it had levelled off. Classic with fixed cards; on other maps it plays as Seer 4. Downloads about 3 MB the first time."
     },
     {
+      "key": "seer9",
+      "name": "Seer 9 (Grandmaster Pace)",
+      "shortName": "Seer 9",
+      "tier": "Seer FFA Lookahead",
+      "ver": "Seer 8, calibrated against one game between six grandmasters. It settles early and keeps its bonuses as they did, but when troops pile up on the board it gets on with it: knocks players out earlier, does its share of the fighting and no more, and starts with anyone big who's sitting it out. It asks before using force, answers people's emotes and shows three levels of anger. Six of them finish in about 41 rounds, against about 140 for six Seer 8s and 20 for the grandmasters. About level with Seer 8 three against three (54 games to 46). Alpha 3 won 11 of 48 games alone against five of them."
+    },
+    {
       "key": "seer8",
       "name": "Seer 8 (Full Game)",
       "shortName": "Seer 8",

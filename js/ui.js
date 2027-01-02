@@ -30,6 +30,8 @@ const EMOTE_META={
  frown:{ico:'😠',label:'Warning'},furious:{ico:'🤬',label:'Escalating'},attack_target:{ico:'🎯',label:'Attack target'},
  victory:{ico:'🏆',label:'Stop leader'},cards:{ico:'🃏',label:'Card block'},attack_me:{ico:'🛡️',label:'Trade card here'},
  gg:{ico:'🤝',label:'GG'},dab:{ico:'😎',label:'69!'},
+ angry:{ico:'😡',label:'Angry'},heart:{ico:'❤️',label:'Heart'},thanks:{ico:'🙏',label:'Thanks!'},well_played:{ico:'👏',label:'Well played!'},oops:{ico:'😬',label:'Oooops!'},
+ really:{ico:'🤨',label:'Really?'},cry:{ico:'😭',label:'Crying'},good_luck:{ico:'🍀',label:'Good luck!'},good_game:{ico:'🤝',label:'Good game!'},
  alliance_req:{ico:'🤝',label:'Alliance offer'},alliance_accept:{ico:'✅',label:'Alliance accepted'},alliance_break:{ico:'💔',label:'Alliance ended'}
 };
 function fmtEmote(e){
@@ -462,6 +464,7 @@ function beginTurn(p){
    frames.push({o:Int8Array.from(S.o),t:Int16Array.from(S.t),msg:m,hl:w>=0?[f,w]:null});
   };
   S.mv=p;S.cap=0;
+  const aliveBefore=Array.from({length:NPL},(_,q)=>FFA.isAlive(S,q,ctx));
   const opts=Object.assign(ffaOpts(),{extra,botKey:SEATS[p]});
   botFor(p).playTurn(S,p,ctx,opts,{
    bbBattle,doTrade,
@@ -469,6 +472,7 @@ function beginTurn(p){
    rollOnce:(S1,f,w,cap,rng)=>{const k=FFA.watchStart(ledger,S1,ctx,f,w),r=FFA.rollDiceOnce(S1,f,w,cap,rng);FFA.watchEnd(k);return r;},
    onEliminate,checkWin:checkWinNow,isCap,rec
   });
+  if(ledger&&window.SEER9)for(let q=0;q<NPL;q++)if(q!==p&&SEATS[q]==='seer9'&&aliveBefore[q]&&!FFA.isAlive(S,q,ctx))SEER9.knockedOut(ledger,ROUND,q);   // a good loser says so
   if(ledger&&ledger.social&&ledger.social.emotes.length>emBefore){
    const newEms=ledger.social.emotes.slice(emBefore);
    for(const e of newEms){
@@ -1069,9 +1073,10 @@ function render(){
      +'<button type="button" data-em="attack_target" title="Attack this player">🎯</button>'
      +'<button type="button" data-em="cards" title="Card block this player">🃏</button>'
      +'<button type="button" data-em="attack_me" title="Trade card on me">🛡️</button>'
+     +['angry','furious','thumbs_down','heart','thanks','well_played','oops','really','cry','good_luck','good_game'].map(k=>'<button type="button" data-em="'+k+'" title="'+EMOTE_META[k].label+'">'+EMOTE_META[k].ico+'</button>').join('')
      +'</div>';
    }
-   const SR={seer7:window.SEER7,seer8:window.SEER8}[SEATS[pop.p]];
+   const SR={seer7:window.SEER7,seer8:window.SEER8,seer9:window.SEER9}[SEATS[pop.p]];
    if(SR&&ctx){
     const ws=SR.getWorldSnapshot(ctx,pop.p);
     if(ws&&ws.snap){
@@ -1079,6 +1084,8 @@ function render(){
      let metaTxt=(sn.chosenReason||'opening');
      if(sn.coal&&sn.coal.target>=0&&sn.coal.mode!=='NONE')metaTxt+=' · '+sn.coal.mode+'→'+PNAME(sn.coal.target).split(' ')[0];
      if(sn.siege>=0)metaTxt+=' · free rider: '+PNAME(sn.siege).split(' ')[0];
+     if(sn.urge>0.4)metaTxt+=' · time to act';
+     if(sn.goal>=0)metaTxt+=' · wants out: '+PNAME(sn.goal).split(' ')[0];
      if(sn.short>0.3)metaTxt+=' · wants a bonus';
      if(sn.lost&&Object.keys(sn.lost).length)metaTxt+=' · wants one back';
      if(sn.impatience>0.05)metaTxt+=' · '+(sn.siege===undefined?'imp':'bored')+' '+Math.round(sn.impatience*100)+'%';

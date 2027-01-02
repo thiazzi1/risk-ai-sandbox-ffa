@@ -773,7 +773,17 @@
     victory:         { icon: '🏆', label: 'Stop leader!' },
     cards:           { icon: '🃏', label: 'Card block' },
     attack_me:       { icon: '🛡️', label: 'Take card here' },
-    dab:             { icon: '😎', label: '69!' }
+    dab:             { icon: '😎', label: '69!' },
+    // From a game between six grandmasters (docs/EMOTES.md). Seer 9 and people use these; older bots take no notice of them
+    angry:           { icon: '😡', label: 'Angry' },
+    heart:           { icon: '❤️', label: 'Heart' },
+    thanks:          { icon: '🙏', label: 'Thanks!' },
+    well_played:     { icon: '👏', label: 'Well played!' },
+    oops:            { icon: '😬', label: 'Oooops!' },
+    really:          { icon: '🤨', label: 'Really?' },
+    cry:             { icon: '😭', label: 'Crying' },
+    good_luck:       { icon: '🍀', label: 'Good luck!' },
+    good_game:       { icon: '🤝', label: 'Good game!' }
   };
 
   function createSocial(n) {
