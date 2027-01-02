@@ -6,4 +6,5 @@ R=/workspace/repo; [ -d $R ] || git clone -q https://github.com/thiazzi1/risk-ai
 python3 - <<'P'
 import json; c=json.load(open('config.json')); c['repo']='/workspace/repo'; json.dump(c,open('config.json','w'),indent=2)
 P
-python3 -c "import torch; assert torch.cuda.is_available(); print('torch', torch.__version__)"; echo "set up in $(( $(date +%s) - t0 ))s"; python3 bench.py "$1" "${2:-35}"; echo "ALL DONE in $(( $(date +%s) - t0 ))s"
+python3 -c "import torch; assert torch.cuda.is_available(); print('torch', torch.__version__)"; echo "set up in $(( $(date +%s) - t0 ))s"; echo "=== AS IT WAS"; FAST_ODDS=0 BSETS=1x48 python3 bench.py "$1" 30 | grep -v tuned
+echo "=== TUNED"; BSETS=1x48,2x96,3x96,2x144 python3 bench.py "$1" 30; echo "ALL DONE in $(( $(date +%s) - t0 ))s"
