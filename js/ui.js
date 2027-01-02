@@ -40,6 +40,26 @@ function fmtEmote(e){
  const toStr=e.to>=0&&e.to<NPL&&e.to!==e.target?' to '+PNAME(e.to):'';
  return PNAME(e.from)+' '+m.ico+' '+m.label+toStr+tgt+'.';
 }
+// A player's emote, popped up beside their tile. It runs on its own clock, so the game never waits for it
+const EM_LINE={attack_target:'Attack',cards:'Block cards:',victory:'Stop',attack_me:'Take a card here',frown:'Annoyed',angry:'Angry',furious:'Furious',fist_bump:'Fist bump',thumbs_up:'Thumbs up',thumbs_down:'Thumbs down',alliance_req:'Alliance?'};
+function popEmote(e){
+ const box=$('emPops'),m=EMOTE_META[e.type],st=box&&box.parentNode,idx=ORDER.indexOf(e.from),tile=$('score').children[idx];if(!m||!tile)return;
+ const who=q=>isSeatHuman(q)?'you':PNAME(q).split(' ')[0],names=q=>q>=0&&q<NPL,about=['attack_target','cards','victory'].includes(e.type);
+ const text=(EM_LINE[e.type]||m.label)+(about&&names(e.target)?' '+who(e.target):''),to=names(e.to)&&!(about&&e.to===e.target)?'to '+who(e.to):about?'':names(e.target)&&e.target!==e.from?'to '+who(e.target):'to everyone';
+ // the same thing said to several players in one turn is one pop-up
+ const same=[...box.children].find(x=>x.dataset.k===[e.from,e.type,ROUND,turnNo].join());
+ if(same&&to){const q=same.querySelector('small');if(q)q.textContent=(q.textContent+', '+to.slice(3)).replace(/^(.{30}).+/,'$1…');return true;}
+ for(const x of[...box.children])if(+x.dataset.p===e.from||botSpeed==='fast')x.remove();
+ const d=document.createElement('div');d.className='empop '+PINFO(e.from).cls;d.dataset.p=e.from;d.dataset.k=[e.from,e.type,ROUND,turnNo].join();
+ d.innerHTML='<i>'+m.ico+'</i><span><b>'+esc(text)+'</b>'+(to?'<small>'+esc(to)+'</small>':'')+'</span>';box.appendChild(d);
+ const SC=$('score');
+ if(st.classList.contains('strip')){
+  d.style.top=(SC.offsetTop+SC.offsetHeight+7)+'px';const mid=SC.offsetLeft+tile.offsetLeft+tile.offsetWidth/2,x=Math.max(6,Math.min(st.clientWidth-d.offsetWidth-6,mid-d.offsetWidth/2));
+  d.style.left=x+'px';d.style.setProperty('--tip',(mid-x)+'px');
+  for(const o of[...box.children])if(o!==d&&o.offsetLeft<x+d.offsetWidth+4&&o.offsetLeft+o.offsetWidth+4>x)o.remove();   // the newest wins if two would overlap
+ }else{d.classList.add('over');d.style.left=SC.offsetLeft+'px';d.style.width=tile.offsetWidth+'px';d.style.top=(SC.offsetTop+tile.offsetTop)+'px';d.style.minHeight=tile.offsetHeight+'px';}   // on a wide screen it sits on the player's own tile, so the map stays clear
+ setTimeout(()=>d.remove(),botSpeed==='fast'?900:botSpeed==='2x'?2200:3200);
+}
 let deck=[],discard=[],hands=[],pickCards=[],hist=[],fortBase=null,baseT=null;
 let phase='setup',CUR=0,HUMAN=-1,ROUND=0,turnNo=0,free=null,pickerIdx=0,placeIdx=0,pool=0,sel=-1,tgt=-1,adjust=null,fortified=false,capTurn=false;
 let frames=null,fi=0,FRAME_P=0,timer=null,stepT=null,log=[],hl=null,winner=-1,winHow='elimination';
@@ -300,7 +320,7 @@ async function newGame(){
  free=new Set(ctx.live);buildDeck();
  alliances=FFA.makeAlliances(NPL);
  ledger=FFA.createLedger(NPL);
- lastEmote=new Array(NPL).fill(null);
+ lastEmote=new Array(NPL).fill(null);if($('emPops'))$('emPops').innerHTML='';
  CAPS=MODE==='caps';CAPSET=null;CAPOF=new Array(NPL).fill(-1);
  elimOrder=[];bounties=new Array(NPL).fill(0);
  hist=[];log=[];turnNo=0;ROUND=0;CUR=ORDER[0];HUMAN=-1;sel=-1;tgt=-1;adjust=null;winner=-1;winHow='elimination';hl=null;pendCap=null;fortMv=null;
@@ -479,7 +499,7 @@ function beginTurn(p){
     const m=EMOTE_META[e.type];
     if(m&&e.type!=='alliance_req'){
      lastEmote[e.from]={ico:m.ico,label:m.label,round:ROUND};
-     frames.push({o:Int8Array.from(S.o),t:Int16Array.from(S.t),msg:fmtEmote(e),hl:null});
+     frames.push({o:Int8Array.from(S.o),t:Int16Array.from(S.t),msg:fmtEmote(e),hl:null,em:e});
     }
    }
   }
@@ -495,7 +515,9 @@ function stepFrame(){
  tallyFrame(fi);
  say(FRAME_P,frames[fi].msg);
  render();
- timer=stepT=setTimeout(stepFrame,frameMs(frames.length));
+ let wait=frameMs(frames.length);
+ if(frames[fi].em&&!popEmote(frames[fi].em)&&botSpeed!=='fast')wait=Math.max(wait,botSpeed==='2x'?900:1500);   // a moment to read it
+ timer=stepT=setTimeout(stepFrame,wait);
 }
 
 function endBotTurn(){
@@ -1112,7 +1134,7 @@ function render(){
     const typ=btn.dataset.em,q=pop.p;
     const toSeat=(typ==='attack_target'||typ==='cards')?-1:q;
     const tgtSeat=(typ==='attack_me')?vh:q;
-    FFA.emitEmote(ledger,ROUND,vh,toSeat,typ,tgtSeat);
+    FFA.emitEmote(ledger,ROUND,vh,toSeat,typ,tgtSeat);setTimeout(()=>popEmote({from:vh,to:toSeat,type:typ,target:tgtSeat}),0);
     const m=EMOTE_META[typ];if(m)lastEmote[vh]={ico:m.ico,label:m.label,round:ROUND};
     say(vh,fmtEmote({from:vh,to:toSeat,type:typ,target:tgtSeat}));plOpen=-1;render();};
   }

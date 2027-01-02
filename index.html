@@ -7,7 +7,7 @@
 <title>Risk AI Sandbox (FFA)</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500&family=Barlow+Condensed:wght@500;600;700&display=swap">
 <script>/* the saved theme, before anything is drawn */try{var t=(JSON.parse(localStorage.getItem("sandboxPrefsFfa1"))||{}).theme;if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
-<link rel="stylesheet" href="styles.css?v=ffa29">
+<link rel="stylesheet" href="styles.css?v=ffa30">
 <div class="app">
 <div class="tbar" id="tbar" hidden><div class="ribbon" id="ribbon" hidden></div></div>
 <div class="stage">
@@ -15,6 +15,7 @@
 <div class="tl"><div class="tlrow"><button class="iconbtn" id="menuBtn" aria-label="Menu" aria-expanded="false"><span class="burger"><i></i><i></i><i></i></span></button><button class="iconbtn" id="pauseBtn" aria-label="Pause" aria-pressed="false" hidden>❚❚</button><div class="round" id="roundBox" hidden><span>Round</span><b id="roundN">1</b></div></div><div class="tlrow"><div class="round tag" id="domTag" role="status" hidden></div><div class="round tag" id="portalTag" role="status" hidden></div><div class="round captag" id="capTag" role="status" hidden></div></div><div class="odds" id="odds" role="status" hidden></div><div class="round capcall" id="capCall" hidden>Choose your capital</div><div class="legend" id="legend" hidden></div></div>
 <div class="players ffa" id="score"></div>
 <div class="plpop" id="plPop" hidden></div>
+<div class="empops" id="emPops" aria-hidden="true"></div>
 <div class="menu" id="menu" hidden>
 <div class="row showrow"><span class="muted" id="showLab">Show</span><button class="chip" id="tNames" aria-pressed="false">Names</button><button class="chip" id="tBonus" aria-pressed="false">Bonuses</button></div>
 <div class="row themerow"><span class="muted" id="themeLab">Theme</span><div class="seg" id="tTheme" role="group" aria-labelledby="themeLab"><button data-t="auto" aria-pressed="true">Auto</button><button data-t="light" aria-pressed="false">Light</button><button data-t="dark" aria-pressed="false">Dark</button></div></div>
@@ -62,20 +63,20 @@
 <div class="rpbtns" id="rpBtns"><button class="btn" id="rpPrevT" aria-label="Previous turn">« Turn</button><button class="btn" id="rpPrev" aria-label="Back one move">‹</button><button class="btn primary" id="rpPlay">Play</button><button class="btn" id="rpNext" aria-label="Forward one move">›</button><button class="btn" id="rpNextT" aria-label="Next turn">Turn »</button></div>
 </div><div class="bar" id="bar"></div></div>
 </div>
-<script src="js/claude-shim.js?v=ffa29"></script>
-<script src="js/engine.js?v=ffa29"></script>
-<script src="js/ffa.js?v=ffa29"></script>
-<script src="js/bots.js?v=ffa29"></script>
-<script src="js/sparring_bots.js?v=ffa29"></script>
-<script src="js/seer1.js?v=ffa29"></script>
-<script src="js/seer2.js?v=ffa29"></script>
-<script src="js/seer3.js?v=ffa29"></script>
-<script src="js/seer3_dip.js?v=ffa29"></script>
-<script src="js/finisher.js?v=ffa29"></script>
-<script src="js/seer5.js?v=ffa29"></script>
-<script src="js/seer6.js?v=ffa29"></script>
-<script src="js/seer7.js?v=ffa29"></script>
-<script src="js/seer8.js?v=ffa29"></script>
-<script src="js/seer9.js?v=ffa29"></script>
-<script src="js/net_ffa.js?v=ffa29"></script>
-<script src="js/ui.js?v=ffa29"></script>
+<script src="js/claude-shim.js?v=ffa30"></script>
+<script src="js/engine.js?v=ffa30"></script>
+<script src="js/ffa.js?v=ffa30"></script>
+<script src="js/bots.js?v=ffa30"></script>
+<script src="js/sparring_bots.js?v=ffa30"></script>
+<script src="js/seer1.js?v=ffa30"></script>
+<script src="js/seer2.js?v=ffa30"></script>
+<script src="js/seer3.js?v=ffa30"></script>
+<script src="js/seer3_dip.js?v=ffa30"></script>
+<script src="js/finisher.js?v=ffa30"></script>
+<script src="js/seer5.js?v=ffa30"></script>
+<script src="js/seer6.js?v=ffa30"></script>
+<script src="js/seer7.js?v=ffa30"></script>
+<script src="js/seer8.js?v=ffa30"></script>
+<script src="js/seer9.js?v=ffa30"></script>
+<script src="js/net_ffa.js?v=ffa30"></script>
+<script src="js/ui.js?v=ffa30"></script>
